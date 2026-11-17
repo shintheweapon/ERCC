@@ -93,4 +93,12 @@
   <data name="gui.group.expand_all" xml:space="preserve"><value>全部展开</value></data>
   <data name="gui.group.collapse_all" xml:space="preserve"><value>全部折叠</value></data>
   <data name="gui.group.count" xml:space="preserve"><value>{verdict} {count} 项</value></data>
+  <data name="gui.filter.select_all" xml:space="preserve"><value>全选</value></data>
+  <data name="gui.filter.search" xml:space="preserve"><value>文字包含：</value></data>
+  <data name="gui.filter.clear" xml:space="preserve"><value>清除筛选</value></data>
+  <data name="gui.filter.clear_one" xml:space="preserve"><value>清除</value></data>
+  <data name="gui.filter.none" xml:space="preserve"><value>（无）</value></data>
+  <data name="gui.filter.files" xml:space="preserve"><value>筛选文件：</value></data>
+  <data name="gui.filter.shown" xml:space="preserve"><value>显示 {shown} / {total} 行</value></data>
+  <data name="gui.ticked_hidden" xml:space="preserve"><value>已选 {ticked} 项，其中 {hidden} 项被筛选隐藏</value></data>
 </root>

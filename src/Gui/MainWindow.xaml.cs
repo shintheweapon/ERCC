@@ -62,11 +62,7 @@ internal partial class MainWindow : Window
         Localized("gui.group.collapse_all", s => CollapseAllButton.Content = s);
         Localized("gui.texconv_missing", s => TexconvText.Text = s);
         Localized("gui.normal_maps_later", s => NormalMapsLater.Text = s);
-        for (int i = 1; i < HeaderKeys.Length; i++)
-        {
-            var column = ResultGrid.Columns[i];
-            Localized(HeaderKeys[i], s => column.Header = s);
-        }
+        SetUpFilters();
 
         rows.TicksChanged += (_, _) => ShowTickCount();
         Loaded += (_, _) => ApplyRowStyle();
@@ -108,6 +104,8 @@ internal partial class MainWindow : Window
 
     internal string StatusText => StatusLine.Text;
 
+    internal string TickCountText => TickCount.Text;
+
     internal bool TexconvBandShown => TexconvBand.Visibility == Visibility.Visible;
 
     /// <summary>Shows a tab: 0 for FLVER, 1 for Normal maps.</summary>
@@ -121,6 +119,7 @@ internal partial class MainWindow : Window
             set(Strings.Get(key, culture));
         rows.Localize(culture);
         ShowTickCount();
+        ShowFilterState();
         ShowStatus();
     }
 
@@ -145,9 +144,12 @@ internal partial class MainWindow : Window
 
     void Localized(string key, Action<string> set) => texts.Add((key, set));
 
-    void ShowTickCount() =>
-        TickCount.Text = Strings.Fill(Strings.Get("gui.ticked", culture),
-            new Dictionary<string, object> { ["ticked"] = (double)rows.TickedCount });
+    void ShowTickCount()
+    {
+        int hidden = rows.HiddenTickedCount;
+        TickCount.Text = Strings.Fill(Strings.Get(hidden > 0 ? "gui.ticked_hidden" : "gui.ticked", culture),
+            new Dictionary<string, object> { ["ticked"] = (double)rows.TickedCount, ["hidden"] = (double)hidden });
+    }
 
     void ShowNormalMapsState()
     {

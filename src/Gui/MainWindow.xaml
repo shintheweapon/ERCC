@@ -190,6 +190,8 @@
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="TickCount" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0" />
             <StackPanel Grid.Column="1" Orientation="Horizontal">
+              <TextBlock x:Name="FilterInfo" VerticalAlignment="Center" Margin="0,0,8,0" Visibility="Collapsed" />
+              <Button x:Name="ClearFiltersButton" Click="OnClearFilters" Margin="0,0,16,0" Visibility="Collapsed" />
               <Button x:Name="ExpandAllButton" Click="OnExpandAll" Margin="0,0,6,0" />
               <Button x:Name="CollapseAllButton" Click="OnCollapseAll" Margin="0,0,16,0" />
               <TextBlock VerticalAlignment="Center">
@@ -211,6 +213,10 @@
             </StackPanel>
           </Grid>
           <WrapPanel x:Name="SelectRow" DockPanel.Dock="Bottom" Margin="0,8,0,0" />
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+            <TextBlock x:Name="FileFilterLabel" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <TextBox x:Name="FileFilterBox" Width="260" />
+          </StackPanel>
           <DataGrid x:Name="ResultGrid" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
                     CanUserReorderColumns="False" CanUserSortColumns="False" CanUserResizeRows="False"
                     HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"

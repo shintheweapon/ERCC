@@ -50,6 +50,11 @@ public sealed class ScreenshotTests : IDisposable
             await window.CheckAsync(samples.Files(outcomes));
             Click(window.SelectButtons.First(b => b.Rule.Id == "failing_high_medium").Button);
             Save(window, $"main_flver_{name}");
+            window.Rows.Groups[0].IsExpanded = false;
+            Save(window, $"main_flver_collapsed_{name}");
+            window.Rows.Groups[0].IsExpanded = true;
+            SaveDropDown(window.FilterHeaders[2], $"filter_result_{name}");
+            SaveDropDown(window.FilterHeaders[4], $"filter_detail_{name}");
             window.ShowTab(1);
             Save(window, $"main_normal_maps_no_texconv_{name}");
             string texconv = Path.Combine(samples.Folder, "texconv.exe");
@@ -93,6 +98,8 @@ public sealed class ScreenshotTests : IDisposable
             await run;
             Click(window.SelectButtons.First(b => b.Rule.Id == "failing").Button);
             Save(window, $"vanilla_{language}_{theme}");
+            window.Rows.Filter.SetVerdicts(new[] { Core.Checks.Verdict.Fail, Core.Checks.Verdict.Review });
+            Save(window, $"vanilla_filtered_{language}_{theme}");
             window.Close();
         }
     });
@@ -109,11 +116,22 @@ public sealed class ScreenshotTests : IDisposable
 
     static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
 
-    void Save(Window window, string name)
+    void Save(Window window, string name) => Save(new WindowInteropHelper(window).Handle, name);
+
+    /// <summary>Saves a filter's open drop-down, which is a pop-up window of its own.</summary>
+    void SaveDropDown(FilterHeader header, string name)
+    {
+        header.Open();
+        Sta.Settle();
+        var source = (HwndSource)PresentationSource.FromVisual(header.DropDown.Child)!;
+        Save(source.Handle, name);
+        header.DropDown.IsOpen = false;
+    }
+
+    void Save(IntPtr handle, string name)
     {
         Sta.Settle();
         Sta.Settle(System.Windows.Threading.DispatcherPriority.ContextIdle);
-        var handle = new WindowInteropHelper(window).Handle;
         Assert.True(GetWindowRect(handle, out var r));
         int width = r.Right - r.Left, height = r.Bottom - r.Top;
         IntPtr screen = GetDC(IntPtr.Zero), memory = CreateCompatibleDC(screen), bitmap = CreateCompatibleBitmap(screen, width, height);

@@ -42,8 +42,12 @@ unless Settings sets a theme.
   confidence and the detail. Info rows and files that can't be read have no tick box; a file that can't be read says
   why in the window's language, with the reader's own message on hover. A mesh index or detail too long for its column
   shows in full when the pointer rests on it.
-- The buttons under the list tick rows by result and confidence ([`docs/CHECKS.md`](docs/CHECKS.md#select-buttons));
-  Fix selected stays disabled until fixes come in a later build.
+- Filters work like Excel's: the funnel in a column header opens a tick list (Check, Result, Confidence) or a search
+  (Mesh index, Detail; matched as shown, in the window's language), and Filter files above the list searches the file
+  names. Files without a matching row are hidden, "N of M rows shown" counts the rest, and Clear filters turns them
+  all off.
+- The buttons under the list tick rows by result and confidence, among the rows the filters show
+  ([`docs/CHECKS.md`](docs/CHECKS.md#select-buttons)); Fix selected stays disabled until fixes come in a later build.
 - A check runs in the background; the status line and a progress bar show how far it is (the bar runs without an
   end while the files are being found), and Cancel stops it and keeps the list as it was.
 - The Normal maps tab asks for the path to texconv, which is not included; its checks come in a later build.

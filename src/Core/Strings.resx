@@ -93,4 +93,12 @@
   <data name="gui.group.expand_all" xml:space="preserve"><value>Expand all</value></data>
   <data name="gui.group.collapse_all" xml:space="preserve"><value>Collapse all</value></data>
   <data name="gui.group.count" xml:space="preserve"><value>{count} {verdict}</value></data>
+  <data name="gui.filter.select_all" xml:space="preserve"><value>Select all</value></data>
+  <data name="gui.filter.search" xml:space="preserve"><value>Rows whose text contains:</value></data>
+  <data name="gui.filter.clear" xml:space="preserve"><value>Clear filters</value></data>
+  <data name="gui.filter.clear_one" xml:space="preserve"><value>Clear</value></data>
+  <data name="gui.filter.none" xml:space="preserve"><value>(none)</value></data>
+  <data name="gui.filter.files" xml:space="preserve"><value>Filter files:</value></data>
+  <data name="gui.filter.shown" xml:space="preserve"><value>{shown} of {total} rows shown</value></data>
+  <data name="gui.ticked_hidden" xml:space="preserve"><value>{ticked} selected, {hidden} of them hidden by filters</value></data>
 </root>

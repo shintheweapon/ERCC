@@ -123,6 +123,8 @@ internal partial class MainWindow
     {
         rows.Show(checkedFiles.Select(f => f.Outcome));
         ResultGrid.ItemsSource = rows.View;
+        ShowTickCount();
+        ShowFilterState();
     }
 
     void ShowCheckAgain() => CheckAgainButton.IsEnabled = !busy && checkedFiles.Count > 0;

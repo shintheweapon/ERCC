@@ -226,6 +226,17 @@ public sealed class WindowTests : IDisposable
         window.Close();
     });
 
+    static IEnumerable<T> FindLogical<T>(DependencyObject root) where T : DependencyObject
+    {
+        foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
+        {
+            if (child is T found)
+                yield return found;
+            foreach (var deeper in FindLogical<T>(child))
+                yield return deeper;
+        }
+    }
+
     static IEnumerable<T> FindAll<T>(DependencyObject root) where T : DependencyObject
     {
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
@@ -237,6 +248,88 @@ public sealed class WindowTests : IDisposable
                 yield return deeper;
         }
     }
+
+    [Fact]
+    public void AResultFilterHidesOtherRowsAndFilesWithoutAMatch() => Sta.Run(async () =>
+    {
+        var window = await Filled();
+        window.Rows.Filter.SetVerdicts(new[] { Verdict.Fail });
+        var shown = window.Rows.View.Cast<RowView>().ToList();
+        Assert.All(shown.Where(e => !e.IsHeader), e => Assert.Equal(Verdict.Fail, e.Row.Result!.Verdict));
+        Assert.Equal(3, shown.Count(e => !e.IsHeader));
+        // The unreadable file has no result, so its header goes too; the two files left are shaded by turns.
+        Assert.Equal(new[] { "sample_body.flver", "sample_cape.flver" }, shown.Where(e => e.IsHeader).Select(e => e.Group.File));
+        Assert.Equal(new[] { 0, 1 }, window.Rows.Groups.Where(g => g.HasMatch).Select(g => g.Shade));
+        Assert.True(window.FilterHeaders[2].ShowsActive);
+        Assert.False(window.FilterHeaders[1].ShowsActive);
+        Assert.True(window.ClearFiltersShown);
+        Assert.Equal("3 of 13 rows shown", window.FilterInfoText);
+    });
+
+    [Fact]
+    public void FiltersCombineAndMatchTextWithCaseIgnored() => Sta.Run(async () =>
+    {
+        var window = await Filled();
+        var filter = window.Rows.Filter;
+        filter.SetText(TextColumn.File, "CAPE");
+        Assert.All(window.Rows.Items.Where(r => r.PassesFilter), r => Assert.Equal("sample_cape.flver", r.Group.File));
+        filter.SetChecks(new[] { "tangent" });
+        Assert.Equal("tangent", Assert.Single(window.Rows.Items, r => r.PassesFilter).Row.Result!.CheckId);
+        filter.SetChecks(null);
+        filter.SetText(TextColumn.Detail, "MEDIAN COSINE");
+        Assert.Single(window.Rows.Items, r => r.PassesFilter);
+        filter.SetText(TextColumn.File, "");
+        filter.SetConfidences(new[] { RowFilter.NoConfidence });
+        Assert.Empty(window.Rows.Items.Where(r => r.PassesFilter));
+        filter.SetText(TextColumn.Detail, "");
+        Assert.All(window.Rows.Items.Where(r => r.PassesFilter), r => Assert.Null(r.Row.Result!.Confidence));
+        filter.Clear();
+        Assert.All(window.Rows.Items, r => Assert.True(r.PassesFilter));
+        Assert.False(window.ClearFiltersShown);
+    });
+
+    [Fact]
+    public void TextFiltersMatchTheShownLanguage() => Sta.Run(async () =>
+    {
+        var window = await Filled();
+        window.Rows.Filter.SetText(TextColumn.Detail, "角点");
+        Assert.Empty(window.Rows.Items.Where(r => r.PassesFilter));
+        window.ApplySettings(new AppSettings { Language = "zh-CN" });
+        Assert.NotEmpty(window.Rows.Items.Where(r => r.PassesFilter));
+        Assert.All(window.Rows.Items.Where(r => r.PassesFilter), r => Assert.Contains("角点", r.Detail));
+    });
+
+    [Fact]
+    public void SelectButtonsTickOnlyTheRowsShownAndTheCountSaysWhatIsHidden() => Sta.Run(async () =>
+    {
+        var window = await Filled();
+        Click(window.SelectButtons.First(b => b.Rule.Id == "all").Button);
+        int all = window.Rows.TickedCount;
+        window.Rows.Filter.SetText(TextColumn.File, "cape");
+        Click(window.SelectButtons.First(b => b.Rule.Id == "clear").Button);
+        // Only the cape file's rows were cleared; the body file's ticks are kept, hidden.
+        Assert.All(window.Rows.Items.Where(r => r.Group.File == "sample_cape.flver"), r => Assert.False(r.IsTicked));
+        int hidden = window.Rows.Items.Count(r => r.IsTicked);
+        Assert.True(hidden > 0 && hidden < all);
+        Assert.Equal($"{hidden} selected, {hidden} of them hidden by filters", window.TickCountText);
+    });
+
+    [Fact]
+    public void TheFilterDropDownsListTheValuesPresentAndApplyTheTicks() => Sta.Run(async () =>
+    {
+        var window = await Filled();
+        var result = window.FilterHeaders[2];
+        result.Open();
+        var boxes = FindLogical<CheckBox>(result.DropDown.Child).ToList();
+        // Select all, then Pass, Need User Review, Fail, Inconclusive, Info (the verdicts present, in order).
+        Assert.Equal(new[] { "Select all", "Pass", "Need User Review", "Fail", "Inconclusive", "Info" }, boxes.Select(b => (string)b.Content));
+        boxes.Single(b => (string)b.Content == "Pass").IsChecked = false;
+        var ok = FindLogical<Button>(result.DropDown.Child).First();
+        Click(ok);
+        Assert.False(result.DropDown.IsOpen);
+        Assert.DoesNotContain(Verdict.Pass, window.Rows.Filter.Verdicts!);
+        Assert.Equal(4, window.Rows.Filter.Verdicts!.Count);
+    });
 
     [Fact]
     public void FixSelectedIsDisabled() => Sta.Run(async () =>
@@ -275,8 +368,8 @@ public sealed class WindowTests : IDisposable
         window.ApplySettings(new AppSettings { Language = "zh-CN" });
         Assert.Equal("zh-CN", window.Culture.Name);
         Assert.Equal("修复所选", window.Fix.Content);
-        Assert.Equal("网格索引", window.Grid.Columns[1].Header);
-        Assert.Equal("可信度", window.Grid.Columns[4].Header);
+        Assert.Equal("网格索引", ((FilterHeader)window.Grid.Columns[1].Header).Title);
+        Assert.Equal("可信度", ((FilterHeader)window.Grid.Columns[4].Header).Title);
         Assert.Equal("全部展开", window.ExpandAll.Content);
         Assert.Equal("未通过 2 项", window.Rows.Groups[0].FailText);
         Assert.Equal("切线方向", window.Rows.Items[0].CheckText);
@@ -331,7 +424,7 @@ public sealed class WindowTests : IDisposable
         window.ApplySettings(new AppSettings { Language = language });
         var settings = new SettingsWindow(new AppSettings { Language = language }, window.Culture, English, () => LightWindows);
         var texts = AllTexts(window).Concat(AllTexts(settings))
-            .Concat(window.Grid.Columns.Select(c => c.Header as string ?? "")).ToList();
+            .Concat(window.Grid.Columns.Select(c => (c.Header as FilterHeader)?.Title ?? c.Header as string ?? "")).ToList();
         Assert.Contains(window.Fix.Content as string, texts);
         Assert.Contains(settings.Title, texts);
         Assert.All(texts, t => Assert.False(t.StartsWith("gui.", StringComparison.Ordinal), t));

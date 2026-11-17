@@ -28,6 +28,9 @@ sealed class RowView : INotifyPropertyChanged
     /// <summary>Whether this entry is a file's header (drawn with the header template), not a result.</summary>
     public bool IsHeader { get; }
 
+    /// <summary>Whether the row passes the list's filters (set by <see cref="ResultRows.Refresh"/>).</summary>
+    public bool PassesFilter { get; internal set; } = true;
+
     /// <summary>The file this row belongs to.</summary>
     public FileGroup Group { get; }
 
@@ -115,6 +118,12 @@ sealed class FileGroup : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public string File { get; }
+
+    /// <summary>The file's result rows (not its header).</summary>
+    internal List<RowView> Rows { get; set; } = new();
+
+    /// <summary>Whether any of the file's rows passes the filters; a file without one is hidden, header and all.</summary>
+    public bool HasMatch { get; internal set; } = true;
 
     /// <summary>Whether the group shows its rows; a change hides or shows them at once.</summary>
     public bool IsExpanded
@@ -213,15 +222,35 @@ sealed class ResultRows
             Refresh();
     }
 
-    ListCollectionView FlatView(List<RowView> list) =>
-        new(list) { Filter = entry => entry is RowView e && (e.IsHeader || e.Group.IsExpanded) };
+    static ListCollectionView FlatView(List<RowView> list) =>
+        new(list) { Filter = entry => entry is RowView e && (e.IsHeader ? e.Group.HasMatch : e.PassesFilter && e.Group.IsExpanded) };
 
-    /// <summary>Applies the filter again and renumbers the shades of the groups shown.</summary>
+    /// <summary>The filters on the list; a change refreshes it (through the window).</summary>
+    public RowFilter Filter { get; } = new();
+
+    /// <summary>The result rows that pass the filters.</summary>
+    public int ShownCount => items.Count(r => r.PassesFilter);
+
+    /// <summary>The ticked rows that the filters hide.</summary>
+    public int HiddenTickedCount => items.Count(r => r.IsTicked && !r.PassesFilter);
+
+    /// <summary>
+    /// Applies the filters and the open and closed files again, and renumbers the shades of the files shown, so
+    /// neighbouring files always differ.
+    /// </summary>
     internal void Refresh()
     {
+        bool active = Filter.IsActive;
+        foreach (var group in groups)
+        {
+            bool any = false;
+            foreach (var row in group.Rows)
+                any |= row.PassesFilter = !active || Filter.Matches(row);
+            group.HasMatch = any;
+        }
         View.Refresh();
         int shown = 0;
-        foreach (var group in groups)
+        foreach (var group in groups.Where(g => g.HasMatch))
             group.Shade = shown++ % 2;
     }
 
@@ -247,6 +276,7 @@ sealed class ResultRows
             var fileRows = o.ReadError != null
                 ? new List<RowView> { new(new ResultRow(o.File, null, o.ReadError, o.ReadErrorKind), this, group) }
                 : CheckRegistry.Order(o.Results).Select(r => new RowView(new ResultRow(o.File, r, null), this, group)).ToList();
+            group.Rows = fileRows;
             rows.AddRange(fileRows);
             all.AddRange(fileRows);
         }
@@ -258,10 +288,13 @@ sealed class ResultRows
         OnTicksChanged();
     }
 
-    /// <summary>Replaces the ticks with the rows a select button's rule ticks.</summary>
+    /// <summary>
+    /// Replaces the ticks with the rows a select button's rule ticks, among the rows that pass the filters; rows the
+    /// filters hide keep their ticks.
+    /// </summary>
     public void Tick(SelectionRule rule)
     {
-        foreach (var row in items)
+        foreach (var row in items.Where(r => r.PassesFilter))
             row.SetTickQuietly(row.Row.Result is { } r && rule.Ticks(r));
         OnTicksChanged();
     }
@@ -274,6 +307,9 @@ sealed class ResultRows
             row.Relocalize();
         foreach (var group in groups)
             group.Relocalize();
+        // Mesh index and Detail are matched as shown, so a language switch can change what passes.
+        if (Filter.IsActive)
+            Refresh();
     }
 
     internal void OnTicksChanged() => TicksChanged?.Invoke(this, EventArgs.Empty);

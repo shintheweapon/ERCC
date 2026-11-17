@@ -48,7 +48,8 @@ Each Pass, Need User Review or Fail gets the lowest of three levels:
 Inconclusive and Info results have no confidence.
 
 ## Select buttons
-In the window, each button replaces the ticks with the rows it names. Info rows are never ticked.
+In the window, each button replaces the ticks with the rows it names, among the rows the filters show; rows the
+filters hide keep their ticks, and the tick count says how many of them are ticked. Info rows are never ticked.
 
 | Button | Ticks |
 | --- | --- |
