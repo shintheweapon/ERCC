@@ -60,11 +60,16 @@
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
-    <!-- A file's header row: an arrow, the file name and its counts; a click opens or closes the file. -->
+    <!--
+      A file's header row: an arrow, the file name and its counts; a click opens or closes the file. The button follows
+      the file one way, and a handler opens or closes it: a two-way binding here would join the row's binding group,
+      which holds the new value until the row commits an edit, and a header row never does.
+    -->
     <ControlTemplate x:Key="HeaderRow" TargetType="DataGridRow">
       <Border Background="{TemplateBinding Background}" BorderThickness="0,0,0,1"
               BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
-        <ToggleButton IsChecked="{Binding Group.IsExpanded, Mode=TwoWay}" HorizontalAlignment="Stretch"
+        <ToggleButton IsChecked="{Binding Group.IsExpanded, Mode=OneWay}" Checked="OnHeaderToggled" Unchecked="OnHeaderToggled"
+                      HorizontalAlignment="Stretch"
                       HorizontalContentAlignment="Left" Cursor="Hand">
           <ToggleButton.Template>
             <ControlTemplate TargetType="ToggleButton">

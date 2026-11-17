@@ -50,9 +50,12 @@ public sealed class ScreenshotTests : IDisposable
             await window.CheckAsync(samples.Files(outcomes));
             Click(window.SelectButtons.First(b => b.Rule.Id == "failing_high_medium").Button);
             Save(window, $"main_flver_{name}");
-            window.Rows.Groups[0].IsExpanded = false;
+            // Closed and opened again with the real mouse, the way the user does it.
+            await RealMouse.Click(RealInputTests.Header(window, window.Rows.Groups[0]));
+            Assert.False(window.Rows.Groups[0].IsExpanded);
             Save(window, $"main_flver_collapsed_{name}");
-            window.Rows.Groups[0].IsExpanded = true;
+            await RealMouse.Click(RealInputTests.Header(window, window.Rows.Groups[0]));
+            Assert.True(window.Rows.Groups[0].IsExpanded);
             SaveDropDown(window.FilterHeaders[2], $"filter_result_{name}");
             SaveDropDown(window.FilterHeaders[4], $"filter_detail_{name}");
             window.ShowTab(1);
@@ -98,6 +101,12 @@ public sealed class ScreenshotTests : IDisposable
             await run;
             Click(window.SelectButtons.First(b => b.Rule.Id == "failing").Button);
             Save(window, $"vanilla_{language}_{theme}");
+            var first = window.Rows.Groups.First(g => g.HasMatch);
+            await RealMouse.Click(RealInputTests.Header(window, first));
+            Assert.False(first.IsExpanded);
+            Save(window, $"vanilla_first_file_closed_{language}_{theme}");
+            await RealMouse.Click(RealInputTests.Header(window, first));
+            Assert.True(first.IsExpanded);
             window.Rows.Filter.SetVerdicts(new[] { Core.Checks.Verdict.Fail, Core.Checks.Verdict.Review });
             Save(window, $"vanilla_filtered_{language}_{theme}");
             window.Close();
