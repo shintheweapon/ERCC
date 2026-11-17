@@ -15,9 +15,13 @@ internal partial class MainWindow
     readonly List<(string Path, ResultsJson.FileOutcome Outcome)> checkedFiles = new();
     CancellationTokenSource? running;
     Func<CultureInfo, string>? statusText;
+    bool busy;
 
-    /// <summary>Whether a check is running.</summary>
-    internal bool IsChecking => running != null;
+    /// <summary>Whether a check is running (from finding the files to the last result).</summary>
+    internal bool IsChecking => busy;
+
+    /// <summary>The paths of the files in the list.</summary>
+    internal IReadOnlyList<string> ListedFiles => checkedFiles.Select(f => f.Path).ToList();
 
     /// <summary>
     /// Checks the .flver files named or found under the folders named, and adds them to the list. Other files are
@@ -25,16 +29,54 @@ internal partial class MainWindow
     /// </summary>
     internal async Task CheckAsync(IEnumerable<string> inputs)
     {
-        if (running != null)
+        if (busy)
             return;
-        var named = inputs.Where(p => File.Exists(p) || Directory.Exists(p)).ToList();
-        var files = (await Task.Run(() => FileDiscovery.FlverFiles(named)))
-            .Where(p => p.EndsWith(".flver", StringComparison.OrdinalIgnoreCase)).ToList();
-        if (files.Count == 0)
+        busy = true;
+        ShowCheckAgain();
+        try
         {
-            SetStatus(c => Strings.Get("cli.no_files", c));
-            return;
+            var named = inputs.Where(p => File.Exists(p) || Directory.Exists(p)).ToList();
+            var files = (await Task.Run(() => FileDiscovery.FlverFiles(named)))
+                .Where(p => p.EndsWith(".flver", StringComparison.OrdinalIgnoreCase)).ToList();
+            if (files.Count == 0)
+                SetStatus(c => Strings.Get("cli.no_files", c));
+            else
+                await Run(files);
         }
+        finally
+        {
+            busy = false;
+            ShowCheckAgain();
+        }
+    }
+
+    /// <summary>
+    /// Checks every listed file again. Files that no longer exist are taken off the list first, and the status line
+    /// says how many.
+    /// </summary>
+    internal async Task RecheckAsync()
+    {
+        if (busy || checkedFiles.Count == 0)
+            return;
+        int removed = checkedFiles.RemoveAll(f => !File.Exists(f.Path));
+        if (removed > 0)
+            ShowRows();
+        var listed = checkedFiles.Select(f => f.Path).ToList();
+        if (listed.Count > 0)
+            await CheckAsync(listed);
+        ShowCheckAgain();
+        if (removed == 0)
+            return;
+        var after = statusText;
+        SetStatus(c => Strings.Fill(Strings.Get("gui.status.removed", c), new Dictionary<string, object>
+        {
+            ["summary"] = listed.Count > 0 && after != null ? after(c) : Summary(c),
+            ["removed"] = (double)removed,
+        }));
+    }
+
+    async Task Run(List<string> files)
+    {
         running = new CancellationTokenSource();
         var token = running.Token;
         CancelButton.Visibility = Visibility.Visible;
@@ -48,8 +90,7 @@ internal partial class MainWindow
         {
             var outcomes = await source.CheckAsync(files, progress, token);
             Merge(files, outcomes);
-            rows.Show(checkedFiles.Select(f => f.Outcome));
-            ResultGrid.ItemsSource = rows.Items;
+            ShowRows();
             SetStatus(Summary);
         }
         catch (OperationCanceledException)
@@ -66,6 +107,14 @@ internal partial class MainWindow
 
     /// <summary>Stops the running check; the list keeps what it showed before.</summary>
     internal void CancelCheck() => running?.Cancel();
+
+    void ShowRows()
+    {
+        rows.Show(checkedFiles.Select(f => f.Outcome));
+        ResultGrid.ItemsSource = rows.Items;
+    }
+
+    void ShowCheckAgain() => CheckAgainButton.IsEnabled = !busy && checkedFiles.Count > 0;
 
     void Merge(IReadOnlyList<string> files, IReadOnlyList<ResultsJson.FileOutcome> outcomes)
     {

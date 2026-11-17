@@ -56,11 +56,17 @@ static class Sta
         Dispatcher.CurrentDispatcher.Invoke(() => { }, priority);
 }
 
-/// <summary>A result source that gives fixed outcomes, one per file in order.</summary>
+/// <summary>A result source that gives fixed outcomes, matched to the files by file name, and counts its runs.</summary>
 sealed class FixedSource(IReadOnlyList<ResultsJson.FileOutcome> outcomes) : IResultSource
 {
-    public Task<IReadOnlyList<ResultsJson.FileOutcome>> CheckAsync(IReadOnlyList<string> files, IProgress<int> progress, CancellationToken token) =>
-        Task.FromResult<IReadOnlyList<ResultsJson.FileOutcome>>(outcomes.Take(files.Count).ToList());
+    public List<IReadOnlyList<string>> Runs { get; } = new();
+
+    public Task<IReadOnlyList<ResultsJson.FileOutcome>> CheckAsync(IReadOnlyList<string> files, IProgress<int> progress, CancellationToken token)
+    {
+        Runs.Add(files);
+        return Task.FromResult<IReadOnlyList<ResultsJson.FileOutcome>>(
+            files.Select(f => outcomes.First(o => string.Equals(o.File, Path.GetFileName(f), StringComparison.OrdinalIgnoreCase))).ToList());
+    }
 }
 
 /// <summary>A result source that reports some progress, then waits until it is cancelled.</summary>

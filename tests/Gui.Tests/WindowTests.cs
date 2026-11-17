@@ -79,7 +79,8 @@ public sealed class WindowTests : IDisposable
     public void RowsComeFileByFileMeshByMeshInTheTableOrder() => Sta.Run(async () =>
     {
         var window = await Filled();
-        var expected = Samples.Outcomes().SelectMany(o => o.ReadError != null
+        // Files in the order they are found (sorted by name, case ignored), as FileDiscovery gives them.
+        var expected = Samples.Outcomes().OrderBy(o => o.File, StringComparer.OrdinalIgnoreCase).SelectMany(o => o.ReadError != null
             ? new[] { (o.File, -1, "") }
             : o.Results.OrderBy(r => r.Mesh).ThenBy(r => CheckRegistry.All.ToList().FindIndex(c => c.Id == r.CheckId))
                 .Select(r => (o.File, r.Mesh, r.CheckId)));
@@ -94,7 +95,7 @@ public sealed class WindowTests : IDisposable
     {
         var window = await Filled();
         Assert.Equal("0 · sample_body_material_0", window.Rows.Items[0].Mesh);
-        Assert.Equal("", window.Rows.Items.Last().Mesh);
+        Assert.Equal("", window.Rows.Items.Single(r => r.Row.ReadError != null).Mesh);
         window.Left = -4000;
         window.Top = -4000;
         window.ShowInTaskbar = false;
@@ -105,6 +106,55 @@ public sealed class WindowTests : IDisposable
         Assert.Equal("0 · sample_body_material_0", cell.Text);
         Assert.Equal(cell.Text, cell.ToolTip);
         window.Close();
+    });
+
+    [Fact]
+    public void CheckAgainIsOffUntilFilesAreListedAndWhileACheckRuns() => Sta.Run(async () =>
+    {
+        var waiting = new WaitingSource();
+        var window = Window(waiting);
+        Assert.False(window.CheckAgain.IsEnabled);
+        var run = window.CheckAsync(samples.Files(Samples.Outcomes()));
+        await waiting.Started.Task;
+        Assert.False(window.CheckAgain.IsEnabled);
+        window.CancelCheck();
+        await run;
+        Assert.False(window.CheckAgain.IsEnabled);
+
+        var filled = await Filled();
+        Assert.True(filled.CheckAgain.IsEnabled);
+    });
+
+    [Fact]
+    public void CheckAgainChecksEveryListedFileAgain() => Sta.Run(async () =>
+    {
+        var outcomes = Samples.Outcomes();
+        var source = new FixedSource(outcomes);
+        var window = Window(source);
+        await window.CheckAsync(samples.Files(outcomes));
+        Click(window.SelectButtons.First(b => b.Rule.Id == "all").Button);
+        await window.RecheckAsync();
+        Assert.Equal(2, source.Runs.Count);
+        Assert.Equal(source.Runs[0].OrderBy(p => p), source.Runs[1].OrderBy(p => p));
+        Assert.Equal(0, window.Rows.TickedCount);
+        Assert.Equal("3 files: 4 pass, 4 fail, 1 inconclusive, 1 not read", window.StatusText);
+    });
+
+    [Fact]
+    public void CheckAgainTakesFilesThatNoLongerExistOffTheList() => Sta.Run(async () =>
+    {
+        var outcomes = Samples.Outcomes();
+        var source = new FixedSource(outcomes);
+        var window = Window(source);
+        var files = samples.Files(outcomes);
+        await window.CheckAsync(files);
+        File.Delete(files[1]);
+        await window.RecheckAsync();
+        Assert.Equal(2, window.ListedFiles.Count);
+        Assert.DoesNotContain(window.Rows.Items, r => r.File == outcomes[1].File);
+        Assert.DoesNotContain(files[1], source.Runs[1]);
+        Assert.Equal("2 files: 2 pass, 3 fail, 1 inconclusive, 1 not read; 1 no longer found and removed from the list",
+            window.StatusText);
     });
 
     [Fact]

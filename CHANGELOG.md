@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The window checks files as soon as they are added, and the drop area says so; Check again checks every listed file
+  again and takes files that no longer exist off the list.
 - The window's Mesh index column (was Mesh) shows the mesh's index and its material name, for example
   "2 · BD_M_1730_body"; `ercc`'s text and JSON are unchanged.
 - Results are listed mesh by mesh, and for each mesh in the order of er_conventions' table of conventions: tangent

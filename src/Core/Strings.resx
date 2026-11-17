@@ -42,7 +42,7 @@
   <data name="gui.title" xml:space="preserve"><value>ER Convention Checker</value></data>
   <data name="gui.add_files" xml:space="preserve"><value>Add files</value></data>
   <data name="gui.settings" xml:space="preserve"><value>Settings</value></data>
-  <data name="gui.drop" xml:space="preserve"><value>Drop .flver files or folders here</value></data>
+  <data name="gui.drop" xml:space="preserve"><value>Drop .flver files or folders here to check them</value></data>
   <data name="gui.tab.flver" xml:space="preserve"><value>FLVER</value></data>
   <data name="gui.tab.normal_maps" xml:space="preserve"><value>Normal maps</value></data>
   <data name="gui.column.file" xml:space="preserve"><value>File</value></data>
@@ -83,4 +83,6 @@
   <data name="gui.settings.theme.system" xml:space="preserve"><value>System</value></data>
   <data name="gui.settings.theme.light" xml:space="preserve"><value>Light</value></data>
   <data name="gui.settings.theme.dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="gui.check_again" xml:space="preserve"><value>Check again</value></data>
+  <data name="gui.status.removed" xml:space="preserve"><value>{summary}; {removed} no longer found and removed from the list</value></data>
 </root>

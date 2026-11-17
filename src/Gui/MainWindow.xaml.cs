@@ -48,6 +48,7 @@ internal partial class MainWindow : Window
         }
         Localized("gui.title", s => Title = s);
         Localized("gui.add_files", s => AddButton.Content = s);
+        Localized("gui.check_again", s => CheckAgainButton.Content = s);
         Localized("gui.settings", s => SettingsButton.Content = s);
         Localized("gui.drop", s => DropText.Text = s);
         Localized("gui.tab.flver", s => FlverTab.Header = s);
@@ -87,6 +88,8 @@ internal partial class MainWindow : Window
     internal DataGrid Grid => ResultGrid;
 
     internal Button Fix => FixButton;
+
+    internal Button CheckAgain => CheckAgainButton;
 
     internal IReadOnlyList<(SelectionRule Rule, Button Button)> SelectButtons => selectButtons;
 
@@ -138,6 +141,8 @@ internal partial class MainWindow : Window
     void OnHelp(object sender, RoutedEventArgs e) => HelpPopup.IsOpen = true;
 
     void OnCancel(object sender, RoutedEventArgs e) => CancelCheck();
+
+    void OnCheckAgain(object sender, RoutedEventArgs e) => _ = RecheckAsync();
 
     void OnAddFiles(object sender, RoutedEventArgs e)
     {
