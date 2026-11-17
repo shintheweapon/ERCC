@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Settings (`AppSettings`, saved as `settings.json` in the user's roaming application data folder): language, texconv
+  path, and the warning before a DDS is re-encoded. Without `--lang`, `ercc` uses the saved language.
+- File discovery and checking a file moved from the CLI to Core (`FileDiscovery`), so the GUI can share them, and
+  the select-button rules are in Core (`Selection`).
+
 - The repo: a solution with `Core` (checks), `Cli` (`ercc`) and `Core.Tests`, built against SoulsFormatsNEXT as a
   submodule (`extern/SoulsFormatsNEXT`). Builds are deterministic, with the repo path mapped to `/_/`.
 - Reading: `FlverSource` turns a FLVER2 into `MeshView`s (material, material file name, positions, normals,

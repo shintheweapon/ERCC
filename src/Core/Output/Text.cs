@@ -21,6 +21,14 @@ public static partial class Text
     public static CultureInfo ForSystem(CultureInfo system) =>
         system.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase) ? Chinese : English;
 
+    /// <summary>The language for a saved setting ("en", "zh-CN", or anything else for the system language).</summary>
+    public static CultureInfo ForSetting(string language, CultureInfo system) => language switch
+    {
+        Settings.AppSettings.EnglishLanguage => English,
+        Settings.AppSettings.ChineseLanguage => Chinese,
+        _ => ForSystem(system),
+    };
+
     /// <summary>The string for a key, or the key itself when it has none.</summary>
     public static string Get(string key, CultureInfo culture) => Resources.GetString(key, culture) ?? key;
 

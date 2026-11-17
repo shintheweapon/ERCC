@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
 using ERConventionChecker.Cli;
+using ERConventionChecker.Core.Input;
+using ERConventionChecker.Core.Settings;
 using Xunit;
 
 namespace ERConventionChecker.Tests;
@@ -17,7 +19,7 @@ public sealed class CliTests : IDisposable
     {
         var output = new StringWriter();
         var error = new StringWriter();
-        int code = CliApp.Run(args, output, error, CultureInfo.GetCultureInfo("en-GB"));
+        int code = CliApp.Run(args, output, error, CultureInfo.GetCultureInfo("en-GB"), new AppSettings());
         return (code, output.ToString(), error.ToString());
     }
 
@@ -64,7 +66,7 @@ public sealed class CliTests : IDisposable
         WriteFlver("a/X.flver");
         WriteFlver("b/x.flver");
         WriteFlver("b/c/Y.flver");
-        var names = CliApp.FlverFiles(new[] { folder }).Select(p => Path.GetRelativePath(folder, p).Replace('\\', '/'));
+        var names = FileDiscovery.FlverFiles(new[] { folder }).Select(p => Path.GetRelativePath(folder, p).Replace('\\', '/'));
         Assert.Equal(new[] { "a/X.flver", "b/c/Y.flver" }, names);
     }
 

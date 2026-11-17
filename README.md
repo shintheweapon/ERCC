@@ -35,10 +35,14 @@ ercc check <files or folders>... [--json] [--lang en|zh-CN]
 
 - Folders are searched for `.flver` files, including subfolders; of files with the same name, the first in sorted
   order is checked.
-- The text is in English or Simplified Chinese, following the system language unless `--lang` is given. `--json`
-  writes JSON with English keys.
+- The text is in English or Simplified Chinese: the language given with `--lang`, or else the saved language setting
+  (see [Settings](#settings)), which by default follows the system language. `--json` writes JSON with English keys.
 - The exit code is 0 when every result is Pass or Info, 1 when any is Fail or Inconclusive, and 2 when a file can't be
   read or an argument is wrong.
+
+## Settings
+The settings are saved in `%APPDATA%\ERConventionChecker\settings.json`. Without that file, or when it can't be read,
+the defaults apply: the system language, no texconv path, and a warning before a DDS is re-encoded.
 
 ## Tests
 

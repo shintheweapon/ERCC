@@ -1,5 +1,5 @@
 using System.Text;
-using ERConventionChecker.Cli;
+using ERConventionChecker.Core.Input;
 using ERConventionChecker.Core.Checks;
 using ERConventionChecker.Core.Flver;
 using Xunit;
@@ -35,7 +35,7 @@ public class VanillaRegressionTests(ITestOutputHelper log)
         var mismatches = new List<string>();
         var results = new List<CheckResult>();
         int windingRows = 0, frameRows = 0;
-        var files = CliApp.FlverFiles(new[] { parts });
+        var files = FileDiscovery.FlverFiles(new[] { parts });
         foreach (var path in files)
         {
             var flver = FlverSource.Load(path);

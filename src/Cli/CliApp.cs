@@ -1,21 +1,23 @@
 using System.Globalization;
 using ERConventionChecker.Core.Checks;
-using ERConventionChecker.Core.Flver;
+using ERConventionChecker.Core.Input;
 using ERConventionChecker.Core.Output;
+using ERConventionChecker.Core.Settings;
 
 namespace ERConventionChecker.Cli;
 
 /// <summary>
 /// ercc check &lt;files or folders&gt;... [--json] [--lang en|zh-CN]. Exit code 0 when every result is Pass or Info,
-/// 1 when any is Fail or Inconclusive, 2 on a read error or a bad argument.
+/// 1 when any is Fail or Inconclusive, 2 on a read error or a bad argument. Without --lang, the text follows the
+/// saved language setting, which by default follows the system language.
 /// </summary>
 public static class CliApp
 {
     public const int AllPass = 0, Found = 1, Error = 2;
 
-    public static int Run(string[] args, TextWriter output, TextWriter error, CultureInfo systemCulture)
+    public static int Run(string[] args, TextWriter output, TextWriter error, CultureInfo systemCulture, AppSettings settings)
     {
-        var culture = Text.ForSystem(systemCulture);
+        var culture = Text.ForSetting(settings.Language, systemCulture);
         bool json = false;
         var inputs = new List<string>();
         if (args.Length == 0 || args[0] != "check")
@@ -46,13 +48,13 @@ public static class CliApp
                 error.WriteLine($"{Path.GetFileName(p)}: {Text.Fill(Text.Get("cli.read_error", culture), new Dictionary<string, object> { ["message"] = "not found" })}");
             return Error;
         }
-        var files = FlverFiles(inputs);
+        var files = FileDiscovery.FlverFiles(inputs);
         if (files.Count == 0)
         {
             error.WriteLine(Text.Get("cli.no_files", culture));
             return Error;
         }
-        var outcomes = files.Select(Check).ToList();
+        var outcomes = files.Select(FileDiscovery.Check).ToList();
         if (json)
             output.WriteLine(ResultsJson.Write(outcomes));
         else
@@ -60,39 +62,6 @@ public static class CliApp
         if (outcomes.Any(o => o.ReadError != null))
             return Error;
         return outcomes.SelectMany(o => o.Results).Any(r => r.Verdict is Verdict.Fail or Verdict.Inconclusive) ? Found : AllPass;
-    }
-
-    /// <summary>
-    /// The .flver files named or found under the folders named (recursively), one per file name: sorted with case
-    /// ignored, and of files with the same name, the first in that order (as er_conventions' survey.flver_paths).
-    /// </summary>
-    public static List<string> FlverFiles(IEnumerable<string> inputs)
-    {
-        var found = new List<string>();
-        foreach (var input in inputs)
-        {
-            if (Directory.Exists(input))
-                found.AddRange(Directory.EnumerateFiles(input, "*", SearchOption.AllDirectories)
-                    .Where(p => p.EndsWith(".flver", StringComparison.OrdinalIgnoreCase)));
-            else
-                found.Add(input);
-        }
-        return found.OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
-            .GroupBy(p => Path.GetFileName(p).ToLowerInvariant()).Select(g => g.First())
-            .OrderBy(p => p, StringComparer.OrdinalIgnoreCase).ToList();
-    }
-
-    static ResultsJson.FileOutcome Check(string path)
-    {
-        try
-        {
-            var flver = FlverSource.Load(path);
-            return new(flver.FileName, flver.Version, CheckRegistry.Run(flver).ToList(), null);
-        }
-        catch (FlverReadException e)
-        {
-            return new(e.FileName, null, Array.Empty<CheckResult>(), e.InnerException?.Message ?? e.Message);
-        }
     }
 
     static void WriteText(List<ResultsJson.FileOutcome> outcomes, TextWriter output, CultureInfo culture)
