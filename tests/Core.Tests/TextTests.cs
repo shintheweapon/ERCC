@@ -88,4 +88,18 @@ public class TextTests
         Assert.Equal("low", r.GetProperty("confidence").GetString());
         Assert.Equal(2, r.GetProperty("numbers").GetProperty("counted").GetDouble());
     }
+
+    [Fact]
+    public void JsonNumbersReadBackBitForBit()
+    {
+        // Rules, numbers between programs: values with more digits than a short decimal, read back exactly.
+        double[] values = { 0.1 + 0.2, (double)0.1f, (double)0.7314453125f, 1e-19, -0.95 };
+        var numbers = values.Select((v, i) => ($"v{i}", v)).ToDictionary(x => x.Item1, x => x.v);
+        var result = new CheckResult("t.flver", 0, "winding", Verdict.Pass, Confidence.High, "winding.share", numbers);
+        var json = ResultsJson.Write(new[] { new ResultsJson.FileOutcome("t.flver", 0x2001A, new[] { result }, null) });
+        using var doc = JsonDocument.Parse(json);
+        var read = doc.RootElement.GetProperty("files")[0].GetProperty("results")[0].GetProperty("numbers");
+        for (int i = 0; i < values.Length; i++)
+            Assert.Equal(BitConverter.DoubleToInt64Bits(values[i]), BitConverter.DoubleToInt64Bits(read.GetProperty($"v{i}").GetDouble()));
+    }
 }

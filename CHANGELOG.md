@@ -19,3 +19,4 @@
   the Core numbers on every vanilla part against er_conventions' CSVs, mesh for mesh, and reports the verdicts.
 - Docs: `README.md` (what it checks, build, use, tests) and `docs/CHECKS.md` (each check, its threshold, the confidence
   rules and the er_conventions sources).
+- A test checks that the JSON output's numbers read back bit for bit.
