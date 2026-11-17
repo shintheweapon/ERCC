@@ -79,4 +79,8 @@
   <data name="gui.settings.dds_warning" xml:space="preserve"><value>Warn before re-encoding a DDS</value></data>
   <data name="gui.settings.backups" xml:space="preserve"><value>Backups</value></data>
   <data name="gui.settings.backup_note" xml:space="preserve"><value>Originals are copied to _backup\&lt;date and time&gt;\ next to each file before any fix.</value></data>
+  <data name="gui.settings.theme" xml:space="preserve"><value>Theme</value></data>
+  <data name="gui.settings.theme.system" xml:space="preserve"><value>System</value></data>
+  <data name="gui.settings.theme.light" xml:space="preserve"><value>Light</value></data>
+  <data name="gui.settings.theme.dark" xml:space="preserve"><value>Dark</value></data>
 </root>

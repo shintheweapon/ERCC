@@ -79,4 +79,8 @@
   <data name="gui.settings.dds_warning" xml:space="preserve"><value>重新编码 DDS 前提醒</value></data>
   <data name="gui.settings.backups" xml:space="preserve"><value>备份</value></data>
   <data name="gui.settings.backup_note" xml:space="preserve"><value>修复前，原文件会复制到各文件旁的 _backup\&lt;日期时间&gt;\ 中。</value></data>
+  <data name="gui.settings.theme" xml:space="preserve"><value>主题</value></data>
+  <data name="gui.settings.theme.system" xml:space="preserve"><value>跟随系统</value></data>
+  <data name="gui.settings.theme.light" xml:space="preserve"><value>浅色</value></data>
+  <data name="gui.settings.theme.dark" xml:space="preserve"><value>深色</value></data>
 </root>

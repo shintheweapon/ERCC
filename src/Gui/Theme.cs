@@ -1,0 +1,120 @@
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Security;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
+using ERConventionChecker.Core.Settings;
+using Microsoft.Win32;
+
+namespace ERConventionChecker.Gui;
+
+/// <summary>What the theme depends on in Windows: dark mode for apps, and high contrast.</summary>
+sealed record SystemLook(bool Dark, bool HighContrast)
+{
+    /// <summary>Reads Windows' settings: AppsUseLightTheme 0 means dark.</summary>
+    public static SystemLook Read()
+    {
+        bool dark = false;
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+            dark = key?.GetValue("AppsUseLightTheme") is int value && value == 0;
+        }
+        catch (Exception e) when (e is SecurityException or UnauthorizedAccessException or IOException)
+        {
+        }
+        return new SystemLook(dark, SystemParameters.HighContrast);
+    }
+}
+
+/// <summary>
+/// The window's look: the Fluent theme mode, the tag and band colours, and the title bar. High contrast gets the
+/// classic theme (ThemeMode None), because the Fluent theme is reported to fail there.
+/// </summary>
+static class Theme
+{
+    /// <summary>The resource keys of the colours the windows use, with their light and dark values.</summary>
+    static readonly (string Key, Color Light, Color Dark)[] Colours =
+    {
+        ("Tag.Pass.Back", Rgb(0xE3F1DF), Rgb(0x1E3A1A)), ("Tag.Pass.Fore", Rgb(0x2E6B1F), Rgb(0xA6D99A)),
+        ("Tag.Fail.Back", Rgb(0xFBE3E1), Rgb(0x5C1E19)), ("Tag.Fail.Fore", Rgb(0xA1261B), Rgb(0xFFB4AB)),
+        ("Tag.Inconclusive.Back", Rgb(0xFCEFD6), Rgb(0x4A3500)), ("Tag.Inconclusive.Fore", Rgb(0x7A4F00), Rgb(0xFFD480)),
+        ("Tag.Info.Back", Rgb(0xECECEC), Rgb(0x3A3A3A)), ("Tag.Info.Fore", Rgb(0x4F4F4F), Rgb(0xD0D0D0)),
+        // Confidence: one blue, from dark (High) to light (Low) in the light theme, and from bright to dim in the dark.
+        ("Tag.High.Back", Rgb(0x1F4E9A), Rgb(0x5B8EE0)), ("Tag.High.Fore", Rgb(0xFFFFFF), Rgb(0x0B1A33)),
+        ("Tag.Medium.Back", Rgb(0x4470B8), Rgb(0x2A4A7A)), ("Tag.Medium.Fore", Rgb(0xFFFFFF), Rgb(0xE3ECFA)),
+        ("Tag.Low.Back", Rgb(0xD6E3F7), Rgb(0x1E2E48)), ("Tag.Low.Fore", Rgb(0x1F4E9A), Rgb(0xA9C4EE)),
+        ("Band.Back", Rgb(0xFCEFD6), Rgb(0x4A3500)), ("Band.Fore", Rgb(0x5C3C00), Rgb(0xFFE2A8)),
+    };
+
+    /// <summary>The colour pairs (background, text) that must read clearly, by key prefix.</summary>
+    public static IEnumerable<string> PairPrefixes =>
+        Colours.Select(c => c.Key[..c.Key.LastIndexOf('.')]).Distinct();
+
+    /// <summary>A colour of a theme, by its key.</summary>
+    public static Color ColourOf(string key, bool dark)
+    {
+        var entry = Colours.Single(c => c.Key == key);
+        return dark ? entry.Dark : entry.Light;
+    }
+
+    /// <summary>Whether a setting shows dark: "dark", or "system" while Windows is in dark mode.</summary>
+    public static bool IsDark(string setting, SystemLook system) =>
+        !system.HighContrast && setting switch
+        {
+            AppSettings.DarkTheme => true,
+            AppSettings.LightTheme => false,
+            _ => system.Dark,
+        };
+
+    /// <summary>The Fluent theme mode for a setting; None (classic) under high contrast.</summary>
+    public static ThemeMode ModeFor(string setting, SystemLook system) =>
+        system.HighContrast ? ThemeMode.None
+        : setting switch
+        {
+            AppSettings.DarkTheme => ThemeMode.Dark,
+            AppSettings.LightTheme => ThemeMode.Light,
+            _ => ThemeMode.System,
+        };
+
+    /// <summary>Sets a window's theme mode and colours, and its title bar once it has a handle.</summary>
+    public static bool Apply(Window window, string setting, SystemLook system)
+    {
+        bool dark = IsDark(setting, system);
+        foreach (var (key, light, darkColour) in Colours)
+            window.Resources[key] = Frozen(dark ? darkColour : light);
+        // Set after the colours: on a window whose resources come from XAML, a later change to them was seen to reset
+        // ThemeMode to None (found by the window tests).
+        window.ThemeMode = ModeFor(setting, system);
+        SetTitleBar(window, dark);
+        return dark;
+    }
+
+    /// <summary>
+    /// Asks Windows for a dark or light title bar (DWMWA_USE_IMMERSIVE_DARK_MODE, Windows 10 2004 and later). A window
+    /// without a handle yet, or a Windows that doesn't know the attribute, keeps its title bar as it is.
+    /// </summary>
+    public static void SetTitleBar(Window window, bool dark)
+    {
+        var handle = new WindowInteropHelper(window).Handle;
+        if (handle == IntPtr.Zero)
+            return;
+        int value = dark ? 1 : 0;
+        _ = DwmSetWindowAttribute(handle, DwmUseImmersiveDarkMode, ref value, sizeof(int));
+    }
+
+    const int DwmUseImmersiveDarkMode = 20;
+
+    [DllImport("dwmapi.dll")]
+    static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    static Color Rgb(int rgb) => Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
+
+    static SolidColorBrush Frozen(Color colour)
+    {
+        var brush = new SolidColorBrush(colour);
+        brush.Freeze();
+        return brush;
+    }
+}

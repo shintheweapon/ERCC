@@ -1,6 +1,11 @@
-using System.Drawing.Imaging;
 using System.Globalization;
+using System.IO;
 using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Interop;
+using System.Windows.Media.Imaging;
 using ERConventionChecker.Core.Settings;
 using Xunit;
 
@@ -17,55 +22,58 @@ public sealed class ScreenshotFactAttribute : FactAttribute
 }
 
 /// <summary>
-/// The screenshot harness for review rounds: every tab and dialog in English and Chinese, as PNGs in ERCC_SCREENSHOTS.
-/// Each window is captured on its own with PrintWindow, so nothing else on the screen gets into the picture. When
-/// ERCC_PARTS names a folder of unpacked parts, one more picture shows the real results on them.
+/// The screenshot harness for review rounds: every tab and window in English and Chinese, in the light and the dark
+/// theme, as PNGs in ERCC_SCREENSHOTS. Each window is captured on its own with PrintWindow, title bar included, so
+/// nothing else on the screen gets into the picture. When ERCC_PARTS names a folder of unpacked parts, more pictures
+/// show the real results on them.
 /// </summary>
 public sealed class ScreenshotTests : IDisposable
 {
-    static readonly CultureInfo System = CultureInfo.GetCultureInfo("en-GB");
+    static readonly CultureInfo SystemCulture = CultureInfo.GetCultureInfo("en-GB");
     readonly Samples samples = new();
     readonly string folder = Environment.GetEnvironmentVariable("ERCC_SCREENSHOTS") ?? "";
 
     public void Dispose() => samples.Dispose();
 
+    static IEnumerable<(string Language, string Theme)> Looks() =>
+        from language in new[] { "en", "zh-CN" } from theme in new[] { "light", "dark" } select (language, theme);
+
     [ScreenshotFact]
-    public void EveryTabAndDialogInBothLanguages() => Sta.Run(async () =>
+    public void EveryTabAndWindowInBothLanguagesAndThemes() => Sta.Run(async () =>
     {
-        foreach (var language in new[] { "en", "zh-CN" })
+        foreach (var (language, theme) in Looks())
         {
-            var settings = new AppSettings { Language = language };
+            string name = $"{language}_{theme}";
+            var settings = new AppSettings { Language = language, Theme = theme };
             var outcomes = Samples.Outcomes();
-            using (var form = Window(new FixedSource(outcomes), settings))
-            {
-                await form.CheckAsync(samples.Files(outcomes));
-                form.SelectButtons.First(b => b.Rule.Id == "failing_high_medium").Button.PerformClick();
-                Save(form, $"main_flver_{language}");
-                form.ShowTab(1);
-                Save(form, $"main_normal_maps_no_texconv_{language}");
-                string texconv = Path.Combine(samples.Folder, "texconv.exe");
-                File.WriteAllBytes(texconv, Array.Empty<byte>());
-                form.ApplySettings(settings with { TexconvPath = texconv });
-                Save(form, $"main_normal_maps_texconv_set_{language}");
-            }
+            var window = Show(new FixedSource(outcomes), settings);
+            await window.CheckAsync(samples.Files(outcomes));
+            Click(window.SelectButtons.First(b => b.Rule.Id == "failing_high_medium").Button);
+            Save(window, $"main_flver_{name}");
+            window.ShowTab(1);
+            Save(window, $"main_normal_maps_no_texconv_{name}");
+            string texconv = Path.Combine(samples.Folder, "texconv.exe");
+            File.WriteAllBytes(texconv, Array.Empty<byte>());
+            window.ApplySettings(settings with { TexconvPath = texconv });
+            Save(window, $"main_normal_maps_texconv_set_{name}");
+            window.Close();
+
             var waiting = new WaitingSource(reportDone: 1);
-            using (var form = Window(waiting, settings))
+            window = Show(waiting, settings);
+            var run = window.CheckAsync(samples.Files(outcomes));
+            await waiting.Started.Task;
+            Save(window, $"main_checking_{name}");
+            window.CancelCheck();
+            await run;
+            window.Close();
+
+            var dialog = new SettingsWindow(settings, Core.Output.Text.ForSetting(language, SystemCulture), SystemCulture, () => new SystemLook(false, false))
             {
-                var run = form.CheckAsync(samples.Files(outcomes));
-                await waiting.Started.Task;
-                await Task.Delay(50);
-                Save(form, $"main_checking_{language}");
-                form.CancelCheck();
-                await run;
-                Save(form, $"main_cancelled_{language}");
-            }
-            using (var dialog = new SettingsForm(settings, Core.Output.Text.ForSetting(language, System), System))
-            {
-                dialog.StartPosition = FormStartPosition.Manual;
-                dialog.Location = new Point(40, 40);
-                dialog.Show();
-                Save(dialog, $"settings_{language}");
-            }
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40,
+            };
+            dialog.Show();
+            Save(dialog, $"settings_{name}");
+            dialog.Close();
         }
     });
 
@@ -75,49 +83,89 @@ public sealed class ScreenshotTests : IDisposable
         string parts = Environment.GetEnvironmentVariable("ERCC_PARTS") ?? "";
         if (!Directory.Exists(parts))
             return;
-        foreach (var language in new[] { "en", "zh-CN" })
+        foreach (var (language, theme) in Looks())
         {
-            using var form = Window(new FlverResultSource(), new AppSettings { Language = language });
-            await form.CheckAsync(new[] { parts });
-            form.SelectButtons.First(b => b.Rule.Id == "failing").Button.PerformClick();
-            Save(form, $"vanilla_{language}");
+            var window = Show(new FlverResultSource(), new AppSettings { Language = language, Theme = theme });
+            await window.CheckAsync(new[] { parts });
+            Click(window.SelectButtons.First(b => b.Rule.Id == "failing").Button);
+            Save(window, $"vanilla_{language}_{theme}");
+            window.Close();
         }
     });
 
-    MainForm Window(IResultSource source, AppSettings settings)
+    MainWindow Show(IResultSource source, AppSettings settings)
     {
-        var form = new MainForm(source, settings, Path.Combine(samples.Folder, "settings.json"), System)
+        var window = new MainWindow(source, settings, Path.Combine(samples.Folder, "settings.json"), SystemCulture, () => new SystemLook(false, false))
         {
-            StartPosition = FormStartPosition.Manual,
-            Location = new Point(40, 40),
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40,
         };
-        form.Show();
-        return form;
+        window.Show();
+        return window;
     }
 
-    void Save(Form form, string name)
+    static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+
+    void Save(Window window, string name)
     {
-        for (int i = 0; i < 5; i++)
-            Application.DoEvents();
-        using var bitmap = new Bitmap(form.Width, form.Height);
-        using (var g = Graphics.FromImage(bitmap))
+        Sta.Settle();
+        Sta.Settle(System.Windows.Threading.DispatcherPriority.ContextIdle);
+        var handle = new WindowInteropHelper(window).Handle;
+        Assert.True(GetWindowRect(handle, out var r));
+        int width = r.Right - r.Left, height = r.Bottom - r.Top;
+        IntPtr screen = GetDC(IntPtr.Zero), memory = CreateCompatibleDC(screen), bitmap = CreateCompatibleBitmap(screen, width, height);
+        IntPtr old = SelectObject(memory, bitmap);
+        try
         {
-            var dc = g.GetHdc();
-            try
-            {
-                Assert.True(PrintWindow(form.Handle, dc, PW_RENDERFULLCONTENT));
-            }
-            finally
-            {
-                g.ReleaseHdc(dc);
-            }
+            Assert.True(PrintWindow(handle, memory, PW_RENDERFULLCONTENT));
+            SelectObject(memory, old);
+            var image = Imaging.CreateBitmapSourceFromHBitmap(bitmap, IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(image));
+            using var file = File.Create(Path.Combine(folder, name + ".png"));
+            encoder.Save(file);
         }
-        bitmap.Save(Path.Combine(folder, name + ".png"), ImageFormat.Png);
+        finally
+        {
+            DeleteObject(bitmap);
+            DeleteDC(memory);
+            ReleaseDC(IntPtr.Zero, screen);
+        }
     }
 
     const uint PW_RENDERFULLCONTENT = 2;
 
+    [StructLayout(LayoutKind.Sequential)]
+    struct Rect
+    {
+        public int Left, Top, Right, Bottom;
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    static extern bool GetWindowRect(IntPtr hwnd, out Rect rect);
+
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
+
+    [DllImport("user32.dll")]
+    static extern IntPtr GetDC(IntPtr hwnd);
+
+    [DllImport("user32.dll")]
+    static extern int ReleaseDC(IntPtr hwnd, IntPtr hdc);
+
+    [DllImport("gdi32.dll")]
+    static extern IntPtr CreateCompatibleDC(IntPtr hdc);
+
+    [DllImport("gdi32.dll")]
+    static extern IntPtr CreateCompatibleBitmap(IntPtr hdc, int width, int height);
+
+    [DllImport("gdi32.dll")]
+    static extern IntPtr SelectObject(IntPtr hdc, IntPtr obj);
+
+    [DllImport("gdi32.dll")]
+    static extern bool DeleteObject(IntPtr obj);
+
+    [DllImport("gdi32.dll")]
+    static extern bool DeleteDC(IntPtr hdc);
 }

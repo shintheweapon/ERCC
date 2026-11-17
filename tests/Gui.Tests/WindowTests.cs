@@ -1,0 +1,266 @@
+using System.Globalization;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using ERConventionChecker.Core.Checks;
+using ERConventionChecker.Core.Settings;
+using Xunit;
+using Strings = ERConventionChecker.Core.Output.Text;
+
+namespace ERConventionChecker.Gui.Tests;
+
+public sealed class WindowTests : IDisposable
+{
+    static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-GB");
+    static readonly SystemLook LightWindows = new(Dark: false, HighContrast: false);
+    readonly Samples samples = new();
+
+    public void Dispose() => samples.Dispose();
+
+    MainWindow Window(IResultSource source, AppSettings? settings = null, SystemLook? look = null) =>
+        new(source, settings ?? new AppSettings(), Path.Combine(samples.Folder, "settings.json"), English, () => look ?? LightWindows);
+
+    async Task<MainWindow> Filled()
+    {
+        var outcomes = Samples.Outcomes();
+        var window = Window(new FixedSource(outcomes));
+        await window.CheckAsync(samples.Files(outcomes));
+        return window;
+    }
+
+    static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+
+    [Fact]
+    public void TheListShowsEveryResultAndInfoRowsCantBeTicked() => Sta.Run(async () =>
+    {
+        var window = await Filled();
+        var rows = window.Rows.Items;
+        Assert.Equal(Samples.Outcomes().Sum(o => Math.Max(1, o.Results.Count)), rows.Count);
+        Assert.Same(rows, window.Grid.ItemsSource);
+        foreach (var row in rows)
+        {
+            bool info = row.Row.Result is null || row.Row.Result.Verdict == Verdict.Info;
+            Assert.Equal(!info, row.CanTick);
+            row.IsTicked = true;
+            Assert.Equal(!info, row.IsTicked);
+        }
+    });
+
+    [Fact]
+    public void EachSelectButtonReplacesTheTicksWithItsRows() => Sta.Run(async () =>
+    {
+        var window = await Filled();
+        var rows = window.Rows.Items;
+        Assert.Equal(Selection.Rules.Select(r => r.Id), window.SelectButtons.Select(b => b.Rule.Id));
+        foreach (var (rule, button) in window.SelectButtons)
+        {
+            Click(window.SelectButtons[0].Button);
+            Click(button);
+            foreach (var row in rows)
+                Assert.Equal(row.Row.Result is { } r && r.Verdict != Verdict.Info && rule.Ticks(r), row.IsTicked);
+        }
+    });
+
+    [Fact]
+    public void TheSelectButtonsShowTheirLabels() => Sta.Run(async () =>
+    {
+        var window = await Filled();
+        foreach (var language in new[] { "en", "zh-CN" })
+        {
+            window.ApplySettings(new AppSettings { Language = language });
+            foreach (var (rule, button) in window.SelectButtons)
+                Assert.Equal(Strings.Get($"gui.select.{rule.Id}", window.Culture), button.Content);
+        }
+    });
+
+    [Fact]
+    public void FixSelectedIsDisabled() => Sta.Run(async () =>
+    {
+        var window = await Filled();
+        Click(window.SelectButtons.First(b => b.Rule.Id == "all").Button);
+        Assert.False(window.Fix.IsEnabled);
+        Assert.Equal(Strings.Get("gui.fix_later", Strings.English), window.Fix.ToolTip);
+    });
+
+    [Fact]
+    public void TheStatusLineSumsUpTheRun() => Sta.Run(async () =>
+    {
+        var window = await Filled();
+        Assert.Equal("3 files: 4 pass, 4 fail, 1 inconclusive, 1 not read", window.StatusText);
+    });
+
+    [Fact]
+    public void ALanguageChangeSetsEveryTextAtOnce() => Sta.Run(async () =>
+    {
+        var window = await Filled();
+        window.ApplySettings(new AppSettings { Language = "zh-CN" });
+        Assert.Equal("zh-CN", window.Culture.Name);
+        Assert.Equal("修复所选", window.Fix.Content);
+        Assert.Equal("文件", window.Grid.Columns[1].Header);
+        Assert.Equal("可信度", window.Grid.Columns[5].Header);
+        Assert.Equal("环绕顺序（正面）", window.Rows.Items[0].CheckText);
+        Assert.StartsWith("3 个文件", window.StatusText);
+        window.ApplySettings(new AppSettings { Language = "en" });
+        Assert.Equal("Fix selected", window.Fix.Content);
+        Assert.Equal("Winding order (front face)", window.Rows.Items[0].CheckText);
+    });
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("zh-CN")]
+    public void EveryTextHasAString(string language) => Sta.Run(async () =>
+    {
+        // A missing key comes back as the key itself, so no text may start with "gui.".
+        var window = await Filled();
+        window.ApplySettings(new AppSettings { Language = language });
+        var settings = new SettingsWindow(new AppSettings { Language = language }, window.Culture, English, () => LightWindows);
+        var texts = AllTexts(window).Concat(AllTexts(settings))
+            .Concat(window.Grid.Columns.Select(c => c.Header as string ?? "")).ToList();
+        Assert.Contains(window.Fix.Content as string, texts);
+        Assert.Contains(settings.Title, texts);
+        Assert.All(texts, t => Assert.False(t.StartsWith("gui.", StringComparison.Ordinal), t));
+        settings.Close();
+    });
+
+    [Fact]
+    public void CancelStopsARunAndKeepsTheList() => Sta.Run(async () =>
+    {
+        var source = new WaitingSource(reportDone: 1);
+        var window = Window(source);
+        var run = window.CheckAsync(samples.Files(Samples.Outcomes()));
+        await source.Started.Task;
+        Assert.True(window.IsChecking);
+        window.CancelCheck();
+        await run;
+        Assert.False(window.IsChecking);
+        Assert.Empty(window.Rows.Items);
+        Assert.Equal("Check cancelled; the list is unchanged.", window.StatusText);
+    });
+
+    [Fact]
+    public void OtherFilesAreLeftOut() => Sta.Run(async () =>
+    {
+        var window = Window(new FixedSource(Samples.Outcomes()));
+        string dds = Path.Combine(samples.Folder, "a_n.dds");
+        File.WriteAllBytes(dds, Array.Empty<byte>());
+        await window.CheckAsync(new[] { dds });
+        Assert.Empty(window.Rows.Items);
+        Assert.Equal(Strings.Get("cli.no_files", Strings.English), window.StatusText);
+    });
+
+    [Fact]
+    public void TheNormalMapsTabShowsTheTexconvBandUntilAPathIsSet() => Sta.Run(() =>
+    {
+        var window = Window(new FixedSource(Samples.Outcomes()));
+        Assert.True(window.TexconvBandShown);
+        string texconv = Path.Combine(samples.Folder, "texconv.exe");
+        File.WriteAllBytes(texconv, Array.Empty<byte>());
+        window.ApplySettings(new AppSettings { TexconvPath = texconv });
+        Assert.False(window.TexconvBandShown);
+    });
+
+    [Fact]
+    public void TheSettingsWindowSwitchesItsLanguageAtOnceAndGivesTheChoices() => Sta.Run(() =>
+    {
+        var dialog = new SettingsWindow(new AppSettings(), Strings.English, English, () => LightWindows);
+        Assert.Equal("Settings", dialog.Title);
+        dialog.LanguageChoice.SelectedIndex = 2;
+        Assert.Equal("设置", dialog.Title);
+        dialog.ThemeChoice.SelectedIndex = 2;
+        Assert.Equal(ThemeMode.Dark, dialog.ThemeMode);
+        Assert.Equal(new AppSettings { Language = "zh-CN", Theme = "dark" }, dialog.Result);
+        dialog.Close();
+    });
+
+    [Theory]
+    [InlineData("light", false, false, "Light", false)]
+    [InlineData("dark", false, false, "Dark", true)]
+    [InlineData("system", true, false, "System", true)]
+    [InlineData("system", false, false, "System", false)]
+    [InlineData("dark", true, true, "None", false)]
+    public void TheThemeSettingSetsTheModeTheColoursAndTheTitleBar(string setting, bool windowsDark, bool highContrast, string mode, bool dark) =>
+        Sta.Run(() =>
+        {
+            var window = Window(new FixedSource(Samples.Outcomes()), new AppSettings { Theme = setting }, new SystemLook(windowsDark, highContrast));
+            Assert.Equal(mode, window.ThemeMode.Value);
+            Assert.Equal(dark, window.IsDarkTheme);
+            Assert.Equal(Theme.ColourOf("Tag.Fail.Back", dark), ((SolidColorBrush)window.Resources["Tag.Fail.Back"]).Color);
+        });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EveryTagAndBandReadsClearly(bool dark)
+    {
+        // WCAG AA for normal text: a contrast ratio of at least 4.5.
+        foreach (var prefix in Theme.PairPrefixes)
+        {
+            double ratio = Contrast(Theme.ColourOf(prefix + ".Back", dark), Theme.ColourOf(prefix + ".Fore", dark));
+            Assert.True(ratio >= 4.5, $"{prefix} ({(dark ? "dark" : "light")}): {ratio:0.00}");
+        }
+    }
+
+    [Fact]
+    public void TheDetailCellShowsTheWholeDetailAsATooltip() => Sta.Run(async () =>
+    {
+        var window = await Filled();
+        window.Left = -4000;
+        window.Top = -4000;
+        window.ShowInTaskbar = false;
+        window.Show();
+        Sta.Settle();
+        var row = (DataGridRow)window.Grid.ItemContainerGenerator.ContainerFromIndex(0);
+        var cell = (TextBlock)window.Grid.Columns[6].GetCellContent(row);
+        Assert.Equal(window.Rows.Items[0].Detail, cell.ToolTip);
+        Assert.Equal(TextTrimming.CharacterEllipsis, cell.TextTrimming);
+        window.Close();
+    });
+
+    static double Contrast(Color a, Color b)
+    {
+        static double Channel(byte c)
+        {
+            double v = c / 255.0;
+            return v <= 0.03928 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4);
+        }
+        static double Luminance(Color c) => 0.2126 * Channel(c.R) + 0.7152 * Channel(c.G) + 0.0722 * Channel(c.B);
+        double la = Luminance(a), lb = Luminance(b);
+        return (Math.Max(la, lb) + 0.05) / (Math.Min(la, lb) + 0.05);
+    }
+
+    static IEnumerable<string> AllTexts(DependencyObject node)
+    {
+        switch (node)
+        {
+            case Window w:
+                yield return w.Title;
+                break;
+            case TextBlock t:
+                yield return t.Text;
+                break;
+            case System.Windows.Documents.Run r:
+                yield return r.Text;
+                break;
+            case HeaderedContentControl h when h.Header is string header:
+                yield return header;
+                break;
+            case ContentControl c when c.Content is string content:
+                yield return content;
+                break;
+        }
+        if (node is ItemsControl items && node is not DataGrid)
+            foreach (var item in items.Items)
+                if (item is string s)
+                    yield return s;
+        if (node is FrameworkElement { ToolTip: string tip })
+            yield return tip;
+        if (node is HeaderedContentControl { Content: DependencyObject inner })
+            foreach (var text in AllTexts(inner))
+                yield return text;
+        foreach (var child in LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>())
+            foreach (var text in AllTexts(child))
+                yield return text;
+    }
+}

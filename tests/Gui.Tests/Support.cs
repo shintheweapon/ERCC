@@ -1,10 +1,15 @@
 using System.Runtime.ExceptionServices;
+using System.IO;
+using System.Windows.Threading;
 using ERConventionChecker.Core.Checks;
 using ERConventionChecker.Core.Output;
 
 namespace ERConventionChecker.Gui.Tests;
 
-/// <summary>Runs a test body on an STA thread with a WinForms message loop, so awaits come back to the form's thread.</summary>
+/// <summary>
+/// Runs a test body on an STA thread with a WPF dispatcher loop, so awaits come back to the window's thread. The
+/// dispatcher is shut down at the end, which closes the thread's windows.
+/// </summary>
 static class Sta
 {
     public static void Run(Func<Task> body)
@@ -12,7 +17,9 @@ static class Sta
         Exception? failure = null;
         var thread = new Thread(() =>
         {
-            SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
+            var dispatcher = Dispatcher.CurrentDispatcher;
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
+            var frame = new DispatcherFrame();
             Task task;
             try
             {
@@ -21,12 +28,14 @@ static class Sta
             catch (Exception e)
             {
                 failure = e;
+                dispatcher.InvokeShutdown();
                 return;
             }
-            task.ContinueWith(_ => Application.ExitThread(), TaskScheduler.FromCurrentSynchronizationContext());
-            Application.Run();
+            task.ContinueWith(_ => frame.Continue = false, TaskScheduler.FromCurrentSynchronizationContext());
+            Dispatcher.PushFrame(frame);
             if (task.Exception is { } e2)
                 failure = e2.InnerExceptions.Count == 1 ? e2.InnerException : e2;
+            dispatcher.InvokeShutdown();
         });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
@@ -41,6 +50,10 @@ static class Sta
         body();
         return Task.CompletedTask;
     });
+
+    /// <summary>Lets the dispatcher run everything queued below the given priority (layout, rendering, bindings).</summary>
+    public static void Settle(DispatcherPriority priority = DispatcherPriority.ApplicationIdle) =>
+        Dispatcher.CurrentDispatcher.Invoke(() => { }, priority);
 }
 
 /// <summary>A result source that gives fixed outcomes, one per file in order.</summary>

@@ -1,4 +1,6 @@
+using System.IO;
 using System.Globalization;
+using System.Windows;
 using ERConventionChecker.Core.Checks;
 using ERConventionChecker.Core.Input;
 using ERConventionChecker.Core.Output;
@@ -7,9 +9,9 @@ using Strings = ERConventionChecker.Core.Output.Text;
 namespace ERConventionChecker.Gui;
 
 /// <summary>The main window's check run: in the background, with a status line and a Cancel button.</summary>
-sealed partial class MainForm
+internal partial class MainWindow
 {
-    // The list holds one outcome per checked file, by full path; checking a file again replaces its outcome.
+    // One outcome per checked file, by full path; checking a file again replaces its outcome.
     readonly List<(string Path, ResultsJson.FileOutcome Outcome)> checkedFiles = new();
     CancellationTokenSource? running;
     Func<CultureInfo, string>? statusText;
@@ -35,7 +37,7 @@ sealed partial class MainForm
         }
         running = new CancellationTokenSource();
         var token = running.Token;
-        cancelButton.Visible = true;
+        CancelButton.Visibility = Visibility.Visible;
         SetStatus(c => Checked(c, 0, files.Count));
         var progress = new Progress<int>(done =>
         {
@@ -46,7 +48,8 @@ sealed partial class MainForm
         {
             var outcomes = await source.CheckAsync(files, progress, token);
             Merge(files, outcomes);
-            results.ShowOutcomes(checkedFiles.Select(f => f.Outcome));
+            rows.Show(checkedFiles.Select(f => f.Outcome));
+            ResultGrid.ItemsSource = rows.Items;
             SetStatus(Summary);
         }
         catch (OperationCanceledException)
@@ -57,7 +60,7 @@ sealed partial class MainForm
         {
             running.Dispose();
             running = null;
-            cancelButton.Visible = false;
+            CancelButton.Visibility = Visibility.Collapsed;
         }
     }
 
@@ -99,5 +102,5 @@ sealed partial class MainForm
         ShowStatus();
     }
 
-    void ShowStatus() => status.Text = statusText?.Invoke(culture) ?? "";
+    void ShowStatus() => StatusLine.Text = statusText?.Invoke(culture) ?? "";
 }

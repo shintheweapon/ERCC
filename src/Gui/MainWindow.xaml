@@ -1,0 +1,175 @@
+<Window x:Class="ERConventionChecker.Gui.MainWindow"
+        x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="1100" Height="680" MinWidth="820" MinHeight="460"
+        WindowStartupLocation="CenterScreen" AllowDrop="True">
+  <Window.Resources>
+    <BooleanToVisibilityConverter x:Key="Visible" />
+
+    <!-- Tabs as plain text: the selected one is underlined in the accent colour. -->
+    <Style x:Key="PlainTab" TargetType="TabItem">
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabItem">
+            <Border x:Name="Line" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,2"
+                    Padding="2,4,2,6" Margin="0,0,24,0">
+              <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Line" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Cell text: centred vertically, cut with an ellipsis. -->
+    <Style x:Key="CellText" TargetType="TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="6,0" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style x:Key="DetailText" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
+      <Setter Property="ToolTip" Value="{Binding Detail}" />
+    </Style>
+
+    <DataTemplate x:Key="TickCell">
+      <CheckBox IsChecked="{Binding IsTicked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                Visibility="{Binding CanTick, Converter={StaticResource Visible}}"
+                HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="0" Padding="0" />
+    </DataTemplate>
+
+    <DataTemplate x:Key="ResultTag">
+      <Border x:Name="Tag" CornerRadius="9" Padding="8,1" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0">
+        <TextBlock x:Name="Label" Text="{Binding VerdictText}" />
+      </Border>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Verdict}" Value="">
+          <Setter TargetName="Tag" Property="Visibility" Value="Collapsed" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Verdict}" Value="Pass">
+          <Setter TargetName="Tag" Property="Background" Value="{DynamicResource Tag.Pass.Back}" />
+          <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Tag.Pass.Fore}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Verdict}" Value="Fail">
+          <Setter TargetName="Tag" Property="Background" Value="{DynamicResource Tag.Fail.Back}" />
+          <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Tag.Fail.Fore}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Verdict}" Value="Inconclusive">
+          <Setter TargetName="Tag" Property="Background" Value="{DynamicResource Tag.Inconclusive.Back}" />
+          <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Tag.Inconclusive.Fore}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Verdict}" Value="Info">
+          <Setter TargetName="Tag" Property="Background" Value="{DynamicResource Tag.Info.Back}" />
+          <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Tag.Info.Fore}" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate x:Key="ConfidenceTag">
+      <Border x:Name="Tag" CornerRadius="9" Padding="8,1" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0">
+        <TextBlock x:Name="Label" Text="{Binding ConfidenceText}" />
+      </Border>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Confidence}" Value="">
+          <Setter TargetName="Tag" Property="Visibility" Value="Collapsed" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Confidence}" Value="High">
+          <Setter TargetName="Tag" Property="Background" Value="{DynamicResource Tag.High.Back}" />
+          <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Tag.High.Fore}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Confidence}" Value="Medium">
+          <Setter TargetName="Tag" Property="Background" Value="{DynamicResource Tag.Medium.Back}" />
+          <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Tag.Medium.Fore}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Confidence}" Value="Low">
+          <Setter TargetName="Tag" Property="Background" Value="{DynamicResource Tag.Low.Back}" />
+          <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Tag.Low.Fore}" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+  </Window.Resources>
+
+  <DockPanel Margin="16,12,16,10">
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+      <Button x:Name="AddButton" Click="OnAddFiles" Margin="0,0,8,0" />
+      <Button x:Name="SettingsButton" Click="OnSettings" />
+    </StackPanel>
+
+    <Grid DockPanel.Dock="Top" Height="64" Margin="0,0,0,8">
+      <Rectangle RadiusX="8" RadiusY="8" StrokeDashArray="4 3" StrokeThickness="1.5"
+                 Stroke="{DynamicResource TextFillColorTertiaryBrush}" Fill="Transparent" />
+      <TextBlock x:Name="DropText" HorizontalAlignment="Center" VerticalAlignment="Center"
+                 Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+    </Grid>
+
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0" MinHeight="32">
+      <TextBlock x:Name="StatusLine" VerticalAlignment="Center" Margin="0,0,12,0" />
+      <Button x:Name="CancelButton" Click="OnCancel" Visibility="Collapsed" />
+    </StackPanel>
+
+    <TabControl x:Name="Tabs" BorderThickness="0" Padding="0" Background="Transparent">
+      <TabItem x:Name="FlverTab" Style="{StaticResource PlainTab}">
+        <DockPanel Margin="0,8,0,0">
+          <Grid DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="TickCount" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0" />
+            <TextBlock Grid.Column="1" VerticalAlignment="Center">
+              <Hyperlink x:Name="HelpLink" Click="OnHelp"><Run x:Name="HelpLinkText" /></Hyperlink>
+            </TextBlock>
+            <Popup x:Name="HelpPopup" PlacementTarget="{Binding ElementName=TickCount}" Placement="Top"
+                   StaysOpen="False" AllowsTransparency="True">
+              <Border MaxWidth="460" Padding="14,10" CornerRadius="8" BorderThickness="1"
+                      Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+                      BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+                <TextBlock x:Name="HelpText" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+              </Border>
+            </Popup>
+            <StackPanel Grid.Column="3" Orientation="Horizontal">
+              <TextBlock x:Name="FixLater" VerticalAlignment="Center" Margin="0,0,10,0"
+                         Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+              <Button x:Name="FixButton" IsEnabled="False" ToolTipService.ShowOnDisabled="True" />
+            </StackPanel>
+          </Grid>
+          <WrapPanel x:Name="SelectRow" DockPanel.Dock="Bottom" Margin="0,8,0,0" />
+          <DataGrid x:Name="ResultGrid" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                    CanUserReorderColumns="False" CanUserSortColumns="False" CanUserResizeRows="False"
+                    HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
+                    SelectionUnit="FullRow" SelectionMode="Extended"
+                    EnableRowVirtualization="True" VirtualizingPanel.VirtualizationMode="Recycling">
+            <DataGrid.Columns>
+              <DataGridTemplateColumn Width="44" CellTemplate="{StaticResource TickCell}" />
+              <DataGridTextColumn Width="150" Binding="{Binding File}" ElementStyle="{StaticResource CellText}" IsReadOnly="True" />
+              <DataGridTextColumn Width="56" Binding="{Binding Mesh}" ElementStyle="{StaticResource CellText}" IsReadOnly="True" />
+              <DataGridTextColumn Width="180" Binding="{Binding CheckText}" ElementStyle="{StaticResource CellText}" IsReadOnly="True" />
+              <DataGridTemplateColumn Width="110" CellTemplate="{StaticResource ResultTag}" IsReadOnly="True" />
+              <DataGridTemplateColumn Width="96" CellTemplate="{StaticResource ConfidenceTag}" IsReadOnly="True" />
+              <DataGridTextColumn Width="*" MinWidth="160" Binding="{Binding Detail}" ElementStyle="{StaticResource DetailText}" IsReadOnly="True" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+      <TabItem x:Name="NormalMapsTab" Style="{StaticResource PlainTab}">
+        <StackPanel Margin="0,8,0,0">
+          <Border x:Name="TexconvBand" Padding="14,12" CornerRadius="8" Background="{DynamicResource Band.Back}">
+            <TextBlock x:Name="TexconvText" TextWrapping="Wrap" Foreground="{DynamicResource Band.Fore}" />
+          </Border>
+          <TextBlock x:Name="NormalMapsLater" Margin="2,4,0,0" />
+        </StackPanel>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>

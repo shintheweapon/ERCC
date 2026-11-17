@@ -1,0 +1,137 @@
+using System.ComponentModel;
+using System.Globalization;
+using ERConventionChecker.Core.Checks;
+using ERConventionChecker.Core.Output;
+using Strings = ERConventionChecker.Core.Output.Text;
+
+namespace ERConventionChecker.Gui;
+
+/// <summary>One row of the result list: a check's result for one mesh, or a file that couldn't be read.</summary>
+sealed record ResultRow(string File, CheckResult? Result, string? ReadError);
+
+/// <summary>A row as the grid shows it: its text in the current language, its tags and its tick.</summary>
+sealed class RowView : INotifyPropertyChanged
+{
+    readonly ResultRows owner;
+    bool ticked;
+
+    public RowView(ResultRow row, ResultRows owner)
+    {
+        Row = row;
+        this.owner = owner;
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public ResultRow Row { get; }
+
+    /// <summary>Whether the row can be ticked: a result that isn't Info.</summary>
+    public bool CanTick => Row.Result is { } r && Selection.CanTick(r);
+
+    /// <summary>The tick. A row that can't be ticked stays unticked.</summary>
+    public bool IsTicked
+    {
+        get => ticked;
+        set
+        {
+            if (!CanTick || ticked == value)
+                return;
+            ticked = value;
+            Changed(nameof(IsTicked));
+            owner.OnTicksChanged();
+        }
+    }
+
+    public string File => Row.File;
+
+    public string Mesh => Row.Result?.Mesh.ToString(CultureInfo.InvariantCulture) ?? "";
+
+    public string CheckText => Row.Result is { } r ? Strings.CheckName(r.CheckId, owner.Culture) : "";
+
+    /// <summary>The verdict's name in English (Pass, Fail, Inconclusive, Info), which picks the tag's colours.</summary>
+    public string Verdict => Row.Result?.Verdict.ToString() ?? "";
+
+    public string VerdictText => Row.Result is { } r ? Strings.VerdictName(r.Verdict, owner.Culture) : "";
+
+    /// <summary>The confidence's name in English (High, Medium, Low), or empty; it picks the tag's colours.</summary>
+    public string Confidence => Row.Result?.Confidence?.ToString() ?? "";
+
+    public string ConfidenceText => Strings.ConfidenceName(Row.Result?.Confidence, owner.Culture);
+
+    public string Detail => Row.Result is { } r
+        ? Strings.Detail(r, owner.Culture)
+        : Strings.Fill(Strings.Get("cli.read_error", owner.Culture), new Dictionary<string, object> { ["message"] = Row.ReadError ?? "" });
+
+    /// <summary>Sets the tick without telling the owner (the owner sets many at once, then tells once).</summary>
+    internal void SetTickQuietly(bool value)
+    {
+        value &= CanTick;
+        if (ticked == value)
+            return;
+        ticked = value;
+        Changed(nameof(IsTicked));
+    }
+
+    /// <summary>Tells the grid that every text changed (after a language switch).</summary>
+    internal void Relocalize() => Changed(string.Empty);
+
+    void Changed(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+}
+
+/// <summary>
+/// The rows of the result list and their ticks. A select button replaces the ticks with the rows its rule ticks;
+/// a click on a tick box changes only that row.
+/// </summary>
+sealed class ResultRows
+{
+    List<RowView> items = new();
+
+    /// <summary>Raised when the ticks change, from a select button or a tick box.</summary>
+    public event EventHandler? TicksChanged;
+
+    /// <summary>The language of the rows' text.</summary>
+    public CultureInfo Culture { get; private set; } = Strings.English;
+
+    public IReadOnlyList<RowView> Items => items;
+
+    public int TickedCount => items.Count(r => r.IsTicked);
+
+    /// <summary>The ticked results.</summary>
+    public IEnumerable<CheckResult> TickedResults => items.Where(r => r.IsTicked).Select(r => r.Row.Result!);
+
+    /// <summary>
+    /// The outcomes as rows, with nothing ticked: file by file, and in a file mesh by mesh, with the checks in their
+    /// usual order within a mesh (the sort is stable).
+    /// </summary>
+    public void Show(IEnumerable<ResultsJson.FileOutcome> outcomes)
+    {
+        var rows = new List<RowView>();
+        foreach (var o in outcomes)
+        {
+            if (o.ReadError != null)
+                rows.Add(new RowView(new ResultRow(o.File, null, o.ReadError), this));
+            else
+                rows.AddRange(o.Results.OrderBy(r => r.Mesh).Select(r => new RowView(new ResultRow(o.File, r, null), this)));
+        }
+        items = rows;
+        OnTicksChanged();
+    }
+
+    /// <summary>Replaces the ticks with the rows a select button's rule ticks.</summary>
+    public void Tick(SelectionRule rule)
+    {
+        foreach (var row in items)
+            row.SetTickQuietly(row.Row.Result is { } r && rule.Ticks(r));
+        OnTicksChanged();
+    }
+
+    /// <summary>Sets the rows' text language.</summary>
+    public void Localize(CultureInfo culture)
+    {
+        Culture = culture;
+        foreach (var row in items)
+            row.Relocalize();
+    }
+
+    internal void OnTicksChanged() => TicksChanged?.Invoke(this, EventArgs.Empty);
+}

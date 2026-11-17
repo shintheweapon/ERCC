@@ -1,0 +1,177 @@
+using System.IO;
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using ERConventionChecker.Core.Checks;
+using ERConventionChecker.Core.Settings;
+using Microsoft.Win32;
+using Strings = ERConventionChecker.Core.Output.Text;
+
+namespace ERConventionChecker.Gui;
+
+/// <summary>
+/// The main window: Add files, Settings, a drop area, and the FLVER and Normal maps tabs. The layout is in
+/// MainWindow.xaml; this file sets the text, the theme and the buttons; MainWindow.Check.cs runs the checks.
+/// </summary>
+internal partial class MainWindow : Window
+{
+    static readonly string[] HeaderKeys =
+        { "", "gui.column.file", "gui.column.mesh", "gui.column.check", "gui.column.result", "gui.column.confidence", "gui.column.detail" };
+
+    readonly IResultSource source;
+    readonly string settingsPath;
+    readonly CultureInfo systemCulture;
+    readonly Func<SystemLook> system;
+    readonly List<(string Key, Action<string> Set)> texts = new();
+    readonly ResultRows rows = new();
+    readonly List<(SelectionRule Rule, Button Button)> selectButtons = new();
+    AppSettings settings;
+    CultureInfo culture;
+
+    public MainWindow(IResultSource source, AppSettings settings, string settingsPath, CultureInfo systemCulture, Func<SystemLook> system)
+    {
+        InitializeComponent();
+        this.source = source;
+        this.settings = settings;
+        this.settingsPath = settingsPath;
+        this.systemCulture = systemCulture;
+        this.system = system;
+        culture = Strings.ForSetting(settings.Language, systemCulture);
+
+        foreach (var rule in Selection.Rules)
+        {
+            var button = new Button { Margin = new Thickness(0, 0, 6, 6) };
+            button.Click += (_, _) => rows.Tick(rule);
+            Localized($"gui.select.{rule.Id}", s => button.Content = s);
+            selectButtons.Add((rule, button));
+            SelectRow.Children.Add(button);
+        }
+        Localized("gui.title", s => Title = s);
+        Localized("gui.add_files", s => AddButton.Content = s);
+        Localized("gui.settings", s => SettingsButton.Content = s);
+        Localized("gui.drop", s => DropText.Text = s);
+        Localized("gui.tab.flver", s => FlverTab.Header = s);
+        Localized("gui.tab.normal_maps", s => NormalMapsTab.Header = s);
+        Localized("gui.confidence_link", s => HelpLinkText.Text = s);
+        Localized("gui.confidence_help", s => HelpText.Text = s);
+        Localized("gui.fix", s => FixButton.Content = s);
+        Localized("gui.fix_later", s => { FixLater.Text = s; FixButton.ToolTip = s; });
+        Localized("gui.cancel", s => CancelButton.Content = s);
+        Localized("gui.texconv_missing", s => TexconvText.Text = s);
+        Localized("gui.normal_maps_later", s => NormalMapsLater.Text = s);
+        for (int i = 1; i < HeaderKeys.Length; i++)
+        {
+            var column = ResultGrid.Columns[i];
+            Localized(HeaderKeys[i], s => column.Header = s);
+        }
+
+        rows.TicksChanged += (_, _) => ShowTickCount();
+        DragOver += OnDragOver;
+        Drop += OnDrop;
+        SourceInitialized += (_, _) => Theme.SetTitleBar(this, IsDarkTheme);
+        SystemEvents.UserPreferenceChanged += OnWindowsSettingChanged;
+        Closed += (_, _) => SystemEvents.UserPreferenceChanged -= OnWindowsSettingChanged;
+        Localize(culture);
+        ApplyTheme();
+        ShowNormalMapsState();
+    }
+
+    /// <summary>The language the window shows.</summary>
+    internal CultureInfo Culture => culture;
+
+    /// <summary>Whether the window shows the dark theme (and asks Windows for a dark title bar).</summary>
+    internal bool IsDarkTheme { get; private set; }
+
+    internal ResultRows Rows => rows;
+
+    internal DataGrid Grid => ResultGrid;
+
+    internal Button Fix => FixButton;
+
+    internal IReadOnlyList<(SelectionRule Rule, Button Button)> SelectButtons => selectButtons;
+
+    internal string StatusText => StatusLine.Text;
+
+    internal bool TexconvBandShown => TexconvBand.Visibility == Visibility.Visible;
+
+    /// <summary>Shows a tab: 0 for FLVER, 1 for Normal maps.</summary>
+    internal void ShowTab(int index) => Tabs.SelectedIndex = index;
+
+    /// <summary>Sets every text in the window, and the rows', in a language.</summary>
+    internal void Localize(CultureInfo language)
+    {
+        culture = language;
+        foreach (var (key, set) in texts)
+            set(Strings.Get(key, culture));
+        rows.Localize(culture);
+        ShowTickCount();
+        ShowStatus();
+    }
+
+    /// <summary>Takes new settings: the language and the theme at once, and the Normal maps tab's state.</summary>
+    internal void ApplySettings(AppSettings newSettings)
+    {
+        settings = newSettings;
+        Localize(Strings.ForSetting(settings.Language, systemCulture));
+        ApplyTheme();
+        ShowNormalMapsState();
+    }
+
+    void ApplyTheme() => IsDarkTheme = Theme.Apply(this, settings.Theme, system());
+
+    void OnWindowsSettingChanged(object sender, UserPreferenceChangedEventArgs e) =>
+        Dispatcher.BeginInvoke(ApplyTheme);
+
+    void Localized(string key, Action<string> set) => texts.Add((key, set));
+
+    void ShowTickCount() =>
+        TickCount.Text = Strings.Fill(Strings.Get("gui.ticked", culture),
+            new Dictionary<string, object> { ["ticked"] = (double)rows.TickedCount });
+
+    void ShowNormalMapsState()
+    {
+        bool texconv = settings.TexconvPath.Length > 0 && File.Exists(settings.TexconvPath);
+        TexconvBand.Visibility = texconv ? Visibility.Collapsed : Visibility.Visible;
+        NormalMapsLater.Visibility = texconv ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    void OnHelp(object sender, RoutedEventArgs e) => HelpPopup.IsOpen = true;
+
+    void OnCancel(object sender, RoutedEventArgs e) => CancelCheck();
+
+    void OnAddFiles(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Multiselect = true, Filter = Strings.Get("gui.flver_filter", culture) };
+        if (dialog.ShowDialog(this) == true)
+            _ = CheckAsync(dialog.FileNames);
+    }
+
+    void OnSettings(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SettingsWindow(settings, culture, systemCulture, system) { Owner = this };
+        if (dialog.ShowDialog() != true)
+            return;
+        try
+        {
+            dialog.Result.Save(settingsPath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, Strings.Fill(Strings.Get("gui.settings_not_saved", culture),
+                new Dictionary<string, object> { ["message"] = ex.Message }), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        ApplySettings(dialog.Result);
+    }
+
+    void OnDragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    void OnDrop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] paths)
+            _ = CheckAsync(paths);
+    }
+}
