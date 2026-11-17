@@ -40,8 +40,8 @@ unless Settings sets a theme.
   mesh index or detail too long for its column shows in full when the pointer rests on it.
 - The buttons under the list tick rows by result and confidence ([`docs/CHECKS.md`](docs/CHECKS.md#select-buttons));
   Fix selected stays disabled until fixes come in a later build.
-- A check runs in the background; the status line shows how far it is, and Cancel stops it and keeps the list as it
-  was.
+- A check runs in the background; the status line and a progress bar show how far it is (the bar runs without an
+  end while the files are being found), and Cancel stops it and keeps the list as it was.
 - The Normal maps tab asks for the path to texconv, which is not included; its checks come in a later build.
 - Settings has the language (System, English or 中文) and the theme (System, Light or Dark), both shown at once, the
   texconv path, the DDS warning and a note on backups.

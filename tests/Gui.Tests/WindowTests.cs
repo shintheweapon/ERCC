@@ -190,6 +190,41 @@ public sealed class WindowTests : IDisposable
         Assert.Equal("Tangent direction", window.Rows.Items[0].CheckText);
     });
 
+    [Fact]
+    public void TheProgressBarShowsHowManyFilesAreCheckedAndHidesAfterwards() => Sta.Run(async () =>
+    {
+        var waiting = new WaitingSource(reportDone: 1);
+        var window = Window(waiting);
+        Assert.Equal(Visibility.Collapsed, window.Progress.Visibility);
+        var run = window.CheckAsync(samples.Files(Samples.Outcomes()));
+        await waiting.Started.Task;
+        Sta.Settle(System.Windows.Threading.DispatcherPriority.Background);
+        Assert.Equal(Visibility.Visible, window.Progress.Visibility);
+        Assert.False(window.Progress.IsIndeterminate);
+        Assert.Equal(3, window.Progress.Maximum);
+        Assert.Equal(1, window.Progress.Value);
+        Assert.Equal("Checked 1 of 3 files", window.StatusText);
+        window.CancelCheck();
+        await run;
+        Assert.Equal(Visibility.Collapsed, window.Progress.Visibility);
+
+        var filled = await Filled();
+        Assert.Equal(Visibility.Collapsed, filled.Progress.Visibility);
+    });
+
+    [Fact]
+    public void TheProgressBarRunsWithoutAnEndWhileFilesAreFound() => Sta.Run(async () =>
+    {
+        var window = Window(new FixedSource(Samples.Outcomes()));
+        var run = window.CheckAsync(samples.Files(Samples.Outcomes()));
+        // CheckAsync returns at its first await, the search for files, with the bar running and no count yet.
+        Assert.True(window.Progress.IsIndeterminate);
+        Assert.Equal(Visibility.Visible, window.Progress.Visibility);
+        Assert.Equal("Looking for .flver files", window.StatusText);
+        await run;
+        Assert.Equal(Visibility.Collapsed, window.Progress.Visibility);
+    });
+
     [Theory]
     [InlineData("en")]
     [InlineData("zh-CN")]

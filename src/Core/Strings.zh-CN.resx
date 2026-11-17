@@ -85,4 +85,5 @@
   <data name="gui.settings.theme.dark" xml:space="preserve"><value>深色</value></data>
   <data name="gui.check_again" xml:space="preserve"><value>重新检查</value></data>
   <data name="gui.status.removed" xml:space="preserve"><value>{summary}；已从列表中移除 {removed} 个不存在的文件</value></data>
+  <data name="gui.status.finding" xml:space="preserve"><value>正在查找 .flver 文件</value></data>
 </root>

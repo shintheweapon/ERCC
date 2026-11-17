@@ -33,6 +33,10 @@ internal partial class MainWindow
             return;
         busy = true;
         ShowCheckAgain();
+        // While the files are being found, the bar has no end yet.
+        RunProgress.IsIndeterminate = true;
+        RunProgress.Visibility = Visibility.Visible;
+        SetStatus(c => Strings.Get("gui.status.finding", c));
         try
         {
             var named = inputs.Where(p => File.Exists(p) || Directory.Exists(p)).ToList();
@@ -46,6 +50,7 @@ internal partial class MainWindow
         finally
         {
             busy = false;
+            RunProgress.Visibility = Visibility.Collapsed;
             ShowCheckAgain();
         }
     }
@@ -80,11 +85,17 @@ internal partial class MainWindow
         running = new CancellationTokenSource();
         var token = running.Token;
         CancelButton.Visibility = Visibility.Visible;
+        RunProgress.IsIndeterminate = false;
+        RunProgress.Minimum = 0;
+        RunProgress.Maximum = files.Count;
+        RunProgress.Value = 0;
         SetStatus(c => Checked(c, 0, files.Count));
         var progress = new Progress<int>(done =>
         {
-            if (running != null && !token.IsCancellationRequested)
-                SetStatus(c => Checked(c, done, files.Count));
+            if (running == null || token.IsCancellationRequested)
+                return;
+            RunProgress.Value = done;
+            SetStatus(c => Checked(c, done, files.Count));
         });
         try
         {

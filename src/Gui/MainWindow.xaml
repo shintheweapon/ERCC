@@ -117,6 +117,7 @@
 
     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0" MinHeight="32">
       <TextBlock x:Name="StatusLine" VerticalAlignment="Center" Margin="0,0,12,0" />
+      <ProgressBar x:Name="RunProgress" Width="240" VerticalAlignment="Center" Margin="0,0,12,0" Visibility="Collapsed" />
       <Button x:Name="CancelButton" Click="OnCancel" Visibility="Collapsed" />
     </StackPanel>
 

@@ -86,7 +86,11 @@ public sealed class ScreenshotTests : IDisposable
         foreach (var (language, theme) in Looks())
         {
             var window = Show(new FlverResultSource(), new AppSettings { Language = language, Theme = theme });
-            await window.CheckAsync(new[] { parts });
+            var run = window.CheckAsync(new[] { parts });
+            // Part way through the real run, to show the progress bar on a long check.
+            await Task.Delay(3000);
+            Save(window, $"vanilla_checking_{language}_{theme}");
+            await run;
             Click(window.SelectButtons.First(b => b.Rule.Id == "failing").Button);
             Save(window, $"vanilla_{language}_{theme}");
             window.Close();

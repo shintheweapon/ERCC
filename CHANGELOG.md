@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A progress bar next to the status line shows how many files are checked; while the files are being found it runs
+  without an end, and the status line says so.
 - Buttons have a clear edge in both themes (Fluent's control edge colour, `ControlElevationBorderBrush`, is set
   stronger; the result list and drop-down lists share it), with a contrast of at least 3:1 against the button and the
   window, checked by a test.

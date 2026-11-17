@@ -85,4 +85,5 @@
   <data name="gui.settings.theme.dark" xml:space="preserve"><value>Dark</value></data>
   <data name="gui.check_again" xml:space="preserve"><value>Check again</value></data>
   <data name="gui.status.removed" xml:space="preserve"><value>{summary}; {removed} no longer found and removed from the list</value></data>
+  <data name="gui.status.finding" xml:space="preserve"><value>Looking for .flver files</value></data>
 </root>

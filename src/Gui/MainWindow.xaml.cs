@@ -91,6 +91,8 @@ internal partial class MainWindow : Window
 
     internal Button CheckAgain => CheckAgainButton;
 
+    internal ProgressBar Progress => RunProgress;
+
     internal IReadOnlyList<(SelectionRule Rule, Button Button)> SelectButtons => selectButtons;
 
     internal string StatusText => StatusLine.Text;
