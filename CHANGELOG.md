@@ -7,8 +7,8 @@
   ([`docs/CHECKS.md`](docs/CHECKS.md#select-buttons)), with Fix selected disabled until a later build; checks run in
   the background with a status line and Cancel; the Normal maps tab asks for texconv; Settings switches the language
   at once. `Gui.Tests` covers it, and a screenshot test (`ERCC_SCREENSHOTS`) saves each window in English and Chinese.
-- Settings (`AppSettings`, saved as `settings.json` in the user's roaming application data folder): language, texconv
-  path, and the warning before a DDS is re-encoded. Without `--lang`, `ercc` uses the saved language.
+- Settings (`AppSettings`, saved as `settings.json` in the user's roaming application data folder): language, theme
+  (follow Windows, light or dark), texconv path, and the warning before a DDS is re-encoded. Without `--lang`, `ercc` uses the saved language.
 - File discovery and checking a file moved from the CLI to Core (`FileDiscovery`), so the GUI can share them, and
   the select-button rules are in Core (`Selection`).
 

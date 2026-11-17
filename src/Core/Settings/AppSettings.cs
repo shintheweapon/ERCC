@@ -13,10 +13,18 @@ public sealed record AppSettings
 
     static readonly string[] Languages = { SystemLanguage, EnglishLanguage, ChineseLanguage };
 
+    /// <summary>The theme values: follow Windows' light or dark mode, or always light, or always dark.</summary>
+    public const string SystemTheme = "system", LightTheme = "light", DarkTheme = "dark";
+
+    static readonly string[] Themes = { SystemTheme, LightTheme, DarkTheme };
+
     static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true };
 
     /// <summary>The display language: <see cref="SystemLanguage"/>, <see cref="EnglishLanguage"/> or <see cref="ChineseLanguage"/>.</summary>
     public string Language { get; init; } = SystemLanguage;
+
+    /// <summary>The window's theme: <see cref="SystemTheme"/>, <see cref="LightTheme"/> or <see cref="DarkTheme"/>.</summary>
+    public string Theme { get; init; } = SystemTheme;
 
     /// <summary>The path to the user's texconv.exe, or empty when none is set. texconv is never included.</summary>
     public string TexconvPath { get; init; } = "";
@@ -56,6 +64,7 @@ public sealed record AppSettings
     AppSettings WithKnownValues() => this with
     {
         Language = Languages.Contains(Language) ? Language : SystemLanguage,
+        Theme = Themes.Contains(Theme) ? Theme : SystemTheme,
         TexconvPath = TexconvPath ?? "",
     };
 }

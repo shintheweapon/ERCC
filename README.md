@@ -57,8 +57,8 @@ ercc check <files or folders>... [--json] [--lang en|zh-CN]
 
 ## Settings
 The window saves the settings, when Settings is closed with OK, in `%APPDATA%\ERConventionChecker\settings.json`.
-Without that file, or when it can't be read, the defaults apply: the system language, no texconv path, and a warning
-before a DDS is re-encoded.
+Without that file, or when it can't be read, the defaults apply: the system language, the system theme, no texconv
+path, and a warning before a DDS is re-encoded.
 
 ## Tests
 
