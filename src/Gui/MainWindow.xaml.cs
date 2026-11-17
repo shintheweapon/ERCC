@@ -16,7 +16,7 @@ namespace ERConventionChecker.Gui;
 internal partial class MainWindow : Window
 {
     static readonly string[] HeaderKeys =
-        { "", "gui.column.file", "gui.column.mesh", "gui.column.check", "gui.column.result", "gui.column.confidence", "gui.column.detail" };
+        { "", "gui.column.mesh", "gui.column.check", "gui.column.result", "gui.column.confidence", "gui.column.detail" };
 
     readonly IResultSource source;
     readonly string settingsPath;
@@ -58,6 +58,8 @@ internal partial class MainWindow : Window
         Localized("gui.fix", s => FixButton.Content = s);
         Localized("gui.fix_later", s => { FixLater.Text = s; FixButton.ToolTip = s; });
         Localized("gui.cancel", s => CancelButton.Content = s);
+        Localized("gui.group.expand_all", s => ExpandAllButton.Content = s);
+        Localized("gui.group.collapse_all", s => CollapseAllButton.Content = s);
         Localized("gui.texconv_missing", s => TexconvText.Text = s);
         Localized("gui.normal_maps_later", s => NormalMapsLater.Text = s);
         for (int i = 1; i < HeaderKeys.Length; i++)
@@ -67,6 +69,11 @@ internal partial class MainWindow : Window
         }
 
         rows.TicksChanged += (_, _) => ShowTickCount();
+        Loaded += (_, _) => ApplyRowStyle();
+        // Each row takes its file's shade as it is loaded or reused. A local value, because the grid replaces a row
+        // background that comes from a style with its own RowBackground.
+        ResultGrid.LoadingRow += (_, e) => e.Row.SetResourceReference(BackgroundProperty,
+            e.Row.Item is RowView { Group.Shade: 1 } ? "Group.Shade.Odd" : "Group.Shade.Even");
         DragOver += OnDragOver;
         Drop += OnDrop;
         SourceInitialized += (_, _) => Theme.SetTitleBar(this, IsDarkTheme);
@@ -90,6 +97,10 @@ internal partial class MainWindow : Window
     internal Button Fix => FixButton;
 
     internal Button CheckAgain => CheckAgainButton;
+
+    internal Button ExpandAll => ExpandAllButton;
+
+    internal Button CollapseAll => CollapseAllButton;
 
     internal ProgressBar Progress => RunProgress;
 
@@ -122,7 +133,12 @@ internal partial class MainWindow : Window
         ShowNormalMapsState();
     }
 
-    void ApplyTheme() => IsDarkTheme = Theme.Apply(this, settings.Theme, system());
+    void ApplyTheme()
+    {
+        IsDarkTheme = Theme.Apply(this, settings.Theme, system());
+        if (IsLoaded)
+            ApplyRowStyle();
+    }
 
     void OnWindowsSettingChanged(object sender, UserPreferenceChangedEventArgs e) =>
         Dispatcher.BeginInvoke(ApplyTheme);
@@ -142,7 +158,23 @@ internal partial class MainWindow : Window
 
     void OnHelp(object sender, RoutedEventArgs e) => HelpPopup.IsOpen = true;
 
+    /// <summary>
+    /// The rows' style, built on the theme's own row style: the header template for a file's header entry. It is built in code because the theme's style exists only once the theme is applied.
+    /// </summary>
+    void ApplyRowStyle()
+    {
+        var style = new Style(typeof(DataGridRow), ResultGrid.TryFindResource(typeof(DataGridRow)) as Style);
+        var header = new DataTrigger { Binding = new System.Windows.Data.Binding(nameof(RowView.IsHeader)), Value = true };
+        header.Setters.Add(new Setter(TemplateProperty, FindResource("HeaderRow")));
+        style.Triggers.Add(header);
+        ResultGrid.RowStyle = style;
+    }
+
     void OnCancel(object sender, RoutedEventArgs e) => CancelCheck();
+
+    void OnExpandAll(object sender, RoutedEventArgs e) => rows.ExpandAll(true);
+
+    void OnCollapseAll(object sender, RoutedEventArgs e) => rows.ExpandAll(false);
 
     void OnCheckAgain(object sender, RoutedEventArgs e) => _ = RecheckAsync();
 

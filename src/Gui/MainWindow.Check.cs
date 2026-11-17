@@ -122,7 +122,7 @@ internal partial class MainWindow
     void ShowRows()
     {
         rows.Show(checkedFiles.Select(f => f.Outcome));
-        ResultGrid.ItemsSource = rows.Items;
+        ResultGrid.ItemsSource = rows.View;
     }
 
     void ShowCheckAgain() => CheckAgainButton.IsEnabled = !busy && checkedFiles.Count > 0;

@@ -90,4 +90,7 @@
   <data name="read.not_found" xml:space="preserve"><value>无法读取：文件已不存在</value></data>
   <data name="read.not_flver2" xml:space="preserve"><value>无法读取：不是 FLVER2 文件</value></data>
   <data name="read.unreadable" xml:space="preserve"><value>无法读取：FLVER2 文件的内容无法读取</value></data>
+  <data name="gui.group.expand_all" xml:space="preserve"><value>全部展开</value></data>
+  <data name="gui.group.collapse_all" xml:space="preserve"><value>全部折叠</value></data>
+  <data name="gui.group.count" xml:space="preserve"><value>{verdict} {count} 项</value></data>
 </root>

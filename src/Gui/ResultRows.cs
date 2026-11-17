@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
+using System.Windows.Data;
 using ERConventionChecker.Core.Checks;
 using ERConventionChecker.Core.Flver;
 using ERConventionChecker.Core.Output;
@@ -16,11 +17,19 @@ sealed class RowView : INotifyPropertyChanged
     readonly ResultRows owner;
     bool ticked;
 
-    public RowView(ResultRow row, ResultRows owner)
+    public RowView(ResultRow row, ResultRows owner, FileGroup group, bool isHeader = false)
     {
         Row = row;
         this.owner = owner;
+        Group = group;
+        IsHeader = isHeader;
     }
+
+    /// <summary>Whether this entry is a file's header (drawn with the header template), not a result.</summary>
+    public bool IsHeader { get; }
+
+    /// <summary>The file this row belongs to.</summary>
+    public FileGroup Group { get; }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -87,12 +96,89 @@ sealed class RowView : INotifyPropertyChanged
 }
 
 /// <summary>
+/// One file in the result list: its name, its counts by verdict for the group header, and whether its group is open.
+/// </summary>
+sealed class FileGroup : INotifyPropertyChanged
+{
+    readonly ResultRows owner;
+    readonly Dictionary<Verdict, int> counts;
+    bool expanded = true;
+    int shade;
+
+    public FileGroup(string file, IEnumerable<CheckResult> results, ResultRows owner)
+    {
+        File = file;
+        this.owner = owner;
+        counts = results.GroupBy(r => r.Verdict).ToDictionary(g => g.Key, g => g.Count());
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public string File { get; }
+
+    /// <summary>Whether the group shows its rows; a change hides or shows them at once.</summary>
+    public bool IsExpanded
+    {
+        get => expanded;
+        set
+        {
+            if (SetExpandedQuietly(value))
+                owner.Refresh();
+        }
+    }
+
+    /// <summary>0 or 1 by turns down the groups shown, for the alternating shade.</summary>
+    public int Shade
+    {
+        get => shade;
+        internal set
+        {
+            if (shade == value)
+                return;
+            shade = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Shade)));
+        }
+    }
+
+    internal bool SetExpandedQuietly(bool value)
+    {
+        if (expanded == value)
+            return false;
+        expanded = value;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsExpanded)));
+        return true;
+    }
+
+    public int Count(Verdict verdict) => counts.GetValueOrDefault(verdict);
+
+    public string FailText => Text(Verdict.Fail);
+
+    public string ReviewText => Text(Verdict.Review);
+
+    public string InconclusiveText => Text(Verdict.Inconclusive);
+
+    public string PassText => Text(Verdict.Pass);
+
+    /// <summary>A count and its verdict, such as "2 Fail", or empty when the file has none.</summary>
+    string Text(Verdict verdict) => Count(verdict) == 0 ? ""
+        : Strings.Fill(Strings.Get("gui.group.count", owner.Culture), new Dictionary<string, object>
+        {
+            ["count"] = (double)Count(verdict),
+            ["verdict"] = Strings.VerdictName(verdict, owner.Culture),
+        });
+
+    internal void Relocalize() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+}
+
+/// <summary>
 /// The rows of the result list and their ticks. A select button replaces the ticks with the rows its rule ticks;
 /// a click on a tick box changes only that row.
 /// </summary>
 sealed class ResultRows
 {
     List<RowView> items = new();
+    List<RowView> entries = new();
+    List<FileGroup> groups = new();
 
     /// <summary>Raised when the ticks change, from a select button or a tick box.</summary>
     public event EventHandler? TicksChanged;
@@ -101,6 +187,43 @@ sealed class ResultRows
     public CultureInfo Culture { get; private set; } = Strings.English;
 
     public IReadOnlyList<RowView> Items => items;
+
+    /// <summary>The files, one group each, in list order.</summary>
+    public IReadOnlyList<FileGroup> Groups => groups;
+
+    /// <summary>
+    /// What the grid shows: each file's header followed by its rows, as one flat list. A flat list keeps the grid's
+    /// row virtualisation, which WPF's own grouping lost here (every row was built). Collapsed groups' rows are
+    /// filtered out.
+    /// </summary>
+    public ListCollectionView View { get; private set; }
+
+    public ResultRows() => View = FlatView(entries);
+
+    /// <summary>The headers and rows in list order.</summary>
+    public IReadOnlyList<RowView> Entries => entries;
+
+    /// <summary>Opens or closes every file's group, then refreshes the list once.</summary>
+    public void ExpandAll(bool expanded)
+    {
+        bool changed = false;
+        foreach (var group in groups)
+            changed |= group.SetExpandedQuietly(expanded);
+        if (changed)
+            Refresh();
+    }
+
+    ListCollectionView FlatView(List<RowView> list) =>
+        new(list) { Filter = entry => entry is RowView e && (e.IsHeader || e.Group.IsExpanded) };
+
+    /// <summary>Applies the filter again and renumbers the shades of the groups shown.</summary>
+    internal void Refresh()
+    {
+        View.Refresh();
+        int shown = 0;
+        foreach (var group in groups)
+            group.Shade = shown++ % 2;
+    }
 
     public int TickedCount => items.Count(r => r.IsTicked);
 
@@ -114,14 +237,24 @@ sealed class ResultRows
     public void Show(IEnumerable<ResultsJson.FileOutcome> outcomes)
     {
         var rows = new List<RowView>();
+        var all = new List<RowView>();
+        var files = new List<FileGroup>();
         foreach (var o in outcomes)
         {
-            if (o.ReadError != null)
-                rows.Add(new RowView(new ResultRow(o.File, null, o.ReadError, o.ReadErrorKind), this));
-            else
-                rows.AddRange(CheckRegistry.Order(o.Results).Select(r => new RowView(new ResultRow(o.File, r, null), this)));
+            var group = new FileGroup(o.File, o.Results, this);
+            files.Add(group);
+            all.Add(new RowView(new ResultRow(o.File, null, null), this, group, isHeader: true));
+            var fileRows = o.ReadError != null
+                ? new List<RowView> { new(new ResultRow(o.File, null, o.ReadError, o.ReadErrorKind), this, group) }
+                : CheckRegistry.Order(o.Results).Select(r => new RowView(new ResultRow(o.File, r, null), this, group)).ToList();
+            rows.AddRange(fileRows);
+            all.AddRange(fileRows);
         }
         items = rows;
+        entries = all;
+        groups = files;
+        View = FlatView(all);
+        Refresh();
         OnTicksChanged();
     }
 
@@ -139,6 +272,8 @@ sealed class ResultRows
         Culture = culture;
         foreach (var row in items)
             row.Relocalize();
+        foreach (var group in groups)
+            group.Relocalize();
     }
 
     internal void OnTicksChanged() => TicksChanged?.Invoke(this, EventArgs.Empty);

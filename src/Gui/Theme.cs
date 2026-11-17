@@ -47,6 +47,8 @@ static class Theme
         ("Tag.Medium.Back", Rgb(0x4470B8), Rgb(0x2A4A7A)), ("Tag.Medium.Fore", Rgb(0xFFFFFF), Rgb(0xE3ECFA)),
         ("Tag.Low.Back", Rgb(0xD6E3F7), Rgb(0x1E2E48)), ("Tag.Low.Fore", Rgb(0x1F4E9A), Rgb(0xA9C4EE)),
         ("Band.Back", Rgb(0xFCEFD6), Rgb(0x4A3500)), ("Band.Fore", Rgb(0x5C3C00), Rgb(0xFFE2A8)),
+        // The shades of file groups in the result list, by turns.
+        ("Group.Shade.Even", Rgb(0xFBFBFB), Rgb(0x262626)), ("Group.Shade.Odd", Rgb(0xEDF1F6), Rgb(0x30343B)),
         // Fluent's key for the edge of buttons (and of the grid and drop-down lists, which share it), made stronger
         // than its faint default so buttons stand out from the window. Fluent's button template was seen to draw its
         // edge from this key, not from ButtonBorderBrush. The fill and the disabled look stay Fluent's.

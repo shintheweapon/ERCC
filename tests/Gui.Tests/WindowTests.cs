@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Media;
 using ERConventionChecker.Core.Checks;
 using ERConventionChecker.Core.Settings;
@@ -38,7 +39,7 @@ public sealed class WindowTests : IDisposable
         var window = await Filled();
         var rows = window.Rows.Items;
         Assert.Equal(Samples.Outcomes().Sum(o => Math.Max(1, o.Results.Count)), rows.Count);
-        Assert.Same(rows, window.Grid.ItemsSource);
+        Assert.Same(window.Rows.View, window.Grid.ItemsSource);
         foreach (var row in rows)
         {
             bool info = row.Row.Result is null || row.Row.Result.Verdict == Verdict.Info;
@@ -115,8 +116,8 @@ public sealed class WindowTests : IDisposable
         window.ShowInTaskbar = false;
         window.Show();
         Sta.Settle();
-        var row = (DataGridRow)window.Grid.ItemContainerGenerator.ContainerFromIndex(0);
-        var cell = (TextBlock)window.Grid.Columns[2].GetCellContent(row);
+        var row = FindAll<DataGridRow>(window.Grid).First(r => r.DataContext == window.Rows.Items[0]);
+        var cell = (TextBlock)window.Grid.Columns[1].GetCellContent(row);
         Assert.Equal("0 · sample_body_material_0", cell.Text);
         Assert.Equal(cell.Text, cell.ToolTip);
         window.Close();
@@ -172,6 +173,72 @@ public sealed class WindowTests : IDisposable
     });
 
     [Fact]
+    public void RowsAreGroupedOneGroupPerFileWithItsCounts() => Sta.Run(async () =>
+    {
+        var window = await Filled();
+        Assert.Equal(new[] { "sample_body.flver", "sample_broken.flver", "sample_cape.flver" }, window.Rows.Groups.Select(g => g.File));
+        // Each file's header comes first, then its rows.
+        var entries = window.Rows.View.Cast<RowView>().ToList();
+        Assert.Equal(window.Rows.Groups.Count + window.Rows.Items.Count, entries.Count);
+        foreach (var group in window.Rows.Groups)
+        {
+            int at = entries.FindIndex(e => e.IsHeader && e.Group == group);
+            var members = entries.Skip(at + 1).TakeWhile(e => !e.IsHeader).ToList();
+            Assert.All(members, r => Assert.Same(group, r.Group));
+            foreach (var verdict in Enum.GetValues<Verdict>())
+                Assert.Equal(members.Count(r => r.Row.Result?.Verdict == verdict), group.Count(verdict));
+        }
+        Assert.All(entries.Where(e => e.IsHeader), e => Assert.False(e.CanTick));
+        var body = window.Rows.Groups[0];
+        Assert.Equal("2 Fail", body.FailText);
+        Assert.Equal("1 Need User Review", body.ReviewText);
+        Assert.Equal("", window.Rows.Groups[1].PassText);
+    });
+
+    [Fact]
+    public void ExpandAllAndCollapseAllSetEveryGroup() => Sta.Run(async () =>
+    {
+        var window = await Filled();
+        Assert.All(window.Rows.Groups, g => Assert.True(g.IsExpanded));
+        Click(window.CollapseAll);
+        Assert.All(window.Rows.Groups, g => Assert.False(g.IsExpanded));
+        Assert.All(window.Rows.View.Cast<RowView>(), e => Assert.True(e.IsHeader));
+        Click(window.ExpandAll);
+        Assert.All(window.Rows.Groups, g => Assert.True(g.IsExpanded));
+        Assert.Equal(window.Rows.Groups.Count + window.Rows.Items.Count, window.Rows.View.Cast<RowView>().Count());
+        window.Rows.Groups[0].IsExpanded = false;
+        Assert.DoesNotContain(window.Rows.View.Cast<RowView>(), e => !e.IsHeader && e.Group == window.Rows.Groups[0]);
+    });
+
+    [Fact]
+    public void NeighbouringGroupsAreShadedByTurns() => Sta.Run(async () =>
+    {
+        var window = await Filled();
+        Assert.Equal(new[] { 0, 1, 0 }, window.Rows.Groups.Select(g => g.Shade));
+        Assert.NotEqual(Theme.ColourOf("Group.Shade.Even", false), Theme.ColourOf("Group.Shade.Odd", false));
+        window.Left = -4000;
+        window.Top = -4000;
+        window.ShowInTaskbar = false;
+        window.Show();
+        Sta.Settle();
+        var odd = FindAll<DataGridRow>(window.Grid).First(r => r.DataContext is RowView { IsHeader: false } v && v.Group.Shade == 1);
+        Assert.Equal(((SolidColorBrush)window.Resources["Group.Shade.Odd"]).Color, ((SolidColorBrush)odd.Background).Color);
+        window.Close();
+    });
+
+    static IEnumerable<T> FindAll<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T found)
+                yield return found;
+            foreach (var deeper in FindAll<T>(child))
+                yield return deeper;
+        }
+    }
+
+    [Fact]
     public void FixSelectedIsDisabled() => Sta.Run(async () =>
     {
         var window = await Filled();
@@ -208,9 +275,10 @@ public sealed class WindowTests : IDisposable
         window.ApplySettings(new AppSettings { Language = "zh-CN" });
         Assert.Equal("zh-CN", window.Culture.Name);
         Assert.Equal("修复所选", window.Fix.Content);
-        Assert.Equal("文件", window.Grid.Columns[1].Header);
-        Assert.Equal("网格索引", window.Grid.Columns[2].Header);
-        Assert.Equal("可信度", window.Grid.Columns[5].Header);
+        Assert.Equal("网格索引", window.Grid.Columns[1].Header);
+        Assert.Equal("可信度", window.Grid.Columns[4].Header);
+        Assert.Equal("全部展开", window.ExpandAll.Content);
+        Assert.Equal("未通过 2 项", window.Rows.Groups[0].FailText);
         Assert.Equal("切线方向", window.Rows.Items[0].CheckText);
         Assert.StartsWith("3 个文件", window.StatusText);
         window.ApplySettings(new AppSettings { Language = "en" });
@@ -393,8 +461,8 @@ public sealed class WindowTests : IDisposable
         window.ShowInTaskbar = false;
         window.Show();
         Sta.Settle();
-        var row = (DataGridRow)window.Grid.ItemContainerGenerator.ContainerFromIndex(0);
-        var cell = (TextBlock)window.Grid.Columns[6].GetCellContent(row);
+        var row = FindAll<DataGridRow>(window.Grid).First(r => r.DataContext == window.Rows.Items[0]);
+        var cell = (TextBlock)window.Grid.Columns[5].GetCellContent(row);
         Assert.Equal(window.Rows.Items[0].Detail, cell.ToolTip);
         Assert.Equal(TextTrimming.CharacterEllipsis, cell.TextTrimming);
         window.Close();

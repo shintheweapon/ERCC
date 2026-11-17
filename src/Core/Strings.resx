@@ -90,4 +90,7 @@
   <data name="read.not_found" xml:space="preserve"><value>could not be read: the file no longer exists</value></data>
   <data name="read.not_flver2" xml:space="preserve"><value>could not be read: not a FLVER2 file</value></data>
   <data name="read.unreadable" xml:space="preserve"><value>could not be read: a FLVER2 file whose contents could not be read</value></data>
+  <data name="gui.group.expand_all" xml:space="preserve"><value>Expand all</value></data>
+  <data name="gui.group.collapse_all" xml:space="preserve"><value>Collapse all</value></data>
+  <data name="gui.group.count" xml:space="preserve"><value>{count} {verdict}</value></data>
 </root>
