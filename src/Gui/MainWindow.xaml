@@ -52,6 +52,26 @@
                 HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="0" Padding="0" />
     </DataTemplate>
 
+    <!--
+      The tick cell in the dark theme: the same tick box, plus a bar in the accent colour on the left while the row is
+      selected (the dark selection fill is subtle, so the bar marks it). It is drawn inside the fixed-width cell: a
+      border on the row widened it past the grid, and Fluent's cell template ignores the cell's own border.
+    -->
+    <DataTemplate x:Key="TickCellDark">
+      <Grid>
+        <Rectangle x:Name="SelectionBar" Width="3" HorizontalAlignment="Left" Visibility="Collapsed"
+                   Fill="{DynamicResource AccentFillColorDefaultBrush}" />
+        <CheckBox IsChecked="{Binding IsTicked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                  Visibility="{Binding CanTick, Converter={StaticResource Visible}}"
+                  HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="0" Padding="0" />
+      </Grid>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True">
+          <Setter TargetName="SelectionBar" Property="Visibility" Value="Visible" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
     <!-- A small count tag in a group header, hidden when its text is empty. -->
     <Style x:Key="GroupTag" TargetType="Border">
       <Setter Property="CornerRadius" Value="9" />

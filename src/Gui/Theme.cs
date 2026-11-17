@@ -58,6 +58,17 @@ static class Theme
     /// <summary>The Fluent resource key of the control edge colour this theme sets.</summary>
     public const string EdgeKey = "ControlElevationBorderBrush";
 
+    /// <summary>
+    /// Fluent keys set in the dark theme only. Fluent colours a selected DataGrid cell with the lightest shade of the
+    /// Windows accent and black text in dark, which is glaring (a pale pink for a red accent); here it is a calm slate
+    /// with white text, and an accent bar in the tick cell marks the selection (<c>TickCellDark</c> in the main window's
+    /// XAML). The light theme keeps Fluent's own value, which follows the accent, so these keys are removed there.
+    /// </summary>
+    static readonly (string Key, Color Dark)[] DarkOnly =
+    {
+        ("DataGridRowSelectedBackgroundThemeBrush", Rgb(0x3B4A61)),
+        ("DataGridRowSelectedForegroundThemeBrush", Rgb(0xFFFFFF)),
+    };
     /// <summary>The colour pairs (background, text) that must read clearly, by key prefix.</summary>
     public static IEnumerable<string> PairPrefixes =>
         Colours.Where(c => c.Key.EndsWith(".Back", StringComparison.Ordinal)).Select(c => c.Key[..^".Back".Length]);
@@ -94,6 +105,13 @@ static class Theme
         bool dark = IsDark(setting, system);
         foreach (var (key, light, darkColour) in Colours)
             window.Resources[key] = Frozen(dark ? darkColour : light);
+        foreach (var (key, darkColour) in DarkOnly)
+        {
+            if (dark)
+                window.Resources[key] = Frozen(darkColour);
+            else
+                window.Resources.Remove(key);
+        }
         // Set after the colours: on a window whose resources come from XAML, a later change to them was seen to reset
         // ThemeMode to None (found by the window tests).
         window.ThemeMode = ModeFor(setting, system);

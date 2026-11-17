@@ -51,6 +51,19 @@ static class RealMouse
         Sta.Settle(System.Windows.Threading.DispatcherPriority.ContextIdle);
     }
 
+    /// <summary>Every element of a type below a root in the visual tree, in tree order.</summary>
+    public static IEnumerable<T> FindAll<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T found)
+                yield return found;
+            foreach (var deeper in FindAll<T>(child))
+                yield return deeper;
+        }
+    }
+
     /// <summary>The first element of a type below a root in the visual tree, or null.</summary>
     public static T? Find<T>(DependencyObject root) where T : DependencyObject
     {
