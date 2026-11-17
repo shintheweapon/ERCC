@@ -61,23 +61,22 @@
     </Style>
 
     <!--
-      A file's header row: an arrow, the file name and its counts; a click opens or closes the file. The button follows
-      the file one way, and a handler opens or closes it: a two-way binding here would join the row's binding group,
-      which holds the new value until the row commits an edit, and a header row never does.
+      A file's header row: an arrow, the file name and its counts; a click opens or closes the file. A plain button's
+      Click handler does it. The button holds no state of its own: a two-way binding here would join the row's binding
+      group, which holds the new value until the row commits an edit, and a toggle button's Checked and Unchecked fire
+      when a scrolled row is reused for another file.
     -->
     <ControlTemplate x:Key="HeaderRow" TargetType="DataGridRow">
       <Border Background="{TemplateBinding Background}" BorderThickness="0,0,0,1"
               BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
-        <ToggleButton IsChecked="{Binding Group.IsExpanded, Mode=OneWay}" Checked="OnHeaderToggled" Unchecked="OnHeaderToggled"
-                      HorizontalAlignment="Stretch"
-                      HorizontalContentAlignment="Left" Cursor="Hand">
-          <ToggleButton.Template>
-            <ControlTemplate TargetType="ToggleButton">
+        <Button Click="OnHeaderClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Cursor="Hand">
+          <Button.Template>
+            <ControlTemplate TargetType="Button">
               <Border Background="Transparent" Padding="10,0">
                 <ContentPresenter VerticalAlignment="Center" />
               </Border>
             </ControlTemplate>
-          </ToggleButton.Template>
+          </Button.Template>
           <StackPanel Orientation="Horizontal">
             <TextBlock x:Name="Arrow" Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="10"
                        VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -99,7 +98,7 @@
               <TextBlock Text="{Binding Group.PassText}" Foreground="{DynamicResource Tag.Pass.Fore}" />
             </Border>
           </StackPanel>
-        </ToggleButton>
+        </Button>
       </Border>
       <ControlTemplate.Triggers>
         <DataTrigger Binding="{Binding Group.IsExpanded}" Value="False">

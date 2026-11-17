@@ -23,9 +23,9 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
 
     public void Dispose() => samples.Dispose();
 
-    async Task<MainWindow> Shown()
+    async Task<MainWindow> Shown(IReadOnlyList<Core.Output.ResultsJson.FileOutcome>? outcomes = null)
     {
-        var outcomes = Samples.Outcomes();
+        outcomes ??= Samples.Outcomes();
         var window = new MainWindow(new FixedSource(outcomes), new AppSettings(), Path.Combine(samples.Folder, "settings.json"),
             English, () => new SystemLook(false, false))
         {
@@ -66,8 +66,8 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
         return (DataGridRow)window.Grid.ItemContainerGenerator.ContainerFromItem(entry);
     }
 
-    internal static ToggleButton Header(MainWindow window, FileGroup group) =>
-        RealMouse.Find<ToggleButton>(Container(window, window.Rows.View.Cast<RowView>().Single(e => e.IsHeader && e.Group == group)))!;
+    internal static Button Header(MainWindow window, FileGroup group) =>
+        RealMouse.Find<Button>(Container(window, window.Rows.View.Cast<RowView>().Single(e => e.IsHeader && e.Group == group)))!;
 
     static bool ShowsRowsOf(MainWindow window, FileGroup group) =>
         window.Rows.View.Cast<RowView>().Any(e => !e.IsHeader && e.Group == group);
@@ -138,14 +138,61 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
         window.Close();
     });
 
+    static ScrollViewer Scroller(MainWindow window) => RealMouse.Find<ScrollViewer>(window.Grid)!;
+
+    static string[] Closed(MainWindow window) => window.Rows.Groups.Where(g => !g.IsExpanded).Select(g => g.File).ToArray();
+
     [Fact]
-    public void AHeaderToggledThroughItsAutomationPeerClosesAndOpensItsFile() => Sta.Run(async () =>
+    public void ScrollingALongListDownAndUpLeavesEveryFileOpen() => Sta.Run(async () =>
+    {
+        var window = await Shown(Samples.ManyOutcomes(20));
+        var scroller = Scroller(window);
+        Assert.True(scroller.ScrollableHeight > 0, "the list is too short to scroll");
+        while (scroller.VerticalOffset < scroller.ScrollableHeight)
+        {
+            double before = scroller.VerticalOffset;
+            scroller.PageDown();
+            Sta.Settle();
+            Assert.True(Closed(window).Length == 0, $"scrolling down closed {string.Join(", ", Closed(window))}");
+            Assert.True(scroller.VerticalOffset > before, "the list didn't move down");
+        }
+        while (scroller.VerticalOffset > 0)
+        {
+            double before = scroller.VerticalOffset;
+            scroller.PageUp();
+            Sta.Settle();
+            Assert.True(Closed(window).Length == 0, $"scrolling up closed {string.Join(", ", Closed(window))}");
+            Assert.True(scroller.VerticalOffset < before, "the list didn't move up");
+        }
+        window.Close();
+    });
+
+    [ScreenshotFact]
+    public void TheRealWheelScrollsALongListBothWaysAndLeavesEveryFileOpen() => Sta.Run(async () =>
+    {
+        var window = await Shown(Samples.ManyOutcomes(20));
+        var scroller = Scroller(window);
+        await RealMouse.Wheel(window.Grid, -5);
+        output.WriteLine($"after the wheel down: offset {scroller.VerticalOffset}, closed: {string.Join(", ", Closed(window))}");
+        Assert.True(scroller.VerticalOffset > 0, "the wheel didn't move the list down");
+        Assert.Empty(Closed(window));
+        double down = scroller.VerticalOffset;
+        await RealMouse.Wheel(window.Grid, 3);
+        output.WriteLine($"after the wheel up: offset {scroller.VerticalOffset}, closed: {string.Join(", ", Closed(window))}");
+        Assert.True(scroller.VerticalOffset < down, "the wheel didn't move the list up");
+        Assert.Empty(Closed(window));
+        window.Close();
+    });
+
+    [Fact]
+    public void AHeaderInvokedThroughItsAutomationPeerClosesAndOpensItsFile() => Sta.Run(async () =>
     {
         var window = await Shown();
         var group = window.Rows.Groups[0];
         foreach (bool open in new[] { false, true })
         {
-            ((IToggleProvider)new ToggleButtonAutomationPeer(Header(window, group))).Toggle();
+            // Invoke queues the click on the dispatcher, so the dispatcher runs before the check.
+            ((IInvokeProvider)new ButtonAutomationPeer(Header(window, group))).Invoke();
             Sta.Settle();
             Assert.Equal(open, group.IsExpanded);
             Assert.Equal(open, ShowsRowsOf(window, group));

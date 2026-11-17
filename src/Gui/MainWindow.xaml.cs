@@ -175,16 +175,13 @@ internal partial class MainWindow : Window
     void OnCancel(object sender, RoutedEventArgs e) => CancelCheck();
 
     /// <summary>
-    /// A header's button was clicked (or toggled another way): opens or closes its file. The change waits until the
-    /// click is over, as it rebuilds the rows, the clicked one included. When the file changed first (Expand all, or a
-    /// recycled row), the button only follows it, and setting the same value again does nothing.
+    /// A header was clicked: opens or closes its file. The change waits until the click is over, as it rebuilds the
+    /// rows, the clicked one included.
     /// </summary>
-    void OnHeaderToggled(object sender, RoutedEventArgs e)
+    void OnHeaderClick(object sender, RoutedEventArgs e)
     {
-        if (sender is not System.Windows.Controls.Primitives.ToggleButton { DataContext: RowView { Group: var group } } button)
-            return;
-        bool open = button.IsChecked == true;
-        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () => group.IsExpanded = open);
+        if (sender is FrameworkElement { DataContext: RowView { Group: var group } })
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () => group.IsExpanded = !group.IsExpanded);
     }
 
     void OnExpandAll(object sender, RoutedEventArgs e) => rows.ExpandAll(true);

@@ -115,6 +115,14 @@ sealed class Samples : IDisposable
 
     static (string, double)[] Share(int held, int counted) => new[] { ("held", (double)held), ("counted", (double)counted), ("share", (double)held / counted) };
 
+    /// <summary>The sample outcomes repeated under numbered names, for a list long enough to scroll.</summary>
+    public static IReadOnlyList<ResultsJson.FileOutcome> ManyOutcomes(int copies) =>
+        Enumerable.Range(0, copies).SelectMany(i => Outcomes().Select(o =>
+        {
+            string name = $"part_{i:D2}_{o.File}";
+            return o with { File = name, Results = o.Results.Select(r => r with { File = name }).ToList() };
+        })).ToList();
+
     /// <summary>
     /// Two files with every verdict and every confidence level, and one file that can't be read. The results are not
     /// in the table's order on purpose, so the window's own ordering is tested.

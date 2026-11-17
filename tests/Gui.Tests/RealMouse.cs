@@ -32,6 +32,25 @@ static class RealMouse
         Sta.Settle(System.Windows.Threading.DispatcherPriority.ContextIdle);
     }
 
+    /// <summary>Turns the wheel over the middle of an element: positive notches scroll up, negative ones down.</summary>
+    public static async Task Wheel(FrameworkElement element, int notches)
+    {
+        var window = Window.GetWindow(element)!;
+        BringToFront(window);
+        var middle = element.PointToScreen(new Point(element.ActualWidth / 2, element.ActualHeight / 2));
+        Assert.True(SetCursorPos((int)Math.Round(middle.X), (int)Math.Round(middle.Y)));
+        for (int i = 0; i < Math.Abs(notches); i++)
+        {
+            var input = new[] { new Input { Type = INPUT_MOUSE, Mouse = new MouseInput { Flags = MOUSEEVENTF_WHEEL, MouseData = unchecked((uint)(Math.Sign(notches) * WHEEL_DELTA)) } } };
+            Assert.Equal(1u, SendInput(1, input, Marshal.SizeOf<Input>()));
+            await Task.Delay(60);
+            Sta.Settle();
+        }
+        await Task.Delay(150);
+        Sta.Settle();
+        Sta.Settle(System.Windows.Threading.DispatcherPriority.ContextIdle);
+    }
+
     /// <summary>The first element of a type below a root in the visual tree, or null.</summary>
     public static T? Find<T>(DependencyObject root) where T : DependencyObject
     {
@@ -56,7 +75,8 @@ static class RealMouse
 
     static Input Button(uint flags) => new() { Type = INPUT_MOUSE, Mouse = new MouseInput { Flags = flags } };
 
-    const uint INPUT_MOUSE = 0, MOUSEEVENTF_LEFTDOWN = 0x0002, MOUSEEVENTF_LEFTUP = 0x0004, GA_ROOT = 2;
+    const uint INPUT_MOUSE = 0, MOUSEEVENTF_LEFTDOWN = 0x0002, MOUSEEVENTF_LEFTUP = 0x0004, GA_ROOT = 2, MOUSEEVENTF_WHEEL = 0x0800;
+    const int WHEEL_DELTA = 120;
 
     [StructLayout(LayoutKind.Sequential)]
     struct NativePoint
