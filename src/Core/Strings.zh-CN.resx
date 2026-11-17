@@ -98,6 +98,9 @@
   <data name="gui.filter.clear" xml:space="preserve"><value>清除筛选</value></data>
   <data name="gui.filter.clear_one" xml:space="preserve"><value>清除</value></data>
   <data name="gui.filter.none" xml:space="preserve"><value>（无）</value></data>
+  <data name="gui.filter.ticked" xml:space="preserve"><value>已选</value></data>
+  <data name="gui.filter.not_ticked" xml:space="preserve"><value>未选</value></data>
+  <data name="gui.filter.cannot_tick" xml:space="preserve"><value>不可选</value></data>
   <data name="gui.no_meshes" xml:space="preserve"><value>没有网格，无需检查</value></data>
   <data name="gui.filter.files" xml:space="preserve"><value>筛选文件：</value></data>
   <data name="gui.filter.shown" xml:space="preserve"><value>显示 {shown} / {total} 行</value></data>

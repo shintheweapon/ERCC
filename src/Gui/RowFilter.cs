@@ -10,9 +10,20 @@ enum TextColumn
     Detail,
 }
 
+/// <summary>A row's tick state, as the tick column's filter sees it.</summary>
+enum TickState
+{
+    Ticked,
+    NotTicked,
+
+    /// <summary>A row that can't be ticked: Info, an unreadable file, a file with no meshes.</summary>
+    CannotTick,
+}
+
 /// <summary>
-/// The list's filters, like Excel's: allowed values for Check, Result and Confidence (null allows all), and text that
-/// the file name, Mesh index and Detail must contain. Mesh index and Detail are matched as shown, in the window's
+/// The list's filters, like Excel's: allowed values for the tick state, Check, Result and Confidence (null allows all),
+/// and text that the file name, Mesh index and Detail must contain. The tick state is matched when the list refreshes,
+/// so a row ticked or unticked meanwhile stays as it is until then. Mesh index and Detail are matched as shown, in the window's
 /// language. The row of a file that couldn't be read, and of a file with no meshes, has no check, result or
 /// confidence, so it passes only while those three filters are off.
 /// </summary>
@@ -24,6 +35,7 @@ sealed class RowFilter
     HashSet<string>? checks;
     HashSet<Verdict>? verdicts;
     HashSet<string>? confidences;
+    HashSet<TickState>? ticks;
     readonly Dictionary<TextColumn, string> texts = new() { [TextColumn.File] = "", [TextColumn.Mesh] = "", [TextColumn.Detail] = "" };
 
     /// <summary>Raised after any filter changes.</summary>
@@ -36,10 +48,17 @@ sealed class RowFilter
     /// <summary>Allowed confidences by name (High, Medium, Low), with <see cref="NoConfidence"/> for none.</summary>
     public IReadOnlySet<string>? Confidences => confidences;
 
+    public IReadOnlySet<TickState>? Ticks => ticks;
+
     public string Text(TextColumn column) => texts[column];
 
     /// <summary>Whether any filter is on.</summary>
-    public bool IsActive => checks != null || verdicts != null || confidences != null || texts.Values.Any(t => t.Length > 0);
+    public bool IsActive => ticks != null || checks != null || verdicts != null || confidences != null || texts.Values.Any(t => t.Length > 0);
+
+    /// <summary>A row's tick state.</summary>
+    public static TickState StateOf(RowView row) => !row.CanTick ? TickState.CannotTick : row.IsTicked ? TickState.Ticked : TickState.NotTicked;
+
+    public void SetTicks(IEnumerable<TickState>? values) => Set(() => ticks = values is null ? null : new HashSet<TickState>(values));
 
     public void SetChecks(IEnumerable<string>? ids) => Set(() => checks = ids is null ? null : new HashSet<string>(ids));
 
@@ -57,6 +76,7 @@ sealed class RowFilter
     /// <summary>Turns every filter off.</summary>
     public void Clear() => Set(() =>
     {
+        ticks = null;
         checks = null;
         verdicts = null;
         confidences = null;
@@ -68,6 +88,8 @@ sealed class RowFilter
     public bool Matches(RowView row)
     {
         var result = row.Row.Result;
+        if (ticks != null && !ticks.Contains(StateOf(row)))
+            return false;
         if (checks != null && (result is null || !checks.Contains(result.CheckId)))
             return false;
         if (verdicts != null && (result is null || !verdicts.Contains(result.Verdict)))

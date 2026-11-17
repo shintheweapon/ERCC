@@ -43,10 +43,12 @@ unless Settings sets a theme.
   can't be read says why in the window's language, with the reader's own message on hover, and a file with no meshes
   (only bones) says "no meshes, nothing to check". A mesh index or detail too long for its column
   shows in full when the pointer rests on it.
-- Filters work like Excel's: the funnel in a column header opens a tick list (Check, Result, Confidence) or a search
-  (Mesh index, Detail; matched as shown, in the window's language), and Filter files above the list searches the file
-  names. Files without a matching row are hidden, "N of M rows shown" counts the rest, and Clear filters turns them
-  all off.
+- Filters work like Excel's: the funnel in a column header opens a tick list (the tick boxes' column, Check, Result,
+  Confidence) or a search (Mesh index, Detail; matched as shown, in the window's language), and Filter files above
+  the list searches the file names. The tick boxes' column filters by Selected, Not selected and Can't be selected; a
+  row ticked or unticked while it is on stays in view until the list next refreshes (a filter change, Expand all or
+  Collapse all, a file opened or closed). Files without a matching row are hidden, "N of M rows shown" counts the
+  rest, and Clear filters turns them all off.
 - The buttons under the list tick rows by result and confidence, among the rows the filters show
   ([`docs/CHECKS.md`](docs/CHECKS.md#select-buttons)); Fix selected stays disabled until fixes come in a later build.
 - A check runs in the background; the status line and a progress bar show how far it is (the bar runs without an

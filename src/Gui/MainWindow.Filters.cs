@@ -14,6 +14,9 @@ internal partial class MainWindow
     /// <summary>The filtered column headers: Mesh index, Check, Result, Confidence and Detail, in column order.</summary>
     internal IReadOnlyList<FilterHeader> FilterHeaders => filterHeaders;
 
+    /// <summary>The tick column's filter header: a funnel with no title, listing Selected, Not selected, Can't be selected.</summary>
+    internal FilterHeader TickFilterHeader { get; private set; } = null!;
+
     internal System.Windows.Controls.TextBox FileFilter => FileFilterBox;
 
     internal string FilterInfoText => FilterInfo.Text;
@@ -39,6 +42,18 @@ internal partial class MainWindow
                 () => filter.Confidences?.Cast<object>().ToList(), ids => filter.SetConfidences(ids?.Cast<string>())),
             FilterHeader.ForText(() => culture, () => filter.Text(TextColumn.Detail), t => filter.SetText(TextColumn.Detail, t)),
         };
+        // The tick column: the states present, in a fixed order, labelled in the window's language.
+        var tickLabels = new Dictionary<TickState, string>
+        {
+            [TickState.Ticked] = "gui.filter.ticked",
+            [TickState.NotTicked] = "gui.filter.not_ticked",
+            [TickState.CannotTick] = "gui.filter.cannot_tick",
+        };
+        TickFilterHeader = FilterHeader.ForList(() => culture,
+            () => tickLabels.Keys.Where(s => rows.Items.Any(r => RowFilter.StateOf(r) == s))
+                .Select(s => new FilterValue(s, Strings.Get(tickLabels[s], culture))).ToList(),
+            () => filter.Ticks?.Cast<object>().ToList(), states => filter.SetTicks(states?.Cast<TickState>()));
+        ResultGrid.Columns[0].Header = TickFilterHeader;
         for (int i = 0; i < headers.Length; i++)
         {
             var header = headers[i];
@@ -82,7 +97,7 @@ internal partial class MainWindow
     /// <summary>The funnels, the "N of M rows shown" count and Clear filters, from the filter.</summary>
     void ShowFilterState()
     {
-        foreach (var header in filterHeaders)
+        foreach (var header in filterHeaders.Append(TickFilterHeader))
             header.ShowState();
         bool on = rows.Filter.IsActive;
         FilterInfo.Visibility = ClearFiltersButton.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
