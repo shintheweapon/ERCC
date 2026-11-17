@@ -37,5 +37,19 @@ Each Pass or Fail gets the lowest of three levels:
 
 Inconclusive and Info results have no confidence.
 
+## Select buttons
+In the window, each button replaces the ticks with the rows it names. Info rows are never ticked.
+
+| Button | Ticks |
+| --- | --- |
+| Select all | every Pass, Fail and Inconclusive row |
+| Select failing | every Fail |
+| Failing, high | each Fail with High confidence |
+| Failing, high and medium | each Fail with High or Medium confidence |
+| Low or inconclusive | each Fail with Low confidence, and every Inconclusive row |
+| Clear | no row |
+
+The rules are `Selection.Rules` in `src/Core/Checks/Selection.cs`.
+
 ## Numbers
 The checks read the stored 32-bit floats exactly and compute in double precision.

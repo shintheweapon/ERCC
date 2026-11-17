@@ -1,8 +1,8 @@
 # ER Convention Checker
 
 Checks Elden Ring FLVER models against the conventions measured on the game's own files in er_conventions, and says
-how sure each result is. A GUI, fixes and normal-map checks are planned; this version checks FLVER files from the
-command line.
+how sure each result is, in a window or from the command line. Fixes and normal-map checks are planned; this version
+checks FLVER files.
 
 ## What it checks
 Per mesh, for every `.flver` given:
@@ -29,6 +29,21 @@ the FLVER files, is included as a submodule at a fixed commit.
 
 ## Use
 
+### The window
+Start `ERConventionChecker.exe` (built in `src/Gui/bin`). Drop `.flver` files or folders on the window, or use Add
+files; folders are searched the same way as by `ercc`, and other files are left out.
+- The FLVER tab lists one row per mesh and check: a tick box, the file, the mesh, the check, the result, the
+  confidence and the detail. Info rows and files that can't be read have no tick box.
+- The buttons under the list tick rows by result and confidence ([`docs/CHECKS.md`](docs/CHECKS.md#select-buttons));
+  Fix selected stays disabled until fixes come in a later build.
+- A check runs in the background; the status line shows how far it is, and Cancel stops it and keeps the list as it
+  was.
+- The Normal maps tab asks for the path to texconv, which is not included; its checks come in a later build.
+- Settings has the language (System, English or 中文, switched at once), the texconv path, the DDS warning and a note on
+  backups.
+
+### The command line
+
 ```
 ercc check <files or folders>... [--json] [--lang en|zh-CN]
 ```
@@ -41,8 +56,9 @@ ercc check <files or folders>... [--json] [--lang en|zh-CN]
   read or an argument is wrong.
 
 ## Settings
-The settings are saved in `%APPDATA%\ERConventionChecker\settings.json`. Without that file, or when it can't be read,
-the defaults apply: the system language, no texconv path, and a warning before a DDS is re-encoded.
+The window saves the settings, when Settings is closed with OK, in `%APPDATA%\ERConventionChecker\settings.json`.
+Without that file, or when it can't be read, the defaults apply: the system language, no texconv path, and a warning
+before a DDS is re-encoded.
 
 ## Tests
 
@@ -50,8 +66,10 @@ the defaults apply: the system language, no texconv path, and a warning before a
 dotnet test -c Release
 ```
 
-The tests use meshes built in code and need no game files. One more test compares the results on the game's parts
-with er_conventions' CSV files. It runs only when `ERCC_PARTS` names a folder of unpacked parts and
-`ERCC_CONVENTIONS` names er_conventions' `docs/er_conventions` folder; `ERCC_REPORT` can name a file for its report.
+The tests use meshes built in code and need no game files; the window's tests open it off the screen. One more test
+compares the results on the game's parts with er_conventions' CSV files. It runs only when `ERCC_PARTS` names a folder
+of unpacked parts and `ERCC_CONVENTIONS` names er_conventions' `docs/er_conventions` folder; `ERCC_REPORT` can name a
+file for its report. When `ERCC_SCREENSHOTS` names a folder, a screenshot test saves every tab and dialog there in
+English and Chinese, and with `ERCC_PARTS` also the results on the game's parts.
 
 Licence: GPL-3 (see [`LICENSE`](LICENSE)). SoulsFormatsNEXT is also GPL-3.
