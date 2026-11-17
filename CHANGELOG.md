@@ -11,3 +11,5 @@
   name contains "_cloth"), NormalW, and UseBoneWeights and backface culling as Info. Each Pass or Fail gets a
   confidence (High, Medium or Low): the lowest of the check's reliability, a cap from how many items were counted,
   and a cap from the margin to the threshold.
+- Text in English and Simplified Chinese (`Strings.resx`, `Strings.zh-CN.resx`): check names, verdicts, confidence
+  levels and details with named values. `ResultsJson` writes results with English keys and file names only.
