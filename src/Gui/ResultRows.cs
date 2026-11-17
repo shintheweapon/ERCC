@@ -8,7 +8,10 @@ using Strings = ERConventionChecker.Core.Output.Text;
 
 namespace ERConventionChecker.Gui;
 
-/// <summary>One row of the result list: a check's result for one mesh, or a file that couldn't be read.</summary>
+/// <summary>
+/// One row of the result list: a check's result for one mesh, a file that couldn't be read (a read error), or a file
+/// with no meshes (neither a result nor a read error).
+/// </summary>
 sealed record ResultRow(string File, CheckResult? Result, string? ReadError, ReadErrorKind? ReadErrorKind = null);
 
 /// <summary>A row as the grid shows it: its text in the current language, its tags and its tick.</summary>
@@ -74,9 +77,12 @@ sealed class RowView : INotifyPropertyChanged
 
     public string ConfidenceText => Strings.ConfidenceName(Row.Result?.Confidence, owner.Culture);
 
-    /// <summary>The result's detail, or why the file couldn't be read, in the window's language.</summary>
+    /// <summary>
+    /// The result's detail, why the file couldn't be read, or that the file has no meshes, in the window's language.
+    /// </summary>
     public string Detail => Row.Result is { } r ? Strings.Detail(r, owner.Culture)
         : Row.ReadErrorKind is { } kind ? Strings.Get($"read.{ResultsJson.KindKey(kind)}", owner.Culture)
+        : Row.ReadError is null ? Strings.Get("gui.no_meshes", owner.Culture)
         : Strings.Fill(Strings.Get("cli.read_error", owner.Culture), new Dictionary<string, object> { ["message"] = Row.ReadError ?? "" });
 
     /// <summary>The Detail cell's tooltip: the whole detail, or for a file that couldn't be read the reader's message.</summary>
@@ -273,8 +279,11 @@ sealed class ResultRows
             var group = new FileGroup(o.File, o.Results, this);
             files.Add(group);
             all.Add(new RowView(new ResultRow(o.File, null, null), this, group, isHeader: true));
+            // A file read fine with no results has no meshes (every mesh gets a UseBoneWeights row); it gets a note row,
+            // as an unreadable file gets its error, so it shows and the filters treat both alike.
             var fileRows = o.ReadError != null
                 ? new List<RowView> { new(new ResultRow(o.File, null, o.ReadError, o.ReadErrorKind), this, group) }
+                : o.Results.Count == 0 ? new List<RowView> { new(new ResultRow(o.File, null, null), this, group) }
                 : CheckRegistry.Order(o.Results).Select(r => new RowView(new ResultRow(o.File, r, null), this, group)).ToList();
             group.Rows = fileRows;
             rows.AddRange(fileRows);

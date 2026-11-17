@@ -101,7 +101,9 @@ public sealed class ScreenshotTests : IDisposable
             await run;
             Click(window.SelectButtons.First(b => b.Rule.Id == "failing").Button);
             Save(window, $"vanilla_{language}_{theme}");
-            var first = window.Rows.Groups.First(g => g.HasMatch);
+            // Every file shows a header, the files with no meshes included.
+            Assert.Equal(window.Rows.Groups.Count, window.Rows.View.Cast<RowView>().Count(e => e.IsHeader));
+            var first = window.Rows.Groups[0];
             await RealMouse.Click(RealInputTests.Header(window, first));
             Assert.False(first.IsExpanded);
             Save(window, $"vanilla_first_file_closed_{language}_{theme}");

@@ -39,8 +39,9 @@ unless Settings sets a theme.
 - The FLVER tab lists the results file by file: each file has a header row with its name and its counts by result
   (click it, or use Expand all and Collapse all, to show or hide its rows), and the files are shaded by turns. Under
   it, one row per mesh and check: a tick box, the mesh index with the mesh's material name, the check, the result, the
-  confidence and the detail. Info rows and files that can't be read have no tick box; a file that can't be read says
-  why in the window's language, with the reader's own message on hover. A mesh index or detail too long for its column
+  confidence and the detail. Info rows, files that can't be read and files with no meshes have no tick box; a file that
+  can't be read says why in the window's language, with the reader's own message on hover, and a file with no meshes
+  (only bones) says "no meshes, nothing to check". A mesh index or detail too long for its column
   shows in full when the pointer rests on it.
 - Filters work like Excel's: the funnel in a column header opens a tick list (Check, Result, Confidence) or a search
   (Mesh index, Detail; matched as shown, in the window's language), and Filter files above the list searches the file

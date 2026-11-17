@@ -13,8 +13,8 @@ enum TextColumn
 /// <summary>
 /// The list's filters, like Excel's: allowed values for Check, Result and Confidence (null allows all), and text that
 /// the file name, Mesh index and Detail must contain. Mesh index and Detail are matched as shown, in the window's
-/// language. A file that couldn't be read has no check, result or confidence, so it passes only while those three
-/// filters are off.
+/// language. The row of a file that couldn't be read, and of a file with no meshes, has no check, result or
+/// confidence, so it passes only while those three filters are off.
 /// </summary>
 sealed class RowFilter
 {

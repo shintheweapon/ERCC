@@ -6,8 +6,9 @@
   a search, and Filter files searches the file names. Files without a matching row are hidden, "N of M rows shown"
   and Clear filters appear while a filter is on, and the select buttons act only on the rows shown.
 - The window's list is grouped by file: a header row per file with its name and its counts by result, opened and
-  closed by a click or with Expand all and Collapse all, and the files shaded by turns; the File column is gone. The
-  list stays a flat, virtualised list (WPF's own grouping built every row), so the game's parts still show at once.
+  closed by a click or with Expand all and Collapse all, and the files shaded by turns; the File column is gone. A
+  file with no meshes (only bones) shows its header with one row, "no meshes, nothing to check". The list stays a
+  flat, virtualised list (WPF's own grouping built every row), so the game's parts still show at once.
 - A file that can't be read says why in the window's language (not found, not a FLVER2 file, or a FLVER2 whose
   contents can't be read), with the reader's own message on hover; the JSON gains `read_error_kind`. `ercc`'s text is
   unchanged.

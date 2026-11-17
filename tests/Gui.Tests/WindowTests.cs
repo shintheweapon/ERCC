@@ -267,6 +267,36 @@ public sealed class WindowTests : IDisposable
     });
 
     [Fact]
+    public void AFileWithNoMeshesShowsANoteThatFiltersTreatLikeAnUnreadableFile() => Sta.Run(async () =>
+    {
+        var outcomes = Samples.Outcomes()
+            .Append(new Core.Output.ResultsJson.FileOutcome("sample_empty.flver", 0x2001A, Array.Empty<CheckResult>(), null))
+            .ToList();
+        var window = Window(new FixedSource(outcomes));
+        await window.CheckAsync(samples.Files(outcomes));
+        RowView[] Shown() => window.Rows.View.Cast<RowView>().Where(e => e.Group.File == "sample_empty.flver").ToArray();
+
+        // With no filter on: the header and one note row, which can't be ticked.
+        Assert.Equal(new[] { true, false }, Shown().Select(e => e.IsHeader));
+        var note = Shown()[1];
+        Assert.Equal("no meshes, nothing to check", note.Detail);
+        Assert.Equal(note.Detail, note.DetailTip);
+        Assert.False(note.CanTick);
+        Click(window.SelectButtons.First(b => b.Rule.Id == "all").Button);
+        Assert.False(note.IsTicked);
+
+        // A Result filter hides the file, as it hides an unreadable one; a File search shows it again.
+        window.Rows.Filter.SetVerdicts(new[] { Verdict.Fail });
+        Assert.Empty(Shown());
+        window.Rows.Filter.Clear();
+        window.Rows.Filter.SetText(TextColumn.File, "empty");
+        Assert.Equal(2, Shown().Length);
+
+        window.ApplySettings(new AppSettings { Language = "zh-CN" });
+        Assert.Equal("没有网格，无需检查", note.Detail);
+    });
+
+    [Fact]
     public void FiltersCombineAndMatchTextWithCaseIgnored() => Sta.Run(async () =>
     {
         var window = await Filled();
