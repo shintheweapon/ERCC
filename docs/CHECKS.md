@@ -44,10 +44,10 @@ In the window, each button replaces the ticks with the rows it names. Info rows 
 | --- | --- |
 | Select all | every Pass, Fail and Inconclusive row |
 | Select failing | every Fail |
-| Failing, high | each Fail with High confidence |
-| Failing, high and medium | each Fail with High or Medium confidence |
-| Low or inconclusive | each Fail with Low confidence, and every Inconclusive row |
-| Clear | no row |
+| Select failing (high confidence) | each Fail with High confidence |
+| Select failing (high and medium confidence) | each Fail with High or Medium confidence |
+| Select low confidence or inconclusive | each Fail with Low confidence, and every Inconclusive row |
+| Clear selection | no row |
 
 The rules are `Selection.Rules` in `src/Core/Checks/Selection.cs`.
 

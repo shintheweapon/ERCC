@@ -53,10 +53,10 @@
   <data name="gui.column.detail" xml:space="preserve"><value>详情</value></data>
   <data name="gui.select.all" xml:space="preserve"><value>全选</value></data>
   <data name="gui.select.failing" xml:space="preserve"><value>选择未通过项</value></data>
-  <data name="gui.select.failing_high" xml:space="preserve"><value>未通过（高）</value></data>
-  <data name="gui.select.failing_high_medium" xml:space="preserve"><value>未通过（高、中）</value></data>
-  <data name="gui.select.low_or_inconclusive" xml:space="preserve"><value>低可信度或无法判定</value></data>
-  <data name="gui.select.clear" xml:space="preserve"><value>清除</value></data>
+  <data name="gui.select.failing_high" xml:space="preserve"><value>选择未通过项（高可信度）</value></data>
+  <data name="gui.select.failing_high_medium" xml:space="preserve"><value>选择未通过项（高、中可信度）</value></data>
+  <data name="gui.select.low_or_inconclusive" xml:space="preserve"><value>选择低可信度或无法判定项</value></data>
+  <data name="gui.select.clear" xml:space="preserve"><value>清除已选项</value></data>
   <data name="gui.ticked" xml:space="preserve"><value>已选 {ticked} 项</value></data>
   <data name="gui.fix" xml:space="preserve"><value>修复所选</value></data>
   <data name="gui.fix_later" xml:space="preserve"><value>修复功能将在后续版本中提供。</value></data>

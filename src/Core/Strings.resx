@@ -53,10 +53,10 @@
   <data name="gui.column.detail" xml:space="preserve"><value>Detail</value></data>
   <data name="gui.select.all" xml:space="preserve"><value>Select all</value></data>
   <data name="gui.select.failing" xml:space="preserve"><value>Select failing</value></data>
-  <data name="gui.select.failing_high" xml:space="preserve"><value>Failing, high</value></data>
-  <data name="gui.select.failing_high_medium" xml:space="preserve"><value>Failing, high and medium</value></data>
-  <data name="gui.select.low_or_inconclusive" xml:space="preserve"><value>Low or inconclusive</value></data>
-  <data name="gui.select.clear" xml:space="preserve"><value>Clear</value></data>
+  <data name="gui.select.failing_high" xml:space="preserve"><value>Select failing (high confidence)</value></data>
+  <data name="gui.select.failing_high_medium" xml:space="preserve"><value>Select failing (high and medium confidence)</value></data>
+  <data name="gui.select.low_or_inconclusive" xml:space="preserve"><value>Select low confidence or inconclusive</value></data>
+  <data name="gui.select.clear" xml:space="preserve"><value>Clear selection</value></data>
   <data name="gui.ticked" xml:space="preserve"><value>{ticked} selected</value></data>
   <data name="gui.fix" xml:space="preserve"><value>Fix selected</value></data>
   <data name="gui.fix_later" xml:space="preserve"><value>Fixes come in a later build.</value></data>

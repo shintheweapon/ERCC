@@ -47,6 +47,25 @@ public class TextTests
         Assert.All(results, r => Assert.True(english.ContainsKey(r.DetailKey), r.DetailKey));
     }
 
+    [Fact]
+    public void EverySelectButtonSaysSelectAndTheConfidenceButtonsSayConfidence()
+    {
+        var english = Strings(CultureInfo.InvariantCulture);
+        var chinese = Strings(Text.Chinese);
+        string[] byConfidence = { "failing_high", "failing_high_medium", "low_or_inconclusive" };
+        Assert.All(Selection.Rules, rule =>
+        {
+            string key = $"gui.select.{rule.Id}";
+            Assert.Matches("Select|selection", english[key]);
+            Assert.Contains("选", chinese[key]);
+            if (byConfidence.Contains(rule.Id))
+            {
+                Assert.Contains("confidence", english[key]);
+                Assert.Contains("可信度", chinese[key]);
+            }
+        });
+    }
+
     [Theory]
     [InlineData("zh-CN", "zh-CN")]
     [InlineData("zh-TW", "zh-CN")]
