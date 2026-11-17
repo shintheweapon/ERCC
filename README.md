@@ -33,9 +33,9 @@ the FLVER files, is included as a submodule at a fixed commit.
 Start `ERConventionChecker.exe` (built in `src/Gui/bin`). Drop `.flver` files or folders on the window, or use Add
 files; folders are searched the same way as by `ercc`, and other files are left out. The window uses the Fluent theme
 of WPF and follows Windows' light or dark mode unless Settings sets a theme.
-- The FLVER tab lists one row per mesh and check: a tick box, the file, the mesh, the check, the result, the
-  confidence and the detail. Info rows and files that can't be read have no tick box. A detail too long for its
-  column shows in full when the pointer rests on it.
+- The FLVER tab lists one row per mesh and check: a tick box, the file, the mesh index with the mesh's material name,
+  the check, the result, the confidence and the detail. Info rows and files that can't be read have no tick box. A
+  mesh index or detail too long for its column shows in full when the pointer rests on it.
 - The buttons under the list tick rows by result and confidence ([`docs/CHECKS.md`](docs/CHECKS.md#select-buttons));
   Fix selected stays disabled until fixes come in a later build.
 - A check runs in the background; the status line shows how far it is, and Cancel stops it and keeps the list as it

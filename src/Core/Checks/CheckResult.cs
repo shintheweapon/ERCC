@@ -34,7 +34,11 @@ public sealed record CheckResult(
     Verdict Verdict,
     Confidence? Confidence,
     string DetailKey,
-    IReadOnlyDictionary<string, double> Numbers);
+    IReadOnlyDictionary<string, double> Numbers)
+{
+    /// <summary>The mesh's material name, shown next to the mesh index in the window; empty when unknown.</summary>
+    public string Material { get; init; } = "";
+}
 
 /// <summary>A check that looks at every mesh of a FLVER and gives zero or more results per mesh.</summary>
 public interface ICheck

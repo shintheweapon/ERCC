@@ -46,7 +46,7 @@
   <data name="gui.tab.flver" xml:space="preserve"><value>FLVER</value></data>
   <data name="gui.tab.normal_maps" xml:space="preserve"><value>法线贴图</value></data>
   <data name="gui.column.file" xml:space="preserve"><value>文件</value></data>
-  <data name="gui.column.mesh" xml:space="preserve"><value>网格</value></data>
+  <data name="gui.column.mesh" xml:space="preserve"><value>网格索引</value></data>
   <data name="gui.column.check" xml:space="preserve"><value>检查项</value></data>
   <data name="gui.column.result" xml:space="preserve"><value>结果</value></data>
   <data name="gui.column.confidence" xml:space="preserve"><value>可信度</value></data>

@@ -76,6 +76,38 @@ public sealed class WindowTests : IDisposable
     });
 
     [Fact]
+    public void RowsComeFileByFileMeshByMeshInTheTableOrder() => Sta.Run(async () =>
+    {
+        var window = await Filled();
+        var expected = Samples.Outcomes().SelectMany(o => o.ReadError != null
+            ? new[] { (o.File, -1, "") }
+            : o.Results.OrderBy(r => r.Mesh).ThenBy(r => CheckRegistry.All.ToList().FindIndex(c => c.Id == r.CheckId))
+                .Select(r => (o.File, r.Mesh, r.CheckId)));
+        var shown = window.Rows.Items.Select(r => (r.File, r.Row.Result?.Mesh ?? -1, r.Row.Result?.CheckId ?? ""));
+        Assert.Equal(expected, shown);
+        Assert.Equal(new[] { "tangent", "w_rule", "winding", "culling", "use_bone_weights", "normal_w" },
+            window.Rows.Items.Take(6).Select(r => r.Row.Result!.CheckId));
+    });
+
+    [Fact]
+    public void TheMeshIndexCellShowsTheIndexAndTheMaterial() => Sta.Run(async () =>
+    {
+        var window = await Filled();
+        Assert.Equal("0 · sample_body_material_0", window.Rows.Items[0].Mesh);
+        Assert.Equal("", window.Rows.Items.Last().Mesh);
+        window.Left = -4000;
+        window.Top = -4000;
+        window.ShowInTaskbar = false;
+        window.Show();
+        Sta.Settle();
+        var row = (DataGridRow)window.Grid.ItemContainerGenerator.ContainerFromIndex(0);
+        var cell = (TextBlock)window.Grid.Columns[2].GetCellContent(row);
+        Assert.Equal("0 · sample_body_material_0", cell.Text);
+        Assert.Equal(cell.Text, cell.ToolTip);
+        window.Close();
+    });
+
+    [Fact]
     public void FixSelectedIsDisabled() => Sta.Run(async () =>
     {
         var window = await Filled();
@@ -99,12 +131,13 @@ public sealed class WindowTests : IDisposable
         Assert.Equal("zh-CN", window.Culture.Name);
         Assert.Equal("修复所选", window.Fix.Content);
         Assert.Equal("文件", window.Grid.Columns[1].Header);
+        Assert.Equal("网格索引", window.Grid.Columns[2].Header);
         Assert.Equal("可信度", window.Grid.Columns[5].Header);
-        Assert.Equal("环绕顺序（正面）", window.Rows.Items[0].CheckText);
+        Assert.Equal("切线方向", window.Rows.Items[0].CheckText);
         Assert.StartsWith("3 个文件", window.StatusText);
         window.ApplySettings(new AppSettings { Language = "en" });
         Assert.Equal("Fix selected", window.Fix.Content);
-        Assert.Equal("Winding order (front face)", window.Rows.Items[0].CheckText);
+        Assert.Equal("Tangent direction", window.Rows.Items[0].CheckText);
     });
 
     [Theory]

@@ -101,11 +101,18 @@ sealed class Samples : IDisposable
 
     static CheckResult R(string file, int mesh, string check, Verdict verdict, Confidence? confidence, string detail,
         params (string Key, double Value)[] numbers) =>
-        new(file, mesh, check, verdict, confidence, $"{check}.{detail}", numbers.ToDictionary(n => n.Key, n => n.Value));
+        new(file, mesh, check, verdict, confidence, $"{check}.{detail}", numbers.ToDictionary(n => n.Key, n => n.Value))
+        {
+            // Made-up material names, one per mesh, for the Mesh index column.
+            Material = $"{Path.GetFileNameWithoutExtension(file)}_material_{mesh}",
+        };
 
     static (string, double)[] Share(int held, int counted) => new[] { ("held", (double)held), ("counted", (double)counted), ("share", (double)held / counted) };
 
-    /// <summary>Two files with every verdict and every confidence level, and one file that can't be read.</summary>
+    /// <summary>
+    /// Two files with every verdict and every confidence level, and one file that can't be read. The results are not
+    /// in the table's order on purpose, so the window's own ordering is tested.
+    /// </summary>
     public static IReadOnlyList<ResultsJson.FileOutcome> Outcomes()
     {
         const string a = "sample_body.flver", b = "sample_cape.flver";

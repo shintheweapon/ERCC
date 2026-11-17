@@ -46,7 +46,7 @@
   <data name="gui.tab.flver" xml:space="preserve"><value>FLVER</value></data>
   <data name="gui.tab.normal_maps" xml:space="preserve"><value>Normal maps</value></data>
   <data name="gui.column.file" xml:space="preserve"><value>File</value></data>
-  <data name="gui.column.mesh" xml:space="preserve"><value>Mesh</value></data>
+  <data name="gui.column.mesh" xml:space="preserve"><value>Mesh index</value></data>
   <data name="gui.column.check" xml:space="preserve"><value>Check</value></data>
   <data name="gui.column.result" xml:space="preserve"><value>Result</value></data>
   <data name="gui.column.confidence" xml:space="preserve"><value>Confidence</value></data>

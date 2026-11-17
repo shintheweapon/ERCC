@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The window's Mesh index column (was Mesh) shows the mesh's index and its material name, for example
+  "2 · BD_M_1730_body"; `ercc`'s text and JSON are unchanged.
 - Results are listed mesh by mesh, and for each mesh in the order of er_conventions' table of conventions: tangent
   direction, W rule, W on _cloth meshes, winding order (front face), backface culling, UseBoneWeights, NormalW
   (`CheckRegistry.Order`), in the window, in `ercc`'s text and in its JSON; the docs list the checks in that order.

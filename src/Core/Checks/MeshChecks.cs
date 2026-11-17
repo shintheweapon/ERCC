@@ -18,7 +18,10 @@ public abstract class MeshCheck : ICheck
 
     protected CheckResult Result(string file, MeshView mesh, Verdict verdict, Confidence? confidence, string detail,
         params (string Name, double Value)[] numbers) =>
-        new(file, mesh.Index, Id, verdict, confidence, $"{Id}.{detail}", numbers.ToDictionary(n => n.Name, n => n.Value));
+        new(file, mesh.Index, Id, verdict, confidence, $"{Id}.{detail}", numbers.ToDictionary(n => n.Name, n => n.Value))
+        {
+            Material = mesh.Material,
+        };
 
     /// <summary>Pass or Fail by a share against <see cref="Thresholds.Share"/>, with all three confidence caps.</summary>
     protected CheckResult ByShare(string file, MeshView mesh, int held, int counted, string detail,

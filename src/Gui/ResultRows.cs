@@ -44,7 +44,10 @@ sealed class RowView : INotifyPropertyChanged
 
     public string File => Row.File;
 
-    public string Mesh => Row.Result?.Mesh.ToString(CultureInfo.InvariantCulture) ?? "";
+    /// <summary>The mesh index, and the mesh's material name after a middle dot when it has one.</summary>
+    public string Mesh => Row.Result is not { } r ? ""
+        : r.Material.Length == 0 ? r.Mesh.ToString(CultureInfo.InvariantCulture)
+        : $"{r.Mesh.ToString(CultureInfo.InvariantCulture)} · {r.Material}";
 
     public string CheckText => Row.Result is { } r ? Strings.CheckName(r.CheckId, owner.Culture) : "";
 
@@ -100,8 +103,8 @@ sealed class ResultRows
     public IEnumerable<CheckResult> TickedResults => items.Where(r => r.IsTicked).Select(r => r.Row.Result!);
 
     /// <summary>
-    /// The outcomes as rows, with nothing ticked: file by file, and in a file mesh by mesh, with the checks in their
-    /// usual order within a mesh (the sort is stable).
+    /// The outcomes as rows, with nothing ticked: file by file, and in a file in <see cref="CheckRegistry.Order"/>
+    /// (mesh by mesh, the checks in the order of the convention table).
     /// </summary>
     public void Show(IEnumerable<ResultsJson.FileOutcome> outcomes)
     {
@@ -111,7 +114,7 @@ sealed class ResultRows
             if (o.ReadError != null)
                 rows.Add(new RowView(new ResultRow(o.File, null, o.ReadError), this));
             else
-                rows.AddRange(o.Results.OrderBy(r => r.Mesh).Select(r => new RowView(new ResultRow(o.File, r, null), this)));
+                rows.AddRange(CheckRegistry.Order(o.Results).Select(r => new RowView(new ResultRow(o.File, r, null), this)));
         }
         items = rows;
         OnTicksChanged();
