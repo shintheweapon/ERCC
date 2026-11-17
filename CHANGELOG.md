@@ -2,13 +2,16 @@
 
 ## Unreleased
 
-- The window (`ERConventionChecker.exe`, `src/Gui`): drop files or folders or use Add files; the FLVER tab lists every
-  result with Result and Confidence tags, tick boxes and select buttons
-  ([`docs/CHECKS.md`](docs/CHECKS.md#select-buttons)), with Fix selected disabled until a later build; checks run in
-  the background with a status line and Cancel; the Normal maps tab asks for texconv; Settings switches the language
-  at once. `Gui.Tests` covers it, and a screenshot test (`ERCC_SCREENSHOTS`) saves each window in English and Chinese.
+- The window (`ERConventionChecker.exe`, `src/Gui`), in WPF with the Fluent theme: light or dark as Windows is set, or
+  as the Theme setting says, with a dark title bar in dark mode. Drop files or folders or use Add files; the FLVER tab
+  lists every result with Result and Confidence tags, tick boxes, the full detail on hover, and select buttons named
+  after what they select ([`docs/CHECKS.md`](docs/CHECKS.md#select-buttons)), with Fix selected disabled until a later
+  build; checks run in the background with a status line and Cancel; the Normal maps tab asks for texconv; Settings
+  switches the language and the theme at once. `Gui.Tests` covers it, and a screenshot test (`ERCC_SCREENSHOTS`) saves
+  each window in English and Chinese, light and dark.
 - Settings (`AppSettings`, saved as `settings.json` in the user's roaming application data folder): language, theme
-  (follow Windows, light or dark), texconv path, and the warning before a DDS is re-encoded. Without `--lang`, `ercc` uses the saved language.
+  (follow Windows, light or dark), texconv path, and the warning before a DDS is re-encoded. Without `--lang`, `ercc`
+  uses the saved language.
 - File discovery and checking a file moved from the CLI to Core (`FileDiscovery`), so the GUI can share them, and
   the select-button rules are in Core (`Selection`).
 
