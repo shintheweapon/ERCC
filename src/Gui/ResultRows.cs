@@ -1,13 +1,14 @@
 using System.ComponentModel;
 using System.Globalization;
 using ERConventionChecker.Core.Checks;
+using ERConventionChecker.Core.Flver;
 using ERConventionChecker.Core.Output;
 using Strings = ERConventionChecker.Core.Output.Text;
 
 namespace ERConventionChecker.Gui;
 
 /// <summary>One row of the result list: a check's result for one mesh, or a file that couldn't be read.</summary>
-sealed record ResultRow(string File, CheckResult? Result, string? ReadError);
+sealed record ResultRow(string File, CheckResult? Result, string? ReadError, ReadErrorKind? ReadErrorKind = null);
 
 /// <summary>A row as the grid shows it: its text in the current language, its tags and its tick.</summary>
 sealed class RowView : INotifyPropertyChanged
@@ -61,9 +62,13 @@ sealed class RowView : INotifyPropertyChanged
 
     public string ConfidenceText => Strings.ConfidenceName(Row.Result?.Confidence, owner.Culture);
 
-    public string Detail => Row.Result is { } r
-        ? Strings.Detail(r, owner.Culture)
+    /// <summary>The result's detail, or why the file couldn't be read, in the window's language.</summary>
+    public string Detail => Row.Result is { } r ? Strings.Detail(r, owner.Culture)
+        : Row.ReadErrorKind is { } kind ? Strings.Get($"read.{ResultsJson.KindKey(kind)}", owner.Culture)
         : Strings.Fill(Strings.Get("cli.read_error", owner.Culture), new Dictionary<string, object> { ["message"] = Row.ReadError ?? "" });
+
+    /// <summary>The Detail cell's tooltip: the whole detail, or for a file that couldn't be read the reader's message.</summary>
+    public string DetailTip => Row.Result is null && Row.ReadError != null ? Row.ReadError : Detail;
 
     /// <summary>Sets the tick without telling the owner (the owner sets many at once, then tells once).</summary>
     internal void SetTickQuietly(bool value)
@@ -112,7 +117,7 @@ sealed class ResultRows
         foreach (var o in outcomes)
         {
             if (o.ReadError != null)
-                rows.Add(new RowView(new ResultRow(o.File, null, o.ReadError), this));
+                rows.Add(new RowView(new ResultRow(o.File, null, o.ReadError, o.ReadErrorKind), this));
             else
                 rows.AddRange(CheckRegistry.Order(o.Results).Select(r => new RowView(new ResultRow(o.File, r, null), this)));
         }

@@ -37,8 +37,9 @@ left out. Check again checks every listed file again, for example after editing 
 longer exist are taken off the list. The window uses the Fluent theme of WPF and follows Windows' light or dark mode
 unless Settings sets a theme.
 - The FLVER tab lists one row per mesh and check: a tick box, the file, the mesh index with the mesh's material name,
-  the check, the result, the confidence and the detail. Info rows and files that can't be read have no tick box. A
-  mesh index or detail too long for its column shows in full when the pointer rests on it.
+  the check, the result, the confidence and the detail. Info rows and files that can't be read have no tick box; a
+  file that can't be read says why in the window's language, with the reader's own message on hover. A mesh index or
+  detail too long for its column shows in full when the pointer rests on it.
 - The buttons under the list tick rows by result and confidence ([`docs/CHECKS.md`](docs/CHECKS.md#select-buttons));
   Fix selected stays disabled until fixes come in a later build.
 - A check runs in the background; the status line and a progress bar show how far it is (the bar runs without an

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A file that can't be read says why in the window's language (not found, not a FLVER2 file, or a FLVER2 whose
+  contents can't be read), with the reader's own message on hover; the JSON gains `read_error_kind`. `ercc`'s text is
+  unchanged.
 - A result is Need User Review (需用户复核) between the Pass limit (95%, or a tangent cosine of 0.9) and a new Fail
   limit (50%, or 0.5), the tool's own midpoint; only a result under the Fail limit is Fail. On the game's parts the
   128 former Fails become 127 Need User Review and 1 Fail. A Fail's confidence is measured from the Fail limit.

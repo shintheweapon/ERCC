@@ -3,11 +3,27 @@ using SoulsFormats;
 
 namespace ERConventionChecker.Core.Flver;
 
-/// <summary>A FLVER file that could not be read, with the reader's message.</summary>
-public sealed class FlverReadException(string fileName, string message, Exception inner)
+/// <summary>Why a file could not be read.</summary>
+public enum ReadErrorKind
+{
+    /// <summary>The file doesn't exist.</summary>
+    NotFound,
+    /// <summary>The file isn't a FLVER2 (its header doesn't say so).</summary>
+    NotFlver2,
+    /// <summary>A FLVER2 header, but the rest couldn't be read.</summary>
+    Unreadable,
+}
+
+/// <summary>A FLVER file that could not be read, with why and the reader's message.</summary>
+public sealed class FlverReadException(string fileName, ReadErrorKind kind, string message, Exception? inner)
     : Exception($"{fileName}: {message}", inner)
 {
     public string FileName { get; } = fileName;
+
+    public ReadErrorKind Kind { get; } = kind;
+
+    /// <summary>The reader's own message (English, from SoulsFormatsNEXT or the file system).</summary>
+    public string ReaderMessage { get; } = message;
 }
 
 /// <summary>Reads a FLVER2 file into a <see cref="FlverView"/>.</summary>
@@ -18,6 +34,8 @@ public static class FlverSource
     public static FlverView Load(string path)
     {
         string name = Path.GetFileName(path);
+        if (!File.Exists(path))
+            throw new FlverReadException(name, ReadErrorKind.NotFound, "file not found", null);
         FLVER2 flver;
         try
         {
@@ -25,9 +43,22 @@ public static class FlverSource
         }
         catch (Exception e)
         {
-            throw new FlverReadException(name, e.Message, e);
+            throw new FlverReadException(name, IsFlver2(path) ? ReadErrorKind.Unreadable : ReadErrorKind.NotFlver2, e.Message, e);
         }
         return FromFlver(name, flver);
+    }
+
+    /// <summary>Whether the file's header says FLVER2; a file too short to say counts as not.</summary>
+    static bool IsFlver2(string path)
+    {
+        try
+        {
+            return FLVER2.Is(path);
+        }
+        catch (Exception e) when (e is IOException or EndOfStreamException or ArgumentException or InvalidDataException)
+        {
+            return false;
+        }
     }
 
     /// <summary>The view of an already read FLVER2.</summary>

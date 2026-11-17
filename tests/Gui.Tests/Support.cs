@@ -144,7 +144,10 @@ sealed class Samples : IDisposable
         {
             new ResultsJson.FileOutcome(a, 0x2001A, first, null),
             new ResultsJson.FileOutcome(b, 0x2001A, second, null),
-            new ResultsJson.FileOutcome("sample_broken.flver", null, Array.Empty<CheckResult>(), "not a FLVER file"),
+            new ResultsJson.FileOutcome("sample_broken.flver", null, Array.Empty<CheckResult>(), "Assertion failed: FLVER")
+            {
+                ReadErrorKind = Core.Flver.ReadErrorKind.NotFlver2,
+            },
         };
     }
 }

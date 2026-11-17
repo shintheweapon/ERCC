@@ -37,7 +37,7 @@ public static class FileDiscovery
         }
         catch (FlverReadException e)
         {
-            return new(e.FileName, null, Array.Empty<CheckResult>(), e.InnerException?.Message ?? e.Message);
+            return new(e.FileName, null, Array.Empty<CheckResult>(), e.ReaderMessage) { ReadErrorKind = e.Kind };
         }
     }
 }

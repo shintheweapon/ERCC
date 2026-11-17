@@ -91,6 +91,20 @@ public sealed class WindowTests : IDisposable
     });
 
     [Fact]
+    public void AFileThatCantBeReadSaysWhyInTheWindowsLanguageWithTheReadersMessageOnHover() => Sta.Run(async () =>
+    {
+        var window = await Filled();
+        var broken = window.Rows.Items.Single(r => r.Row.ReadError != null);
+        Assert.Equal("could not be read: not a FLVER2 file", broken.Detail);
+        Assert.Equal("Assertion failed: FLVER", broken.DetailTip);
+        window.ApplySettings(new AppSettings { Language = "zh-CN" });
+        Assert.Equal("无法读取：不是 FLVER2 文件", broken.Detail);
+        Assert.Equal("Assertion failed: FLVER", broken.DetailTip);
+        var passing = window.Rows.Items.First(r => r.Row.Result != null);
+        Assert.Equal(passing.Detail, passing.DetailTip);
+    });
+
+    [Fact]
     public void TheMeshIndexCellShowsTheIndexAndTheMaterial() => Sta.Run(async () =>
     {
         var window = await Filled();

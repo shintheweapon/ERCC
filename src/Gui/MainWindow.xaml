@@ -38,7 +38,7 @@
       <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
     <Style x:Key="DetailText" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
-      <Setter Property="ToolTip" Value="{Binding Detail}" />
+      <Setter Property="ToolTip" Value="{Binding DetailTip}" />
     </Style>
     <Style x:Key="MeshText" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
       <Setter Property="ToolTip" Value="{Binding Mesh}" />
