@@ -82,6 +82,41 @@ public class ReadingTests
         {
             var error = Assert.Throws<FlverReadException>(() => FlverSource.Load(path));
             Assert.Equal(Path.GetFileName(path), error.FileName);
+            Assert.Equal(ReadErrorKind.NotFlver2, error.Kind);
+            Assert.False(string.IsNullOrEmpty(error.ReaderMessage));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void AMissingFileIsNotFound()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"ercc_{Guid.NewGuid():N}.flver");
+        Assert.Equal(ReadErrorKind.NotFound, Assert.Throws<FlverReadException>(() => FlverSource.Load(path)).Kind);
+    }
+
+    [Fact]
+    public void AFlver2WithABrokenBodyIsUnreadable()
+    {
+        // A real FLVER2 cut short: the header still says FLVER2, the rest is missing.
+        var path = Path.Combine(Path.GetTempPath(), $"ercc_{Guid.NewGuid():N}.flver");
+        SmallFlver().Write(path);
+        var bytes = File.ReadAllBytes(path);
+        File.WriteAllBytes(path, bytes[..(bytes.Length / 3)]);
+        try
+        {
+            var error = Assert.Throws<FlverReadException>(() => FlverSource.Load(path));
+            Assert.Equal(ReadErrorKind.Unreadable, error.Kind);
+            var outcome = ERConventionChecker.Core.Input.FileDiscovery.Check(path);
+            Assert.Equal(ReadErrorKind.Unreadable, outcome.ReadErrorKind);
+            Assert.Equal(error.ReaderMessage, outcome.ReadError);
+            using var json = System.Text.Json.JsonDocument.Parse(ERConventionChecker.Core.Output.ResultsJson.Write(new[] { outcome }));
+            var file = json.RootElement.GetProperty("files")[0];
+            Assert.Equal("unreadable", file.GetProperty("read_error_kind").GetString());
+            Assert.Equal(error.ReaderMessage, file.GetProperty("read_error").GetString());
         }
         finally
         {

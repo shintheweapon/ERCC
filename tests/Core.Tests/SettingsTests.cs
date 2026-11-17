@@ -1,0 +1,112 @@
+using System.Globalization;
+using ERConventionChecker.Cli;
+using ERConventionChecker.Core.Checks;
+using ERConventionChecker.Core.Output;
+using ERConventionChecker.Core.Settings;
+using Xunit;
+
+namespace ERConventionChecker.Tests;
+
+public sealed class SettingsTests : IDisposable
+{
+    readonly string folder = Path.Combine(Path.GetTempPath(), $"ercc_settings_{Guid.NewGuid():N}");
+
+    string SettingsFile => Path.Combine(folder, "sub", "settings.json");
+
+    public void Dispose()
+    {
+        if (Directory.Exists(folder))
+            Directory.Delete(folder, true);
+    }
+
+    [Fact]
+    public void EveryFieldReadsBackExactly()
+    {
+        var saved = new AppSettings { Language = "zh-CN", Theme = "dark", TexconvPath = @"tools\texconv 中文.exe", WarnBeforeDdsReencode = false };
+        saved.Save(SettingsFile);
+        Assert.Equal(saved, AppSettings.Load(SettingsFile));
+        Assert.False(File.Exists(SettingsFile + ".tmp"));
+    }
+
+    [Fact]
+    public void AMissingFileGivesTheDefaults()
+    {
+        var read = AppSettings.Load(SettingsFile);
+        Assert.Equal(new AppSettings(), read);
+        Assert.Equal("system", read.Language);
+        Assert.Equal("system", read.Theme);
+        Assert.Equal("", read.TexconvPath);
+        Assert.True(read.WarnBeforeDdsReencode);
+    }
+
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("[1, 2]")]
+    [InlineData("{\"language\": 5}")]
+    [InlineData("null")]
+    public void ABrokenFileGivesTheDefaults(string content)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(SettingsFile)!);
+        File.WriteAllText(SettingsFile, content);
+        Assert.Equal(new AppSettings(), AppSettings.Load(SettingsFile));
+    }
+
+    [Fact]
+    public void UnknownValuesReadAsTheirDefaults()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(SettingsFile)!);
+        File.WriteAllText(SettingsFile, "{\"language\": \"fr\", \"theme\": \"blue\", \"texconvPath\": null, \"warnBeforeDdsReencode\": false}");
+        Assert.Equal(new AppSettings { WarnBeforeDdsReencode = false }, AppSettings.Load(SettingsFile));
+    }
+
+    [Theory]
+    [InlineData("system", "de-DE", "en")]
+    [InlineData("system", "zh-TW", "zh-CN")]
+    [InlineData("en", "zh-CN", "en")]
+    [InlineData("zh-CN", "en-GB", "zh-CN")]
+    public void TheSavedLanguageGivesTheCulture(string language, string system, string expected) =>
+        Assert.Equal(expected, Text.ForSetting(language, CultureInfo.GetCultureInfo(system)).Name);
+
+    [Theory]
+    [InlineData("zh-CN", new string[0], "用法")]
+    [InlineData("zh-CN", new[] { "--lang", "en" }, "Usage")]
+    [InlineData("system", new string[0], "Usage")]
+    public void TheCliFollowsTheSavedLanguageUnlessLangIsGiven(string language, string[] extra, string expected)
+    {
+        var error = new StringWriter();
+        // An unknown option after --lang: the usage text comes out in the language chosen so far.
+        CliApp.Run(new[] { "check" }.Concat(extra).Append("--bad").ToArray(), TextWriter.Null, error, CultureInfo.GetCultureInfo("en-GB"),
+            new AppSettings { Language = language });
+        Assert.StartsWith(expected, error.ToString());
+    }
+}
+
+public class SelectionTests
+{
+    static CheckResult R(Verdict verdict, Confidence? confidence) =>
+        new("t.flver", 0, "winding", verdict, confidence, "winding.share", new Dictionary<string, double>());
+
+    static readonly CheckResult[] Mixed =
+    {
+        R(Verdict.Fail, Confidence.High), R(Verdict.Fail, Confidence.Medium), R(Verdict.Fail, Confidence.Low),
+        R(Verdict.Pass, Confidence.High), R(Verdict.Pass, Confidence.Low), R(Verdict.Inconclusive, null),
+        R(Verdict.Info, null),
+    };
+
+    [Theory]
+    [InlineData("all", new[] { 0, 1, 2, 3, 4, 5 })]
+    [InlineData("failing", new[] { 0, 1, 2 })]
+    [InlineData("failing_high", new[] { 0 })]
+    [InlineData("failing_high_medium", new[] { 0, 1 })]
+    [InlineData("low_or_inconclusive", new[] { 2, 5 })]
+    [InlineData("clear", new int[0])]
+    public void EachButtonTicksItsResults(string id, int[] expected)
+    {
+        var rule = Selection.Rules.Single(r => r.Id == id);
+        Assert.Equal(expected, Enumerable.Range(0, Mixed.Length).Where(i => rule.Ticks(Mixed[i])));
+    }
+
+    [Fact]
+    public void NoButtonTicksInfo() =>
+        Assert.All(Selection.Rules, r => Assert.False(r.Ticks(R(Verdict.Info, null)), r.Id));
+}

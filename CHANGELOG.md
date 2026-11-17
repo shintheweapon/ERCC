@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+- Filters like Excel's: a funnel in the Mesh index, Check, Result, Confidence and Detail headers opens a tick list or
+  a search, and Filter files searches the file names. Files without a matching row are hidden, "N of M rows shown"
+  and Clear filters appear while a filter is on, and the select buttons act only on the rows shown.
+- The window's list is grouped by file: a header row per file with its name and its counts by result, opened and
+  closed by a click or with Expand all and Collapse all, and the files shaded by turns; the File column is gone. A
+  file with no meshes (only bones) shows its header with one row, "no meshes, nothing to check". The list stays a
+  flat, virtualised list (WPF's own grouping built every row), so the game's parts still show at once.
+- A file that can't be read says why in the window's language (not found, not a FLVER2 file, or a FLVER2 whose
+  contents can't be read), with the reader's own message on hover; the JSON gains `read_error_kind`. `ercc`'s text is
+  unchanged.
+- A result is Need User Review (需用户复核) between the Pass limit (95%, or a tangent cosine of 0.9) and a new Fail
+  limit (50%, or 0.5), the tool's own midpoint; only a result under the Fail limit is Fail. On the game's parts the
+  128 former Fails become 127 Need User Review and 1 Fail. A Fail's confidence is measured from the Fail limit.
+  Need User Review has its own tag colour, counts in the summary, and doesn't change `ercc`'s exit code.
+- A progress bar next to the status line shows how many files are checked; while the files are being found it runs
+  without an end, and the status line says so.
+- Buttons have a clear edge in both themes (Fluent's control edge colour, `ControlElevationBorderBrush`, is set
+  stronger; the result list and drop-down lists share it), with a contrast of at least 3:1 against the button and the
+  window, checked by a test.
+- The window checks files as soon as they are added, and the drop area says so; Check again checks every listed file
+  again and takes files that no longer exist off the list.
+- The window's Mesh index column (was Mesh) shows the mesh's index and its material name, for example
+  "2 · BD_M_1730_body"; `ercc`'s text and JSON are unchanged.
+- Results are listed mesh by mesh, and for each mesh in the order of er_conventions' table of conventions: tangent
+  direction, W rule, W on _cloth meshes, winding order (front face), backface culling, UseBoneWeights, NormalW
+  (`CheckRegistry.Order`), in the window, in `ercc`'s text and in its JSON; the docs list the checks in that order.
+- The window (`ERConventionChecker.exe`, `src/Gui`), in WPF with the Fluent theme: light or dark as Windows is set, or
+  as the Theme setting says, with a dark title bar in dark mode. Drop files or folders or use Add files; the FLVER tab
+  lists every result with Result and Confidence tags, tick boxes, the full detail on hover, and select buttons named
+  after what they select ([`docs/CHECKS.md`](docs/CHECKS.md#select-buttons)), with Fix selected disabled until a later
+  build; checks run in the background with a status line and Cancel; the Normal maps tab asks for texconv; Settings
+  switches the language and the theme at once. `Gui.Tests` covers it, and a screenshot test (`ERCC_SCREENSHOTS`) saves
+  each window in English and Chinese, light and dark.
+- Settings (`AppSettings`, saved as `settings.json` in the user's roaming application data folder): language, theme
+  (follow Windows, light or dark), texconv path, and the warning before a DDS is re-encoded. Without `--lang`, `ercc`
+  uses the saved language.
+- File discovery and checking a file moved from the CLI to Core (`FileDiscovery`), so the GUI can share them, and
+  the select-button rules are in Core (`Selection`).
+
 - The repo: a solution with `Core` (checks), `Cli` (`ercc`) and `Core.Tests`, built against SoulsFormatsNEXT as a
   submodule (`extern/SoulsFormatsNEXT`). Builds are deterministic, with the repo path mapped to `/_/`.
 - Reading: `FlverSource` turns a FLVER2 into `MeshView`s (material, material file name, positions, normals,

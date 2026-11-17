@@ -1,0 +1,325 @@
+using System.ComponentModel;
+using System.Globalization;
+using System.Windows.Data;
+using ERConventionChecker.Core.Checks;
+using ERConventionChecker.Core.Flver;
+using ERConventionChecker.Core.Output;
+using Strings = ERConventionChecker.Core.Output.Text;
+
+namespace ERConventionChecker.Gui;
+
+/// <summary>
+/// One row of the result list: a check's result for one mesh, a file that couldn't be read (a read error), or a file
+/// with no meshes (neither a result nor a read error).
+/// </summary>
+sealed record ResultRow(string File, CheckResult? Result, string? ReadError, ReadErrorKind? ReadErrorKind = null);
+
+/// <summary>A row as the grid shows it: its text in the current language, its tags and its tick.</summary>
+sealed class RowView : INotifyPropertyChanged
+{
+    readonly ResultRows owner;
+    bool ticked;
+
+    public RowView(ResultRow row, ResultRows owner, FileGroup group, bool isHeader = false)
+    {
+        Row = row;
+        this.owner = owner;
+        Group = group;
+        IsHeader = isHeader;
+    }
+
+    /// <summary>Whether this entry is a file's header (drawn with the header template), not a result.</summary>
+    public bool IsHeader { get; }
+
+    /// <summary>Whether the row passes the list's filters (set by <see cref="ResultRows.Refresh"/>).</summary>
+    public bool PassesFilter { get; internal set; } = true;
+
+    /// <summary>The file this row belongs to.</summary>
+    public FileGroup Group { get; }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public ResultRow Row { get; }
+
+    /// <summary>Whether the row can be ticked: a result that isn't Info.</summary>
+    public bool CanTick => Row.Result is { } r && Selection.CanTick(r);
+
+    /// <summary>The tick. A row that can't be ticked stays unticked.</summary>
+    public bool IsTicked
+    {
+        get => ticked;
+        set
+        {
+            if (!CanTick || ticked == value)
+                return;
+            ticked = value;
+            Changed(nameof(IsTicked));
+            owner.OnTicksChanged();
+        }
+    }
+
+    public string File => Row.File;
+
+    /// <summary>The mesh index, and the mesh's material name after a middle dot when it has one.</summary>
+    public string Mesh => Row.Result is not { } r ? ""
+        : r.Material.Length == 0 ? r.Mesh.ToString(CultureInfo.InvariantCulture)
+        : $"{r.Mesh.ToString(CultureInfo.InvariantCulture)} · {r.Material}";
+
+    public string CheckText => Row.Result is { } r ? Strings.CheckName(r.CheckId, owner.Culture) : "";
+
+    /// <summary>The verdict's name in English (Pass, Fail, Inconclusive, Info), which picks the tag's colours.</summary>
+    public string Verdict => Row.Result?.Verdict.ToString() ?? "";
+
+    public string VerdictText => Row.Result is { } r ? Strings.VerdictName(r.Verdict, owner.Culture) : "";
+
+    /// <summary>The confidence's name in English (High, Medium, Low), or empty; it picks the tag's colours.</summary>
+    public string Confidence => Row.Result?.Confidence?.ToString() ?? "";
+
+    public string ConfidenceText => Strings.ConfidenceName(Row.Result?.Confidence, owner.Culture);
+
+    /// <summary>
+    /// The result's detail, why the file couldn't be read, or that the file has no meshes, in the window's language.
+    /// </summary>
+    public string Detail => Row.Result is { } r ? Strings.Detail(r, owner.Culture)
+        : Row.ReadErrorKind is { } kind ? Strings.Get($"read.{ResultsJson.KindKey(kind)}", owner.Culture)
+        : Row.ReadError is null ? Strings.Get("gui.no_meshes", owner.Culture)
+        : Strings.Fill(Strings.Get("cli.read_error", owner.Culture), new Dictionary<string, object> { ["message"] = Row.ReadError ?? "" });
+
+    /// <summary>The Detail cell's tooltip: the whole detail, or for a file that couldn't be read the reader's message.</summary>
+    public string DetailTip => Row.Result is null && Row.ReadError != null ? Row.ReadError : Detail;
+
+    /// <summary>Sets the tick without telling the owner (the owner sets many at once, then tells once).</summary>
+    internal void SetTickQuietly(bool value)
+    {
+        value &= CanTick;
+        if (ticked == value)
+            return;
+        ticked = value;
+        Changed(nameof(IsTicked));
+    }
+
+    /// <summary>Tells the grid that every text changed (after a language switch).</summary>
+    internal void Relocalize() => Changed(string.Empty);
+
+    void Changed(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+}
+
+/// <summary>
+/// One file in the result list: its name, its counts by verdict for the group header, and whether its group is open.
+/// </summary>
+sealed class FileGroup : INotifyPropertyChanged
+{
+    readonly ResultRows owner;
+    readonly Dictionary<Verdict, int> counts;
+    bool expanded = true;
+    int shade;
+
+    public FileGroup(string file, IEnumerable<CheckResult> results, ResultRows owner)
+    {
+        File = file;
+        this.owner = owner;
+        counts = results.GroupBy(r => r.Verdict).ToDictionary(g => g.Key, g => g.Count());
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public string File { get; }
+
+    /// <summary>The file's result rows (not its header).</summary>
+    internal List<RowView> Rows { get; set; } = new();
+
+    /// <summary>Whether any of the file's rows passes the filters; a file without one is hidden, header and all.</summary>
+    public bool HasMatch { get; internal set; } = true;
+
+    /// <summary>Whether the group shows its rows; a change hides or shows them at once.</summary>
+    public bool IsExpanded
+    {
+        get => expanded;
+        set
+        {
+            if (SetExpandedQuietly(value))
+                owner.Refresh();
+        }
+    }
+
+    /// <summary>0 or 1 by turns down the groups shown, for the alternating shade.</summary>
+    public int Shade
+    {
+        get => shade;
+        internal set
+        {
+            if (shade == value)
+                return;
+            shade = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Shade)));
+        }
+    }
+
+    internal bool SetExpandedQuietly(bool value)
+    {
+        if (expanded == value)
+            return false;
+        expanded = value;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsExpanded)));
+        return true;
+    }
+
+    public int Count(Verdict verdict) => counts.GetValueOrDefault(verdict);
+
+    public string FailText => Text(Verdict.Fail);
+
+    public string ReviewText => Text(Verdict.Review);
+
+    public string InconclusiveText => Text(Verdict.Inconclusive);
+
+    public string PassText => Text(Verdict.Pass);
+
+    /// <summary>A count and its verdict, such as "2 Fail", or empty when the file has none.</summary>
+    string Text(Verdict verdict) => Count(verdict) == 0 ? ""
+        : Strings.Fill(Strings.Get("gui.group.count", owner.Culture), new Dictionary<string, object>
+        {
+            ["count"] = (double)Count(verdict),
+            ["verdict"] = Strings.VerdictName(verdict, owner.Culture),
+        });
+
+    internal void Relocalize() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+}
+
+/// <summary>
+/// The rows of the result list and their ticks. A select button replaces the ticks with the rows its rule ticks;
+/// a click on a tick box changes only that row.
+/// </summary>
+sealed class ResultRows
+{
+    List<RowView> items = new();
+    List<RowView> entries = new();
+    List<FileGroup> groups = new();
+
+    /// <summary>Raised when the ticks change, from a select button or a tick box.</summary>
+    public event EventHandler? TicksChanged;
+
+    /// <summary>The language of the rows' text.</summary>
+    public CultureInfo Culture { get; private set; } = Strings.English;
+
+    public IReadOnlyList<RowView> Items => items;
+
+    /// <summary>The files, one group each, in list order.</summary>
+    public IReadOnlyList<FileGroup> Groups => groups;
+
+    /// <summary>
+    /// What the grid shows: each file's header followed by its rows, as one flat list. A flat list keeps the grid's
+    /// row virtualisation, which WPF's own grouping lost here (every row was built). Collapsed groups' rows are
+    /// filtered out.
+    /// </summary>
+    public ListCollectionView View { get; private set; }
+
+    public ResultRows() => View = FlatView(entries);
+
+    /// <summary>The headers and rows in list order.</summary>
+    public IReadOnlyList<RowView> Entries => entries;
+
+    /// <summary>Opens or closes every file's group, then refreshes the list once.</summary>
+    public void ExpandAll(bool expanded)
+    {
+        bool changed = false;
+        foreach (var group in groups)
+            changed |= group.SetExpandedQuietly(expanded);
+        if (changed)
+            Refresh();
+    }
+
+    static ListCollectionView FlatView(List<RowView> list) =>
+        new(list) { Filter = entry => entry is RowView e && (e.IsHeader ? e.Group.HasMatch : e.PassesFilter && e.Group.IsExpanded) };
+
+    /// <summary>The filters on the list; a change refreshes it (through the window).</summary>
+    public RowFilter Filter { get; } = new();
+
+    /// <summary>The result rows that pass the filters.</summary>
+    public int ShownCount => items.Count(r => r.PassesFilter);
+
+    /// <summary>The ticked rows that the filters hide.</summary>
+    public int HiddenTickedCount => items.Count(r => r.IsTicked && !r.PassesFilter);
+
+    /// <summary>
+    /// Applies the filters and the open and closed files again, and renumbers the shades of the files shown, so
+    /// neighbouring files always differ.
+    /// </summary>
+    internal void Refresh()
+    {
+        bool active = Filter.IsActive;
+        foreach (var group in groups)
+        {
+            bool any = false;
+            foreach (var row in group.Rows)
+                any |= row.PassesFilter = !active || Filter.Matches(row);
+            group.HasMatch = any;
+        }
+        View.Refresh();
+        int shown = 0;
+        foreach (var group in groups.Where(g => g.HasMatch))
+            group.Shade = shown++ % 2;
+    }
+
+    public int TickedCount => items.Count(r => r.IsTicked);
+
+    /// <summary>The ticked results.</summary>
+    public IEnumerable<CheckResult> TickedResults => items.Where(r => r.IsTicked).Select(r => r.Row.Result!);
+
+    /// <summary>
+    /// The outcomes as rows, with nothing ticked: file by file, and in a file in <see cref="CheckRegistry.Order"/>
+    /// (mesh by mesh, the checks in the order of the convention table).
+    /// </summary>
+    public void Show(IEnumerable<ResultsJson.FileOutcome> outcomes)
+    {
+        var rows = new List<RowView>();
+        var all = new List<RowView>();
+        var files = new List<FileGroup>();
+        foreach (var o in outcomes)
+        {
+            var group = new FileGroup(o.File, o.Results, this);
+            files.Add(group);
+            all.Add(new RowView(new ResultRow(o.File, null, null), this, group, isHeader: true));
+            // A file read fine with no results has no meshes (every mesh gets a UseBoneWeights row); it gets a note row,
+            // as an unreadable file gets its error, so it shows and the filters treat both alike.
+            var fileRows = o.ReadError != null
+                ? new List<RowView> { new(new ResultRow(o.File, null, o.ReadError, o.ReadErrorKind), this, group) }
+                : o.Results.Count == 0 ? new List<RowView> { new(new ResultRow(o.File, null, null), this, group) }
+                : CheckRegistry.Order(o.Results).Select(r => new RowView(new ResultRow(o.File, r, null), this, group)).ToList();
+            group.Rows = fileRows;
+            rows.AddRange(fileRows);
+            all.AddRange(fileRows);
+        }
+        items = rows;
+        entries = all;
+        groups = files;
+        View = FlatView(all);
+        Refresh();
+        OnTicksChanged();
+    }
+
+    /// <summary>
+    /// Replaces the ticks with the rows a select button's rule ticks, among the rows that pass the filters; rows the
+    /// filters hide keep their ticks.
+    /// </summary>
+    public void Tick(SelectionRule rule)
+    {
+        foreach (var row in items.Where(r => r.PassesFilter))
+            row.SetTickQuietly(row.Row.Result is { } r && rule.Ticks(r));
+        OnTicksChanged();
+    }
+
+    /// <summary>Sets the rows' text language.</summary>
+    public void Localize(CultureInfo culture)
+    {
+        Culture = culture;
+        foreach (var row in items)
+            row.Relocalize();
+        foreach (var group in groups)
+            group.Relocalize();
+        // Mesh index and Detail are matched as shown, so a language switch can change what passes.
+        if (Filter.IsActive)
+            Refresh();
+    }
+
+    internal void OnTicksChanged() => TicksChanged?.Invoke(this, EventArgs.Empty);
+}

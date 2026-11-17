@@ -1,20 +1,21 @@
 # ER Convention Checker
 
 Checks Elden Ring FLVER models against the conventions measured on the game's own files in er_conventions, and says
-how sure each result is. A GUI, fixes and normal-map checks are planned; this version checks FLVER files from the
-command line.
+how sure each result is, in a window or from the command line. Fixes and normal-map checks are planned; this version
+checks FLVER files.
 
 ## What it checks
 Per mesh, for every `.flver` given:
-- **winding order (front face):** the LOD0 triangles are wound the game's way;
 - **tangent direction:** T runs along +V;
 - **W rule:** W is +1 or -1 and follows the W rule, on meshes without "_cloth" in the material file name;
 - **W on _cloth meshes:** W = -1 on every corner;
-- **NormalW:** 0 when UseBoneWeights is on;
-- UseBoneWeights and backface culling, listed for information.
+- **winding order (front face):** the LOD0 triangles are wound the game's way;
+- backface culling and UseBoneWeights, listed for information;
+- **NormalW:** 0 when UseBoneWeights is on.
 
-Each Pass or Fail has a confidence of High, Medium or Low. [`docs/CHECKS.md`](docs/CHECKS.md) gives each check's
-threshold, the confidence rules and their sources in er_conventions.
+Each mesh and check gets Pass, Need User Review (unusual, but seen in the game's own files) or Fail (a real
+deviation), with a confidence of High, Medium or Low. [`docs/CHECKS.md`](docs/CHECKS.md) gives each check's limits,
+the confidence rules and their sources in er_conventions.
 
 ## Build
 You need the .NET 9 SDK and git.
@@ -29,16 +30,48 @@ the FLVER files, is included as a submodule at a fixed commit.
 
 ## Use
 
+### The window
+Start `ERConventionChecker.exe` (built in `src/Gui/bin`). Drop `.flver` files or folders on the window, or use Add
+files: they are checked as soon as they are added. Folders are searched the same way as by `ercc`, and other files are
+left out. Check again checks every listed file again, for example after editing them in another tool; files that no
+longer exist are taken off the list. The window uses the Fluent theme of WPF and follows Windows' light or dark mode
+unless Settings sets a theme.
+- The FLVER tab lists the results file by file: each file has a header row with its name and its counts by result
+  (click it, or use Expand all and Collapse all, to show or hide its rows), and the files are shaded by turns. Under
+  it, one row per mesh and check: a tick box, the mesh index with the mesh's material name, the check, the result, the
+  confidence and the detail. Info rows, files that can't be read and files with no meshes have no tick box; a file that
+  can't be read says why in the window's language, with the reader's own message on hover, and a file with no meshes
+  (only bones) says "no meshes, nothing to check". A mesh index or detail too long for its column
+  shows in full when the pointer rests on it.
+- Filters work like Excel's: the funnel in a column header opens a tick list (Check, Result, Confidence) or a search
+  (Mesh index, Detail; matched as shown, in the window's language), and Filter files above the list searches the file
+  names. Files without a matching row are hidden, "N of M rows shown" counts the rest, and Clear filters turns them
+  all off.
+- The buttons under the list tick rows by result and confidence, among the rows the filters show
+  ([`docs/CHECKS.md`](docs/CHECKS.md#select-buttons)); Fix selected stays disabled until fixes come in a later build.
+- A check runs in the background; the status line and a progress bar show how far it is (the bar runs without an
+  end while the files are being found), and Cancel stops it and keeps the list as it was.
+- The Normal maps tab asks for the path to texconv, which is not included; its checks come in a later build.
+- Settings has the language (System, English or 中文) and the theme (System, Light or Dark), both shown at once, the
+  texconv path, the DDS warning and a note on backups.
+
+### The command line
+
 ```
 ercc check <files or folders>... [--json] [--lang en|zh-CN]
 ```
 
 - Folders are searched for `.flver` files, including subfolders; of files with the same name, the first in sorted
   order is checked.
-- The text is in English or Simplified Chinese, following the system language unless `--lang` is given. `--json`
-  writes JSON with English keys.
-- The exit code is 0 when every result is Pass or Info, 1 when any is Fail or Inconclusive, and 2 when a file can't be
-  read or an argument is wrong.
+- The text is in English or Simplified Chinese: the language given with `--lang`, or else the saved language setting
+  (see [Settings](#settings)), which by default follows the system language. `--json` writes JSON with English keys.
+- The exit code is 0 when every result is Pass, Need User Review or Info, 1 when any is Fail or Inconclusive, and 2
+  when a file can't be read or an argument is wrong.
+
+## Settings
+The window saves the settings, when Settings is closed with OK, in `%APPDATA%\ERConventionChecker\settings.json`.
+Without that file, or when it can't be read, the defaults apply: the system language, the system theme, no texconv
+path, and a warning before a DDS is re-encoded.
 
 ## Tests
 
@@ -46,8 +79,10 @@ ercc check <files or folders>... [--json] [--lang en|zh-CN]
 dotnet test -c Release
 ```
 
-The tests use meshes built in code and need no game files. One more test compares the results on the game's parts
-with er_conventions' CSV files. It runs only when `ERCC_PARTS` names a folder of unpacked parts and
-`ERCC_CONVENTIONS` names er_conventions' `docs/er_conventions` folder; `ERCC_REPORT` can name a file for its report.
+The tests use meshes built in code and need no game files; the window's tests open it off the screen. One more test
+compares the results on the game's parts with er_conventions' CSV files. It runs only when `ERCC_PARTS` names a folder
+of unpacked parts and `ERCC_CONVENTIONS` names er_conventions' `docs/er_conventions` folder; `ERCC_REPORT` can name a
+file for its report. When `ERCC_SCREENSHOTS` names a folder, a screenshot test saves every tab and dialog there in
+English and Chinese, and with `ERCC_PARTS` also the results on the game's parts.
 
 Licence: GPL-3 (see [`LICENSE`](LICENSE)). SoulsFormatsNEXT is also GPL-3.

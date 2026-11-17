@@ -1,0 +1,70 @@
+using System.Text.Json;
+
+namespace ERConventionChecker.Core.Settings;
+
+/// <summary>
+/// The saved settings, shared by the GUI and the command line. A missing or unreadable file gives the defaults, and a
+/// value the tool doesn't know (for example an unknown language) is read as its default.
+/// </summary>
+public sealed record AppSettings
+{
+    /// <summary>The language values: follow the system, English, or Simplified Chinese.</summary>
+    public const string SystemLanguage = "system", EnglishLanguage = "en", ChineseLanguage = "zh-CN";
+
+    static readonly string[] Languages = { SystemLanguage, EnglishLanguage, ChineseLanguage };
+
+    /// <summary>The theme values: follow Windows' light or dark mode, or always light, or always dark.</summary>
+    public const string SystemTheme = "system", LightTheme = "light", DarkTheme = "dark";
+
+    static readonly string[] Themes = { SystemTheme, LightTheme, DarkTheme };
+
+    static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true };
+
+    /// <summary>The display language: <see cref="SystemLanguage"/>, <see cref="EnglishLanguage"/> or <see cref="ChineseLanguage"/>.</summary>
+    public string Language { get; init; } = SystemLanguage;
+
+    /// <summary>The window's theme: <see cref="SystemTheme"/>, <see cref="LightTheme"/> or <see cref="DarkTheme"/>.</summary>
+    public string Theme { get; init; } = SystemTheme;
+
+    /// <summary>The path to the user's texconv.exe, or empty when none is set. texconv is never included.</summary>
+    public string TexconvPath { get; init; } = "";
+
+    /// <summary>Whether to warn before a normal map is fixed by re-encoding its DDS.</summary>
+    public bool WarnBeforeDdsReencode { get; init; } = true;
+
+    /// <summary>The settings file: ERConventionChecker\settings.json in the user's roaming application data folder.</summary>
+    public static string DefaultPath =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ERConventionChecker", "settings.json");
+
+    /// <summary>The settings in a file, or the defaults when it is missing or can't be read.</summary>
+    public static AppSettings Load(string path)
+    {
+        try
+        {
+            if (!File.Exists(path))
+                return new AppSettings();
+            var read = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path), Json);
+            return read is null ? new AppSettings() : read.WithKnownValues();
+        }
+        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            return new AppSettings();
+        }
+    }
+
+    /// <summary>Writes the settings to a temporary file next to <paramref name="path"/>, which then replaces it.</summary>
+    public void Save(string path)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        string temp = path + ".tmp";
+        File.WriteAllText(temp, JsonSerializer.Serialize(this, Json));
+        File.Move(temp, path, overwrite: true);
+    }
+
+    AppSettings WithKnownValues() => this with
+    {
+        Language = Languages.Contains(Language) ? Language : SystemLanguage,
+        Theme = Themes.Contains(Theme) ? Theme : SystemTheme,
+        TexconvPath = TexconvPath ?? "",
+    };
+}

@@ -7,6 +7,11 @@ public enum Verdict
 {
     /// <summary>The mesh follows the convention.</summary>
     Pass,
+    /// <summary>
+    /// Between the Pass limit and the Fail limit: unusual, but seen in the game's own files, so the user looks at it
+    /// ("Need User Review").
+    /// </summary>
+    Review,
     /// <summary>The mesh goes against the convention.</summary>
     Fail,
     /// <summary>Nothing could be counted, so there is no verdict.</summary>
@@ -34,7 +39,11 @@ public sealed record CheckResult(
     Verdict Verdict,
     Confidence? Confidence,
     string DetailKey,
-    IReadOnlyDictionary<string, double> Numbers);
+    IReadOnlyDictionary<string, double> Numbers)
+{
+    /// <summary>The mesh's material name, shown next to the mesh index in the window; empty when unknown.</summary>
+    public string Material { get; init; } = "";
+}
 
 /// <summary>A check that looks at every mesh of a FLVER and gives zero or more results per mesh.</summary>
 public interface ICheck

@@ -12,6 +12,7 @@
   <data name="check.use_bone_weights" xml:space="preserve"><value>UseBoneWeights</value></data>
   <data name="check.culling" xml:space="preserve"><value>Backface culling</value></data>
   <data name="verdict.pass" xml:space="preserve"><value>Pass</value></data>
+  <data name="verdict.review" xml:space="preserve"><value>Need User Review</value></data>
   <data name="verdict.fail" xml:space="preserve"><value>Fail</value></data>
   <data name="verdict.inconclusive" xml:space="preserve"><value>Inconclusive</value></data>
   <data name="verdict.info" xml:space="preserve"><value>Info</value></data>
@@ -37,6 +38,68 @@
   <data name="cli.usage" xml:space="preserve"><value>Usage: ercc check &lt;files or folders&gt;... [--json] [--lang en|zh-CN]</value></data>
   <data name="cli.read_error" xml:space="preserve"><value>could not be read: {message}</value></data>
   <data name="cli.no_files" xml:space="preserve"><value>No .flver files found.</value></data>
-  <data name="cli.summary" xml:space="preserve"><value>{files} files: {pass} pass, {fail} fail, {inconclusive} inconclusive, {errors} not read</value></data>
+  <data name="cli.summary" xml:space="preserve"><value>{files} files: {pass} pass, {review} need user review, {fail} fail, {inconclusive} inconclusive, {errors} not read</value></data>
   <data name="cli.mesh" xml:space="preserve"><value>mesh</value></data>
+  <data name="gui.title" xml:space="preserve"><value>ER Convention Checker</value></data>
+  <data name="gui.add_files" xml:space="preserve"><value>Add files</value></data>
+  <data name="gui.settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="gui.drop" xml:space="preserve"><value>Drop .flver files or folders here to check them</value></data>
+  <data name="gui.tab.flver" xml:space="preserve"><value>FLVER</value></data>
+  <data name="gui.tab.normal_maps" xml:space="preserve"><value>Normal maps</value></data>
+  <data name="gui.column.file" xml:space="preserve"><value>File</value></data>
+  <data name="gui.column.mesh" xml:space="preserve"><value>Mesh index</value></data>
+  <data name="gui.column.check" xml:space="preserve"><value>Check</value></data>
+  <data name="gui.column.result" xml:space="preserve"><value>Result</value></data>
+  <data name="gui.column.confidence" xml:space="preserve"><value>Confidence</value></data>
+  <data name="gui.column.detail" xml:space="preserve"><value>Detail</value></data>
+  <data name="gui.select.all" xml:space="preserve"><value>Select all</value></data>
+  <data name="gui.select.failing" xml:space="preserve"><value>Select failing</value></data>
+  <data name="gui.select.failing_high" xml:space="preserve"><value>Select failing (high confidence)</value></data>
+  <data name="gui.select.failing_high_medium" xml:space="preserve"><value>Select failing (high and medium confidence)</value></data>
+  <data name="gui.select.low_or_inconclusive" xml:space="preserve"><value>Select low confidence or inconclusive</value></data>
+  <data name="gui.select.clear" xml:space="preserve"><value>Clear selection</value></data>
+  <data name="gui.ticked" xml:space="preserve"><value>{ticked} selected</value></data>
+  <data name="gui.fix" xml:space="preserve"><value>Fix selected</value></data>
+  <data name="gui.fix_later" xml:space="preserve"><value>Fixes come in a later build.</value></data>
+  <data name="gui.confidence_link" xml:space="preserve"><value>How confidence is set</value></data>
+  <data name="gui.confidence_help" xml:space="preserve"><value>The lowest of three levels: how reliable the check is (tangent direction, W rule, winding order and NormalW high; W on _cloth meshes medium), how many triangles or corners were counted (under 30 low, under 300 medium), and how far the result is from its limit (under 1 point low, under 4 points medium; for the median cosine of tangent direction, under 0.02 low, under 0.05 medium). The limit is the Pass limit (95%, or a cosine of 0.9) for Pass and Need User Review, and the Fail limit (50%, or 0.5) for Fail.</value></data>
+  <data name="gui.status.checking" xml:space="preserve"><value>Checked {done} of {files} files</value></data>
+  <data name="gui.status.cancelled" xml:space="preserve"><value>Check cancelled; the list is unchanged.</value></data>
+  <data name="gui.cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="gui.ok" xml:space="preserve"><value>OK</value></data>
+  <data name="gui.texconv_missing" xml:space="preserve"><value>Set the path to texconv in Settings to use this tab. texconv is not included: download it from Microsoft's DirectXTex releases.</value></data>
+  <data name="gui.normal_maps_later" xml:space="preserve"><value>Normal-map checks come in a later build.</value></data>
+  <data name="gui.flver_filter" xml:space="preserve"><value>FLVER files (*.flver)|*.flver</value></data>
+  <data name="gui.settings_not_saved" xml:space="preserve"><value>The settings could not be saved: {message}</value></data>
+  <data name="gui.settings.language" xml:space="preserve"><value>Language</value></data>
+  <data name="gui.settings.language.system" xml:space="preserve"><value>System</value></data>
+  <data name="gui.settings.texconv" xml:space="preserve"><value>texconv path</value></data>
+  <data name="gui.settings.browse" xml:space="preserve"><value>Browse</value></data>
+  <data name="gui.settings.texconv_note" xml:space="preserve"><value>Not included with this tool. Needed for the Normal maps tab.</value></data>
+  <data name="gui.settings.warnings" xml:space="preserve"><value>Warnings</value></data>
+  <data name="gui.settings.dds_warning" xml:space="preserve"><value>Warn before re-encoding a DDS</value></data>
+  <data name="gui.settings.backups" xml:space="preserve"><value>Backups</value></data>
+  <data name="gui.settings.backup_note" xml:space="preserve"><value>Originals are copied to _backup\&lt;date and time&gt;\ next to each file before any fix.</value></data>
+  <data name="gui.settings.theme" xml:space="preserve"><value>Theme</value></data>
+  <data name="gui.settings.theme.system" xml:space="preserve"><value>System</value></data>
+  <data name="gui.settings.theme.light" xml:space="preserve"><value>Light</value></data>
+  <data name="gui.settings.theme.dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="gui.check_again" xml:space="preserve"><value>Check again</value></data>
+  <data name="gui.status.removed" xml:space="preserve"><value>{summary}; {removed} no longer found and removed from the list</value></data>
+  <data name="gui.status.finding" xml:space="preserve"><value>Looking for .flver files</value></data>
+  <data name="read.not_found" xml:space="preserve"><value>could not be read: the file no longer exists</value></data>
+  <data name="read.not_flver2" xml:space="preserve"><value>could not be read: not a FLVER2 file</value></data>
+  <data name="read.unreadable" xml:space="preserve"><value>could not be read: a FLVER2 file whose contents could not be read</value></data>
+  <data name="gui.group.expand_all" xml:space="preserve"><value>Expand all</value></data>
+  <data name="gui.group.collapse_all" xml:space="preserve"><value>Collapse all</value></data>
+  <data name="gui.group.count" xml:space="preserve"><value>{count} {verdict}</value></data>
+  <data name="gui.filter.select_all" xml:space="preserve"><value>Select all</value></data>
+  <data name="gui.filter.search" xml:space="preserve"><value>Rows whose text contains:</value></data>
+  <data name="gui.filter.clear" xml:space="preserve"><value>Clear filters</value></data>
+  <data name="gui.filter.clear_one" xml:space="preserve"><value>Clear</value></data>
+  <data name="gui.filter.none" xml:space="preserve"><value>(none)</value></data>
+  <data name="gui.no_meshes" xml:space="preserve"><value>no meshes, nothing to check</value></data>
+  <data name="gui.filter.files" xml:space="preserve"><value>Filter files:</value></data>
+  <data name="gui.filter.shown" xml:space="preserve"><value>{shown} of {total} rows shown</value></data>
+  <data name="gui.ticked_hidden" xml:space="preserve"><value>{ticked} selected, {hidden} of them hidden by filters</value></data>
 </root>

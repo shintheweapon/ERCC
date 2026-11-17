@@ -133,9 +133,13 @@ public class CheckTests
 
     [Theory]
     [InlineData(95, 100, Verdict.Pass)]
-    [InlineData(94, 100, Verdict.Fail)]
+    [InlineData(94, 100, Verdict.Review)]
     [InlineData(1900, 2000, Verdict.Pass)]
-    [InlineData(1899, 2000, Verdict.Fail)]
+    [InlineData(1899, 2000, Verdict.Review)]
+    [InlineData(50, 100, Verdict.Review)]
+    [InlineData(49, 100, Verdict.Fail)]
+    [InlineData(1000, 2000, Verdict.Review)]
+    [InlineData(999, 2000, Verdict.Fail)]
     public void ShareThresholdEdges(int held, int counted, Verdict expected)
     {
         var mesh = Quad(copies: counted);
@@ -165,7 +169,15 @@ public class CheckTests
     [InlineData(0.99, Confidence.High)]        // 4 points
     [InlineData(0.91, Confidence.High)]
     public void ConfidenceFromShareMargin(double share, Confidence expected) =>
-        Assert.Equal(expected, ConfidenceRules.FromShareMargin(share));
+        Assert.Equal(expected, ConfidenceRules.FromShareMargin(share, Thresholds.Share));
+
+    [Theory]
+    [InlineData(0.4901, Confidence.Low)]       // 0.99 points under 50%
+    [InlineData(0.49, Confidence.Medium)]      // 1 point
+    [InlineData(0.46, Confidence.High)]        // 4 points
+    [InlineData(0.0, Confidence.High)]
+    public void AFailsConfidenceIsMeasuredFromTheFailLimit(double share, Confidence expected) =>
+        Assert.Equal(expected, ConfidenceRules.FromShareMargin(share, Thresholds.ShareFail));
 
     [Theory]
     [InlineData(0.919, Confidence.Low)]
@@ -175,7 +187,19 @@ public class CheckTests
     [InlineData(0.95, Confidence.High)]
     [InlineData(0.85, Confidence.High)]
     public void ConfidenceFromCosMargin(double cos, Confidence expected) =>
-        Assert.Equal(expected, ConfidenceRules.FromCosMargin(cos));
+        Assert.Equal(expected, ConfidenceRules.FromCosMargin(cos, Thresholds.TangentCos));
+
+    [Theory]
+    [InlineData(1.0f, Verdict.Pass)]
+    [InlineData(0.6f, Verdict.Review)]
+    [InlineData(0.0f, Verdict.Fail)]
+    public void TangentDirectionHasThreeLevels(float alongV, Verdict expected)
+    {
+        // T in the surface plane at an angle whose cosine with +V is alongV.
+        float alongU = MathF.Sqrt(1 - alongV * alongV);
+        var result = Single(new TangentDirectionCheck(), Quad(tangent: new Vector4(alongU, alongV, 0, -1)));
+        Assert.Equal(expected, result.Verdict);
+    }
 
     [Fact]
     public void ConfidenceIsTheLowestCap() =>
@@ -193,7 +217,26 @@ public class CheckTests
     public void RegistryRunsEveryCheck()
     {
         var results = CheckRegistry.Run(new FlverView("t.flver", 0x2001A, new[] { Quad() })).ToList();
-        Assert.Equal(new[] { "winding", "tangent", "w_rule", "normal_w", "use_bone_weights", "culling" },
+        Assert.Equal(new[] { "tangent", "w_rule", "winding", "culling", "use_bone_weights", "normal_w" },
             results.Select(r => r.CheckId).ToArray());
+    }
+
+    [Fact]
+    public void TheChecksFollowTheConventionTable()
+    {
+        // The rows of er_conventions' table (docs/er_conventions/README.md) that the tool checks, in the table's order.
+        string[] tableRows = { "Tangent direction", "W rule", "W on _cloth meshes", "Winding order (front face)",
+            "Backface culling", "UseBoneWeights", "NormalW" };
+        Assert.Equal(tableRows, CheckRegistry.All.Select(c => ERConventionChecker.Core.Output.Text.CheckName(c.Id,
+            ERConventionChecker.Core.Output.Text.English)));
+    }
+
+    [Fact]
+    public void ResultsComeMeshByMeshInTheTableOrder()
+    {
+        var results = CheckRegistry.Run(new FlverView("t.flver", 0x2001A, new[] { Quad(), Quad() with { Index = 1 } })).ToList();
+        Assert.Equal(new[] { 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1 }, results.Select(r => r.Mesh));
+        Assert.Equal(results.Take(6).Select(r => r.CheckId), results.Skip(6).Select(r => r.CheckId));
+        Assert.Equal("tangent", results[0].CheckId);
     }
 }

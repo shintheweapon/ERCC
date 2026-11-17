@@ -18,16 +18,22 @@ public abstract class MeshCheck : ICheck
 
     protected CheckResult Result(string file, MeshView mesh, Verdict verdict, Confidence? confidence, string detail,
         params (string Name, double Value)[] numbers) =>
-        new(file, mesh.Index, Id, verdict, confidence, $"{Id}.{detail}", numbers.ToDictionary(n => n.Name, n => n.Value));
+        new(file, mesh.Index, Id, verdict, confidence, $"{Id}.{detail}", numbers.ToDictionary(n => n.Name, n => n.Value))
+        {
+            Material = mesh.Material,
+        };
 
-    /// <summary>Pass or Fail by a share against <see cref="Thresholds.Share"/>, with all three confidence caps.</summary>
+    /// <summary>
+    /// Pass at <see cref="Thresholds.Share"/> or more, Fail under <see cref="Thresholds.ShareFail"/>, and Need User
+    /// Review between them, with all three confidence caps.
+    /// </summary>
     protected CheckResult ByShare(string file, MeshView mesh, int held, int counted, string detail,
         params (string, double)[] extra)
     {
         double share = (double)held / counted;
-        var verdict = share >= Thresholds.Share ? Verdict.Pass : Verdict.Fail;
+        var verdict = share >= Thresholds.Share ? Verdict.Pass : share >= Thresholds.ShareFail ? Verdict.Review : Verdict.Fail;
         var confidence = ConfidenceRules.Lowest(Reliability, ConfidenceRules.FromCount(counted),
-            ConfidenceRules.FromShareMargin(share));
+            ConfidenceRules.FromShareMargin(share, verdict == Verdict.Fail ? Thresholds.ShareFail : Thresholds.Share));
         return Result(file, mesh, verdict, confidence, detail,
             new[] { ("held", (double)held), ("counted", (double)counted), ("share", share) }.Concat(extra).ToArray());
     }
@@ -100,9 +106,10 @@ public sealed class TangentDirectionCheck : MeshCheck
             return Result(file, mesh, Verdict.Inconclusive, null, "none");
         int middle = cosines.Count / 2;
         double median = cosines.Count % 2 == 1 ? cosines[middle] : (cosines[middle - 1] + cosines[middle]) / 2;
-        var verdict = median >= Thresholds.TangentCos ? Verdict.Pass : Verdict.Fail;
+        var verdict = median >= Thresholds.TangentCos ? Verdict.Pass
+            : median >= Thresholds.TangentCosFail ? Verdict.Review : Verdict.Fail;
         var confidence = ConfidenceRules.Lowest(Reliability, ConfidenceRules.FromCount(cosines.Count),
-            ConfidenceRules.FromCosMargin(median));
+            ConfidenceRules.FromCosMargin(median, verdict == Verdict.Fail ? Thresholds.TangentCosFail : Thresholds.TangentCos));
         return Result(file, mesh, verdict, confidence, "median", ("median", median), ("counted", cosines.Count));
     }
 }
@@ -185,15 +192,29 @@ public sealed class CullingInfo : MeshCheck
     }
 }
 
-/// <summary>Every check, in the order results are listed.</summary>
+/// <summary>Every check, and the order results are listed in.</summary>
 public static class CheckRegistry
 {
+    /// <summary>
+    /// The checks in the order of the rows of er_conventions' table of conventions (docs/er_conventions/README.md):
+    /// tangent direction, W rule, W on _cloth meshes, winding order (front face), backface culling, UseBoneWeights,
+    /// NormalW.
+    /// </summary>
     public static IReadOnlyList<ICheck> All { get; } = new ICheck[]
     {
-        new WindingCheck(), new TangentDirectionCheck(), new WRuleCheck(), new ClothWCheck(), new NormalWCheck(),
-        new UseBoneWeightsInfo(), new CullingInfo(),
+        new TangentDirectionCheck(), new WRuleCheck(), new ClothWCheck(), new WindingCheck(), new CullingInfo(),
+        new UseBoneWeightsInfo(), new NormalWCheck(),
     };
 
-    /// <summary>All results for one file, check by check.</summary>
-    public static IEnumerable<CheckResult> Run(FlverView flver) => All.SelectMany(c => c.Run(flver));
+    static readonly Dictionary<string, int> Position = All.Select((c, i) => (c.Id, i)).ToDictionary(p => p.Id, p => p.i);
+
+    /// <summary>All results for one file, in <see cref="Order"/>.</summary>
+    public static IEnumerable<CheckResult> Run(FlverView flver) => Order(All.SelectMany(c => c.Run(flver)));
+
+    /// <summary>
+    /// Results mesh by mesh, and within a mesh in the order of <see cref="All"/>; a check id the registry doesn't know
+    /// goes last. The sort is stable, so results that tie keep their order.
+    /// </summary>
+    public static IEnumerable<CheckResult> Order(IEnumerable<CheckResult> results) =>
+        results.OrderBy(r => r.Mesh).ThenBy(r => Position.TryGetValue(r.CheckId, out int i) ? i : int.MaxValue);
 }
