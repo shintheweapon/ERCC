@@ -17,3 +17,5 @@
   per file name; exit code 0 when everything passes, 1 on a Fail or Inconclusive, 2 on a read error or bad argument.
 - A regression test (`tests/Core.Tests/Regression`, skipped unless `ERCC_PARTS` and `ERCC_CONVENTIONS` are set) checks
   the Core numbers on every vanilla part against er_conventions' CSVs, mesh for mesh, and reports the verdicts.
+- Docs: `README.md` (what it checks, build, use, tests) and `docs/CHECKS.md` (each check, its threshold, the confidence
+  rules and the er_conventions sources).
