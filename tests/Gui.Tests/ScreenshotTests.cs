@@ -27,6 +27,7 @@ public sealed class ScreenshotFactAttribute : FactAttribute
 /// nothing else on the screen gets into the picture. When ERCC_PARTS names a folder of unpacked parts, more pictures
 /// show the real results on them.
 /// </summary>
+[Collection(Desktop.Name)]
 public sealed class ScreenshotTests : IDisposable
 {
     static readonly CultureInfo SystemCulture = CultureInfo.GetCultureInfo("en-GB");
@@ -49,6 +50,8 @@ public sealed class ScreenshotTests : IDisposable
             var window = Show(new FixedSource(outcomes), settings);
             await window.CheckAsync(samples.Files(outcomes));
             Click(window.SelectButtons.First(b => b.Rule.Id == "failing_high_medium").Button);
+            // A selected row, to show the selection's look in each theme.
+            RealInputTests.Select(window, window.Rows.Items.First(r => r.Row.Result != null));
             Save(window, $"main_flver_{name}");
             // Closed and opened again with the real mouse, the way the user does it.
             await RealMouse.Click(RealInputTests.Header(window, window.Rows.Groups[0]));

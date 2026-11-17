@@ -5,6 +5,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Media;
 using ERConventionChecker.Core.Settings;
 using Xunit;
 using Xunit.Abstractions;
@@ -15,6 +16,7 @@ namespace ERConventionChecker.Gui.Tests;
 /// The list clicked the way the user clicks it: with the real mouse (opt-in, as it moves the pointer) and through the
 /// controls' automation peers (always). Tests that set the model directly can't find a click that never arrives.
 /// </summary>
+[Collection(Desktop.Name)]
 public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
 {
     static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-GB");
@@ -23,10 +25,10 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
 
     public void Dispose() => samples.Dispose();
 
-    async Task<MainWindow> Shown(IReadOnlyList<Core.Output.ResultsJson.FileOutcome>? outcomes = null)
+    async Task<MainWindow> Shown(IReadOnlyList<Core.Output.ResultsJson.FileOutcome>? outcomes = null, string theme = AppSettings.SystemTheme)
     {
         outcomes ??= Samples.Outcomes();
-        var window = new MainWindow(new FixedSource(outcomes), new AppSettings(), Path.Combine(samples.Folder, "settings.json"),
+        var window = new MainWindow(new FixedSource(outcomes), new AppSettings { Theme = theme }, Path.Combine(samples.Folder, "settings.json"),
             English, () => new SystemLook(false, false))
         {
             WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40,
@@ -85,6 +87,20 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
         Assert.True(group.IsExpanded, $"{step}: the second click didn't open {group.File}");
         Assert.True(ShowsRowsOf(window, group));
     }
+
+    [ScreenshotFact]
+    public void AHeaderClickAfterARowIsSelectedClosesAndOpensItsFile() => Sta.Run(async () =>
+    {
+        Record();
+        foreach (var theme in new[] { AppSettings.LightTheme, AppSettings.DarkTheme })
+        {
+            var window = await Shown(theme: theme);
+            Select(window, window.Rows.Items.First(r => r.Row.Result != null));
+            Report($"{theme}: selecting a row");
+            await HeaderClosesAndOpens(window, window.Rows.Groups[0], $"{theme}, after selecting a row");
+            window.Close();
+        }
+    });
 
     [ScreenshotFact]
     public void AHeaderClickClosesAndOpensItsFile() => Sta.Run(async () =>
@@ -181,6 +197,140 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
         output.WriteLine($"after the wheel up: offset {scroller.VerticalOffset}, closed: {string.Join(", ", Closed(window))}");
         Assert.True(scroller.VerticalOffset < down, "the wheel didn't move the list up");
         Assert.Empty(Closed(window));
+        window.Close();
+    });
+
+    static readonly Color DarkSelection = Color.FromRgb(0x3B, 0x4A, 0x61);
+
+    /// <summary>The accent bar's width.</summary>
+    const double BarWidth = 3;
+
+    /// <summary>Selects a row the way an accessibility tool does: its automation peer's SelectionItem pattern.</summary>
+    internal static void Select(MainWindow window, RowView entry)
+    {
+        Container(window, entry);
+        var grid = (DataGridAutomationPeer)UIElementAutomationPeer.CreatePeerForElement(window.Grid);
+        // The peer caches its children; refresh them, as the rows shown change between calls.
+        grid.ResetChildrenCache();
+        var item = grid.GetChildren().OfType<ItemAutomationPeer>().First(p => p.Item == entry);
+        ((ISelectionItemProvider)item.GetPattern(PatternInterface.SelectionItem)).Select();
+        Sta.Settle();
+    }
+
+    /// <summary>
+    /// How a row is drawn: the fill and text of its Detail cell, and the bar, the tick cell's <c>SelectionBar</c>
+    /// rectangle (its width while shown, else 0). A header row has no cells, so no fill and no bar. Every cell of a row
+    /// must share the fill (a tick cell with its own style once lost it), so a row whose cells differ fails here.
+    /// </summary>
+    static (Color Fill, Color Text, double Bar, Color BarColour) LookOf(MainWindow window, RowView entry) => LookOf(Container(window, entry));
+
+    static (Color Fill, Color Text, double Bar, Color BarColour) LookOf(DataGridRow row)
+    {
+        var cells = RealMouse.FindAll<DataGridCell>(row).ToList();
+        if (cells.Count == 0)
+            return (Colors.Transparent, Colors.Transparent, 0, Colors.Transparent);
+        static Color FillOf(DataGridCell cell) => (RealMouse.Find<Border>(cell)!.Background as SolidColorBrush)?.Color ?? Colors.Transparent;
+        var fill = FillOf(cells[^1]);
+        Assert.All(cells, c => Assert.True(FillOf(c) == fill, $"cell {cells.IndexOf(c)} has fill {FillOf(c)}, the row {fill}"));
+        var bar = RealMouse.FindAll<System.Windows.Shapes.Rectangle>(cells[0]).FirstOrDefault(r => r.Name == "SelectionBar");
+        // Visibility, which the template's trigger sets at once, not IsVisible, which was seen to lag behind it.
+        bool shown = bar is { Visibility: Visibility.Visible };
+        return (fill, ((SolidColorBrush)cells[^1].Foreground).Color, shown ? bar!.ActualWidth : 0,
+            shown ? ((SolidColorBrush)bar!.Fill).Color : Colors.Transparent);
+    }
+
+    static Color Resource(MainWindow window, string key) => ((SolidColorBrush)window.TryFindResource(key)).Color;
+
+    /// <summary>The dark theme's selected row: slate fill, white text, a 3 px bar in the accent, all clear enough.</summary>
+    static void AssertDarkSelection(MainWindow window, (Color Fill, Color Text, double Bar, Color BarColour) look, string kind)
+    {
+        Assert.True(look.Fill == DarkSelection, $"{kind}: fill {look.Fill}");
+        Assert.True(look.Text == Colors.White, $"{kind}: text {look.Text}");
+        Assert.True(look.Bar == BarWidth, $"{kind}: bar {look.Bar}");
+        Assert.Equal(Resource(window, "AccentFillColorDefaultBrush"), look.BarColour);
+        Assert.True(WindowTests.Contrast(look.Text, look.Fill) >= 4.5);
+        foreach (var next in new[] { Theme.ColourOf("Group.Shade.Even", true), Theme.ColourOf("Group.Shade.Odd", true), look.Fill })
+            Assert.True(WindowTests.Contrast(look.BarColour, next) >= 3, $"{kind}: bar against {next}: {WindowTests.Contrast(look.BarColour, next):0.00}");
+    }
+
+    static IReadOnlyList<Core.Output.ResultsJson.FileOutcome> WithAFileWithNoMeshes() => Samples.Outcomes()
+        .Append(new Core.Output.ResultsJson.FileOutcome("sample_empty.flver", 0x2001A, Array.Empty<Core.Checks.CheckResult>(), null)).ToList();
+
+    [Fact]
+    public void InTheDarkThemeEveryKindOfSelectedRowIsSlateWithAnAccentBar() => Sta.Run(async () =>
+    {
+        var window = await Shown(WithAFileWithNoMeshes(), AppSettings.DarkTheme);
+        var scroller = RealMouse.Find<ScrollViewer>(window.Grid)!;
+        var kinds = new (string Kind, RowView Entry)[]
+        {
+            ("a result row", window.Rows.Items.First(r => r.Row.Result != null)),
+            ("an unreadable file's row", window.Rows.Items.First(r => r.Row.ReadError != null)),
+            ("a no-meshes note row", window.Rows.Items.First(r => r.Row.Result == null && r.Row.ReadError == null)),
+        };
+        foreach (var (kind, entry) in kinds)
+        {
+            Select(window, entry);
+            AssertDarkSelection(window, LookOf(window, entry), kind);
+            // Every other row shown, headers included, has no bar.
+            foreach (var row in RealMouse.FindAll<DataGridRow>(window.Grid).Where(r => r.DataContext != entry))
+                Assert.True(LookOf(row).Bar < BarWidth, $"{kind}: a bar on an unselected row");
+            // The bar doesn't widen the row: no horizontal scroll bar appears (a border on the row itself did that).
+            Assert.True(scroller.ComputedHorizontalScrollBarVisibility != Visibility.Visible, $"{kind}: the selection made the list scroll sideways");
+        }
+        window.Close();
+    });
+
+    [Fact]
+    public void AfterScrollingALongListOnlyTheSelectedRowLooksSelected() => Sta.Run(async () =>
+    {
+        var window = await Shown(Samples.ManyOutcomes(20), AppSettings.DarkTheme);
+        var selected = window.Rows.Items.First(r => r.Row.Result != null);
+        Select(window, selected);
+        var scroller = RealMouse.Find<ScrollViewer>(window.Grid)!;
+        void NoOtherRowLooksSelected(string when)
+        {
+            foreach (var row in RealMouse.FindAll<DataGridRow>(window.Grid).Where(r => r.DataContext != selected && r.IsVisible))
+            {
+                var look = LookOf(row);
+                Assert.True(look.Bar < BarWidth && look.Fill != DarkSelection, $"{when}: a reused row looks selected");
+            }
+        }
+        while (scroller.VerticalOffset < scroller.ScrollableHeight)
+        {
+            scroller.PageDown();
+            Sta.Settle();
+            NoOtherRowLooksSelected("scrolling down");
+        }
+        scroller.ScrollToTop();
+        Sta.Settle();
+        NoOtherRowLooksSelected("back at the top");
+        AssertDarkSelection(window, LookOf(window, selected), "the selected row after scrolling");
+        window.Close();
+    });
+
+    [Fact]
+    public void InTheLightThemeTheSelectionStaysFluents() => Sta.Run(async () =>
+    {
+        var window = await Shown(theme: AppSettings.LightTheme);
+        var entry = window.Rows.Items.First(r => r.Row.Result != null);
+        Select(window, entry);
+        // The window's own keys only: Contains would also search Fluent's merged dictionaries.
+        Assert.DoesNotContain("DataGridRowSelectedBackgroundThemeBrush", window.Resources.Keys.Cast<object>());
+        var look = LookOf(window, entry);
+        Assert.Equal(Resource(window, "DataGridRowSelectedBackgroundThemeBrush"), look.Fill);
+        Assert.NotEqual(DarkSelection, look.Fill);
+        Assert.True(look.Bar < BarWidth, $"a bar in the light theme: {look.Bar}");
+        window.Close();
+    });
+
+    [ScreenshotFact]
+    public void ARowClickedWithTheRealMouseInTheDarkThemeLooksSelected() => Sta.Run(async () =>
+    {
+        var window = await Shown(theme: AppSettings.DarkTheme);
+        var entry = window.Rows.Items.First(r => r.Row.Result != null);
+        await RealMouse.Click((FrameworkElement)window.Grid.Columns[5].GetCellContent(Container(window, entry)));
+        Assert.Same(entry, window.Grid.SelectedItem);
+        AssertDarkSelection(window, LookOf(window, entry), "a row clicked with the mouse");
         window.Close();
     });
 

@@ -56,6 +56,17 @@ static class Sta
         Dispatcher.CurrentDispatcher.Invoke(() => { }, priority);
 }
 
+/// <summary>
+/// Tests that show windows on the screen and drive the real mouse. They run alone, after the other tests: run in
+/// parallel with other test classes, a click could land on another test's window, and the window's XAML failed to
+/// load once when two threads built windows at the same time.
+/// </summary>
+[Xunit.CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class Desktop
+{
+    public const string Name = "Desktop";
+}
+
 /// <summary>A result source that gives fixed outcomes, matched to the files by file name, and counts its runs.</summary>
 sealed class FixedSource(IReadOnlyList<ResultsJson.FileOutcome> outcomes) : IResultSource
 {

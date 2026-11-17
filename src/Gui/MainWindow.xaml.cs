@@ -161,10 +161,13 @@ internal partial class MainWindow : Window
     void OnHelp(object sender, RoutedEventArgs e) => HelpPopup.IsOpen = true;
 
     /// <summary>
-    /// The rows' style, built on the theme's own row style: the header template for a file's header entry. It is built in code because the theme's style exists only once the theme is applied.
+    /// The rows' style, built on the theme's own row style: the header template for a file's header entry. It is built in
+    /// code because the theme's style exists only once the theme is applied. The tick column's template follows the
+    /// theme too: in dark it adds the selected row's accent bar (<c>TickCellDark</c> in the window's XAML).
     /// </summary>
     void ApplyRowStyle()
     {
+        ((DataGridTemplateColumn)ResultGrid.Columns[0]).CellTemplate = (DataTemplate)FindResource(IsDarkTheme ? "TickCellDark" : "TickCell");
         var style = new Style(typeof(DataGridRow), ResultGrid.TryFindResource(typeof(DataGridRow)) as Style);
         var header = new DataTrigger { Binding = new System.Windows.Data.Binding(nameof(RowView.IsHeader)), Value = true };
         header.Setters.Add(new Setter(TemplateProperty, FindResource("HeaderRow")));

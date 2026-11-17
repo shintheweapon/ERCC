@@ -591,7 +591,7 @@ public sealed class WindowTests : IDisposable
         window.Close();
     });
 
-    static double Contrast(Color a, Color b)
+    internal static double Contrast(Color a, Color b)
     {
         static double Channel(byte c)
         {
