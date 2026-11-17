@@ -361,6 +361,101 @@ public sealed class WindowTests : IDisposable
         Assert.Equal(4, window.Rows.Filter.Verdicts!.Count);
     });
 
+    /// <summary>
+    /// Ticks the tick filter's values with the given labels and applies them with OK, through the controls' automation
+    /// peers (Toggle on the tick boxes; Invoke on OK, which queues the click, so the dispatcher runs after it).
+    /// </summary>
+    static void ChooseTicks(MainWindow window, params string[] labels)
+    {
+        var header = window.TickFilterHeader;
+        header.Open();
+        var boxes = FindLogical<CheckBox>(header.DropDown.Child).Skip(1).ToList();
+        foreach (var box in boxes.Where(b => (b.IsChecked == true) != labels.Contains((string)b.Content)))
+            ((System.Windows.Automation.Provider.IToggleProvider)new System.Windows.Automation.Peers.ToggleButtonAutomationPeer(box)).Toggle();
+        var ok = FindLogical<Button>(header.DropDown.Child).First();
+        ((System.Windows.Automation.Provider.IInvokeProvider)new System.Windows.Automation.Peers.ButtonAutomationPeer(ok)).Invoke();
+        Sta.Settle();
+    }
+
+    static List<RowView> ShownRows(MainWindow window) => window.Rows.View.Cast<RowView>().Where(e => !e.IsHeader).ToList();
+
+    [Fact]
+    public void TheTickFilterShowsSelectedNotSelectedOrCantBeSelectedRows() => Sta.Run(async () =>
+    {
+        var outcomes = Samples.WithAFileWithNoMeshes();
+        var window = Window(new FixedSource(outcomes));
+        await window.CheckAsync(samples.Files(outcomes));
+        var header = window.TickFilterHeader;
+        var items = window.Rows.Items;
+        string[] Labels()
+        {
+            header.Open();
+            var labels = FindLogical<CheckBox>(header.DropDown.Child).Select(b => (string)b.Content).ToArray();
+            header.DropDown.IsOpen = false;
+            return labels;
+        }
+
+        // Only the states present are listed: nothing is ticked yet.
+        Assert.Equal(new[] { "Select all", "Not selected", "Can't be selected" }, Labels());
+        var cape = items.First(r => r.CanTick && r.Group.File == "sample_cape.flver");
+        cape.IsTicked = true;
+        Assert.Equal(new[] { "Select all", "Selected", "Not selected", "Can't be selected" }, Labels());
+
+        // Selected: the ticked row only, and only its file's header.
+        ChooseTicks(window, "Selected");
+        Assert.Equal(new[] { cape }, ShownRows(window));
+        Assert.Equal(new[] { "sample_cape.flver" }, window.Rows.View.Cast<RowView>().Where(e => e.IsHeader).Select(e => e.Group.File));
+        Assert.True(header.ShowsActive);
+        Assert.True(window.ClearFiltersShown);
+        Assert.Equal($"1 of {items.Count} rows shown", window.FilterInfoText);
+
+        // Unticked, the row stays until the list refreshes; a select button doesn't refresh it, Collapse all does.
+        cape.IsTicked = false;
+        Assert.Equal(new[] { cape }, ShownRows(window));
+        Click(window.SelectButtons.First(b => b.Rule.Id == "clear").Button);
+        Assert.Equal(new[] { cape }, ShownRows(window));
+        Click(window.CollapseAll);
+        Click(window.ExpandAll);
+        Assert.Empty(ShownRows(window));
+
+        // Not selected: rows that can be ticked and aren't. Can't be selected: Info rows, the unreadable file and the
+        // file with no meshes.
+        ChooseTicks(window, "Not selected");
+        Assert.Equal(items.Where(r => r.CanTick).ToList(), ShownRows(window));
+        ChooseTicks(window, "Can't be selected");
+        var cannot = items.Where(r => !r.CanTick).ToList();
+        Assert.Equal(cannot, ShownRows(window));
+        Assert.Contains(cannot, r => r.Row.ReadError != null);
+        Assert.Contains(cannot, r => r.Row.Result is null && r.Row.ReadError is null);
+        Assert.Contains(cannot, r => r.Row.Result?.Verdict == Verdict.Info);
+
+        // A ticked row the filter hides is counted as hidden.
+        cape.IsTicked = true;
+        Assert.Equal("1 selected, 1 of them hidden by filters", window.TickCountText);
+
+        window.Rows.Filter.Clear();
+        Assert.False(header.ShowsActive);
+        Assert.False(window.ClearFiltersShown);
+        Assert.Equal(items.Count, ShownRows(window).Count);
+    });
+
+    [Fact]
+    public void TheTickFilterSpeaksChineseAndALanguageSwitchRefilters() => Sta.Run(async () =>
+    {
+        var window = await Filled();
+        var cape = window.Rows.Items.First(r => r.CanTick && r.Group.File == "sample_cape.flver");
+        cape.IsTicked = true;
+        ChooseTicks(window, "Selected");
+        cape.IsTicked = false;
+        Assert.Equal(new[] { cape }, ShownRows(window));
+        // A language switch refreshes the list while a filter is on, so the unticked row goes.
+        window.ApplySettings(new AppSettings { Language = "zh-CN" });
+        Assert.Empty(ShownRows(window));
+        var header = window.TickFilterHeader;
+        header.Open();
+        Assert.Equal(new[] { "全选", "未选", "不可选" }, FindLogical<CheckBox>(header.DropDown.Child).Select(b => (string)b.Content));
+    });
+
     [Fact]
     public void FixSelectedIsDisabled() => Sta.Run(async () =>
     {

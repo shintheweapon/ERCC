@@ -59,6 +59,7 @@ public sealed class ScreenshotTests : IDisposable
             Save(window, $"main_flver_collapsed_{name}");
             await RealMouse.Click(RealInputTests.Header(window, window.Rows.Groups[0]));
             Assert.True(window.Rows.Groups[0].IsExpanded);
+            SaveDropDown(window.TickFilterHeader, $"filter_tick_{name}");
             SaveDropDown(window.FilterHeaders[2], $"filter_result_{name}");
             SaveDropDown(window.FilterHeaders[4], $"filter_detail_{name}");
             window.ShowTab(1);

@@ -126,6 +126,13 @@ sealed class Samples : IDisposable
 
     static (string, double)[] Share(int held, int counted) => new[] { ("held", (double)held), ("counted", (double)counted), ("share", (double)held / counted) };
 
+    /// <summary>
+    /// The sample outcomes plus a file read fine with no results (no meshes), so every kind of row is there: results
+    /// that can and can't be ticked, an unreadable file's row and a no-meshes note row.
+    /// </summary>
+    public static IReadOnlyList<ResultsJson.FileOutcome> WithAFileWithNoMeshes() => Outcomes()
+        .Append(new ResultsJson.FileOutcome("sample_empty.flver", 0x2001A, Array.Empty<CheckResult>(), null)).ToList();
+
     /// <summary>The sample outcomes repeated under numbered names, for a list long enough to scroll.</summary>
     public static IReadOnlyList<ResultsJson.FileOutcome> ManyOutcomes(int copies) =>
         Enumerable.Range(0, copies).SelectMany(i => Outcomes().Select(o =>

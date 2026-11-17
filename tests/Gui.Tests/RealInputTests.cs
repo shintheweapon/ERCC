@@ -253,13 +253,10 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
             Assert.True(WindowTests.Contrast(look.BarColour, next) >= 3, $"{kind}: bar against {next}: {WindowTests.Contrast(look.BarColour, next):0.00}");
     }
 
-    static IReadOnlyList<Core.Output.ResultsJson.FileOutcome> WithAFileWithNoMeshes() => Samples.Outcomes()
-        .Append(new Core.Output.ResultsJson.FileOutcome("sample_empty.flver", 0x2001A, Array.Empty<Core.Checks.CheckResult>(), null)).ToList();
-
     [Fact]
     public void InTheDarkThemeEveryKindOfSelectedRowIsSlateWithAnAccentBar() => Sta.Run(async () =>
     {
-        var window = await Shown(WithAFileWithNoMeshes(), AppSettings.DarkTheme);
+        var window = await Shown(Samples.WithAFileWithNoMeshes(), AppSettings.DarkTheme);
         var scroller = RealMouse.Find<ScrollViewer>(window.Grid)!;
         var kinds = new (string Kind, RowView Entry)[]
         {
@@ -320,6 +317,23 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(Resource(window, "DataGridRowSelectedBackgroundThemeBrush"), look.Fill);
         Assert.NotEqual(DarkSelection, look.Fill);
         Assert.True(look.Bar < BarWidth, $"a bar in the light theme: {look.Bar}");
+        window.Close();
+    });
+
+    [ScreenshotFact]
+    public void TheTickColumnsFunnelOpensWithTheRealMouseAndFitsItsHeader() => Sta.Run(async () =>
+    {
+        var window = await Shown();
+        var funnel = RealMouse.Find<ToggleButton>(window.TickFilterHeader)!;
+        var columnHeader = RealMouse.FindAll<DataGridColumnHeader>(window.Grid).First(h => h.Column == window.Grid.Columns[0]);
+        var gripper = RealMouse.FindAll<Thumb>(columnHeader).First(t => t.Name == "PART_RightHeaderGripper");
+        // The funnel lies inside the header, and its middle (where it is clicked) is clear of the column gripper.
+        double left = funnel.TransformToAncestor(columnHeader).Transform(new Point(0, 0)).X;
+        double gripperLeft = gripper.TransformToAncestor(columnHeader).Transform(new Point(0, 0)).X;
+        Assert.True(left >= 0 && left + funnel.ActualWidth <= columnHeader.ActualWidth, $"funnel at {left}, {funnel.ActualWidth} wide, in {columnHeader.ActualWidth}");
+        Assert.True(left + funnel.ActualWidth / 2 < gripperLeft, $"funnel middle {left + funnel.ActualWidth / 2}, gripper from {gripperLeft}");
+        await RealMouse.Click(funnel);
+        Assert.True(window.TickFilterHeader.DropDown.IsOpen);
         window.Close();
     });
 
