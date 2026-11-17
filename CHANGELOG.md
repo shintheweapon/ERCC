@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Results are listed mesh by mesh, and for each mesh in the order of er_conventions' table of conventions: tangent
+  direction, W rule, W on _cloth meshes, winding order (front face), backface culling, UseBoneWeights, NormalW
+  (`CheckRegistry.Order`), in the window, in `ercc`'s text and in its JSON; the docs list the checks in that order.
 - The window (`ERConventionChecker.exe`, `src/Gui`), in WPF with the Fluent theme: light or dark as Windows is set, or
   as the Theme setting says, with a dark title bar in dark mode. Drop files or folders or use Add files; the FLVER tab
   lists every result with Result and Confidence tags, tick boxes, the full detail on hover, and select buttons named

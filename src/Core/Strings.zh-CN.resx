@@ -61,7 +61,7 @@
   <data name="gui.fix" xml:space="preserve"><value>修复所选</value></data>
   <data name="gui.fix_later" xml:space="preserve"><value>修复功能将在后续版本中提供。</value></data>
   <data name="gui.confidence_link" xml:space="preserve"><value>可信度如何确定</value></data>
-  <data name="gui.confidence_help" xml:space="preserve"><value>取三项中最低的一项：检查项本身的可靠性（环绕顺序、切线方向、W 规则、NormalW 为高；_cloth 网格的 W 为中）、计数的三角形或角点数量（少于 30 为低，少于 300 为中），以及结果与阈值的距离（不足 1 个百分点为低，不足 4 个百分点为中；切线方向的余弦中位数相差不足 0.02 为低，不足 0.05 为中）。</value></data>
+  <data name="gui.confidence_help" xml:space="preserve"><value>取三项中最低的一项：检查项本身的可靠性（切线方向、W 规则、环绕顺序、NormalW 为高；_cloth 网格的 W 为中）、计数的三角形或角点数量（少于 30 为低，少于 300 为中），以及结果与阈值的距离（不足 1 个百分点为低，不足 4 个百分点为中；切线方向的余弦中位数相差不足 0.02 为低，不足 0.05 为中）。</value></data>
   <data name="gui.status.checking" xml:space="preserve"><value>已检查 {done} / {files} 个文件</value></data>
   <data name="gui.status.cancelled" xml:space="preserve"><value>检查已取消，列表未改变。</value></data>
   <data name="gui.cancel" xml:space="preserve"><value>取消</value></data>

@@ -6,12 +6,12 @@ checks FLVER files.
 
 ## What it checks
 Per mesh, for every `.flver` given:
-- **winding order (front face):** the LOD0 triangles are wound the game's way;
 - **tangent direction:** T runs along +V;
 - **W rule:** W is +1 or -1 and follows the W rule, on meshes without "_cloth" in the material file name;
 - **W on _cloth meshes:** W = -1 on every corner;
-- **NormalW:** 0 when UseBoneWeights is on;
-- UseBoneWeights and backface culling, listed for information.
+- **winding order (front face):** the LOD0 triangles are wound the game's way;
+- backface culling and UseBoneWeights, listed for information;
+- **NormalW:** 0 when UseBoneWeights is on.
 
 Each Pass or Fail has a confidence of High, Medium or Low. [`docs/CHECKS.md`](docs/CHECKS.md) gives each check's
 threshold, the confidence rules and their sources in er_conventions.

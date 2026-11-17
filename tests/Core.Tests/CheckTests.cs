@@ -193,7 +193,26 @@ public class CheckTests
     public void RegistryRunsEveryCheck()
     {
         var results = CheckRegistry.Run(new FlverView("t.flver", 0x2001A, new[] { Quad() })).ToList();
-        Assert.Equal(new[] { "winding", "tangent", "w_rule", "normal_w", "use_bone_weights", "culling" },
+        Assert.Equal(new[] { "tangent", "w_rule", "winding", "culling", "use_bone_weights", "normal_w" },
             results.Select(r => r.CheckId).ToArray());
+    }
+
+    [Fact]
+    public void TheChecksFollowTheConventionTable()
+    {
+        // The rows of er_conventions' table (docs/er_conventions/README.md) that the tool checks, in the table's order.
+        string[] tableRows = { "Tangent direction", "W rule", "W on _cloth meshes", "Winding order (front face)",
+            "Backface culling", "UseBoneWeights", "NormalW" };
+        Assert.Equal(tableRows, CheckRegistry.All.Select(c => ERConventionChecker.Core.Output.Text.CheckName(c.Id,
+            ERConventionChecker.Core.Output.Text.English)));
+    }
+
+    [Fact]
+    public void ResultsComeMeshByMeshInTheTableOrder()
+    {
+        var results = CheckRegistry.Run(new FlverView("t.flver", 0x2001A, new[] { Quad(), Quad() with { Index = 1 } })).ToList();
+        Assert.Equal(new[] { 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1 }, results.Select(r => r.Mesh));
+        Assert.Equal(results.Take(6).Select(r => r.CheckId), results.Skip(6).Select(r => r.CheckId));
+        Assert.Equal("tangent", results[0].CheckId);
     }
 }

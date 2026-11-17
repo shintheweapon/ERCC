@@ -61,7 +61,7 @@
   <data name="gui.fix" xml:space="preserve"><value>Fix selected</value></data>
   <data name="gui.fix_later" xml:space="preserve"><value>Fixes come in a later build.</value></data>
   <data name="gui.confidence_link" xml:space="preserve"><value>How confidence is set</value></data>
-  <data name="gui.confidence_help" xml:space="preserve"><value>The lowest of three levels: how reliable the check is (winding order, tangent direction, W rule and NormalW high; W on _cloth meshes medium), how many triangles or corners were counted (under 30 low, under 300 medium), and how far the result is from the threshold (under 1 point low, under 4 points medium; for the median cosine of tangent direction, under 0.02 low, under 0.05 medium).</value></data>
+  <data name="gui.confidence_help" xml:space="preserve"><value>The lowest of three levels: how reliable the check is (tangent direction, W rule, winding order and NormalW high; W on _cloth meshes medium), how many triangles or corners were counted (under 30 low, under 300 medium), and how far the result is from the threshold (under 1 point low, under 4 points medium; for the median cosine of tangent direction, under 0.02 low, under 0.05 medium).</value></data>
   <data name="gui.status.checking" xml:space="preserve"><value>Checked {done} of {files} files</value></data>
   <data name="gui.status.cancelled" xml:space="preserve"><value>Check cancelled; the list is unchanged.</value></data>
   <data name="gui.cancel" xml:space="preserve"><value>Cancel</value></data>
