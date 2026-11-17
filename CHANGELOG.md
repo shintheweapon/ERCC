@@ -7,3 +7,7 @@
 - Reading: `FlverSource` turns a FLVER2 into `MeshView`s (material, material file name, positions, normals,
   NormalW, first tangent and UV set, face sets with their kind and culling). `Geometry` ports er_conventions'
   UV-derivative maths in double precision. A file that can't be read gives a `FlverReadException`.
+- Checks (`CheckRegistry`): winding order (front face), tangent direction, W rule, W on _cloth meshes (material file
+  name contains "_cloth"), NormalW, and UseBoneWeights and backface culling as Info. Each Pass or Fail gets a
+  confidence (High, Medium or Low): the lowest of the check's reliability, a cap from how many items were counted,
+  and a cap from the margin to the threshold.
