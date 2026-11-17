@@ -1,0 +1,3 @@
+[submodule "extern/SoulsFormatsNEXT"]
+	path = extern/SoulsFormatsNEXT
+	url = https://github.com/soulsmods/SoulsFormatsNEXT.git
