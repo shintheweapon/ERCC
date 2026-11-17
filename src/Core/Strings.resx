@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="check.winding" xml:space="preserve"><value>Winding order (front face)</value></data>
+  <data name="check.tangent" xml:space="preserve"><value>Tangent direction</value></data>
+  <data name="check.w_rule" xml:space="preserve"><value>W rule</value></data>
+  <data name="check.cloth_w" xml:space="preserve"><value>W on _cloth meshes</value></data>
+  <data name="check.normal_w" xml:space="preserve"><value>NormalW</value></data>
+  <data name="check.use_bone_weights" xml:space="preserve"><value>UseBoneWeights</value></data>
+  <data name="check.culling" xml:space="preserve"><value>Backface culling</value></data>
+  <data name="verdict.pass" xml:space="preserve"><value>Pass</value></data>
+  <data name="verdict.fail" xml:space="preserve"><value>Fail</value></data>
+  <data name="verdict.inconclusive" xml:space="preserve"><value>Inconclusive</value></data>
+  <data name="verdict.info" xml:space="preserve"><value>Info</value></data>
+  <data name="confidence.high" xml:space="preserve"><value>High</value></data>
+  <data name="confidence.medium" xml:space="preserve"><value>Medium</value></data>
+  <data name="confidence.low" xml:space="preserve"><value>Low</value></data>
+  <data name="winding.share" xml:space="preserve"><value>{held} of {counted} counted triangles against the normals ({share%}); {skipped} skipped</value></data>
+  <data name="winding.none" xml:space="preserve"><value>no triangle could be counted ({skipped} skipped)</value></data>
+  <data name="tangent.median" xml:space="preserve"><value>median cosine between T and +V is {median} over {counted} corners</value></data>
+  <data name="tangent.none" xml:space="preserve"><value>no corner has a tangent, a UV and a triangle</value></data>
+  <data name="w_rule.share" xml:space="preserve"><value>W follows the W rule on {held} of {counted} corners ({share%})</value></data>
+  <data name="w_rule.not_unit" xml:space="preserve"><value>W is not +1 or -1 on {not_unit} of {counted} corners</value></data>
+  <data name="w_rule.none" xml:space="preserve"><value>no corner has a tangent, a UV and a triangle</value></data>
+  <data name="cloth_w.share" xml:space="preserve"><value>W = -1 on {held} of {counted} corners ({share%})</value></data>
+  <data name="cloth_w.none" xml:space="preserve"><value>no corner has a tangent, a UV and a triangle</value></data>
+  <data name="normal_w.zero" xml:space="preserve"><value>NormalW is 0 on {held} of {counted} vertices ({share%})</value></data>
+  <data name="normal_w.unweighted" xml:space="preserve"><value>no bone weights: NormalW {min} to {max}, {values} values</value></data>
+  <data name="use_bone_weights.on" xml:space="preserve"><value>on</value></data>
+  <data name="use_bone_weights.off" xml:space="preserve"><value>off</value></data>
+  <data name="culling.on" xml:space="preserve"><value>on</value></data>
+  <data name="culling.off" xml:space="preserve"><value>off</value></data>
+  <data name="culling.mixed" xml:space="preserve"><value>on in some face sets, off in others</value></data>
+  <data name="cli.usage" xml:space="preserve"><value>Usage: ercc check &lt;files or folders&gt;... [--json] [--lang en|zh-CN]</value></data>
+  <data name="cli.read_error" xml:space="preserve"><value>could not be read: {message}</value></data>
+  <data name="cli.no_files" xml:space="preserve"><value>No .flver files found.</value></data>
+  <data name="cli.summary" xml:space="preserve"><value>{files} files: {pass} pass, {fail} fail, {inconclusive} inconclusive, {errors} not read</value></data>
+  <data name="cli.mesh" xml:space="preserve"><value>mesh</value></data>
+</root>

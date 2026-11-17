@@ -1,0 +1,58 @@
+using System.Globalization;
+using System.Resources;
+using System.Text.RegularExpressions;
+using ERConventionChecker.Core.Checks;
+
+namespace ERConventionChecker.Core.Output;
+
+/// <summary>
+/// The user-facing text, from Strings.resx (English) and Strings.zh-CN.resx (Simplified Chinese).
+/// Templates name their values in braces: {name} for a number or text, {name%} for a share shown as a percentage.
+/// </summary>
+public static partial class Text
+{
+    static readonly ResourceManager Resources = new("ERConventionChecker.Core.Strings", typeof(Text).Assembly);
+
+    /// <summary>The languages the tool has text for.</summary>
+    public static readonly CultureInfo English = CultureInfo.GetCultureInfo("en"),
+        Chinese = CultureInfo.GetCultureInfo("zh-CN");
+
+    /// <summary>The language for a system culture: Chinese for any zh-* culture, English otherwise.</summary>
+    public static CultureInfo ForSystem(CultureInfo system) =>
+        system.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase) ? Chinese : English;
+
+    /// <summary>The string for a key, or the key itself when it has none.</summary>
+    public static string Get(string key, CultureInfo culture) => Resources.GetString(key, culture) ?? key;
+
+    /// <summary>A template with its {name} and {name%} placeholders filled in.</summary>
+    public static string Fill(string template, IReadOnlyDictionary<string, object> values) =>
+        Placeholder().Replace(template, m =>
+        {
+            string name = m.Groups[1].Value;
+            bool percent = m.Groups[2].Success;
+            if (!values.TryGetValue(name, out var value))
+                return m.Value;
+            return value switch
+            {
+                double d when percent => (d * 100).ToString("0.0", CultureInfo.InvariantCulture) + "%",
+                double d when d == Math.Floor(d) && Math.Abs(d) < 1e15 => d.ToString("#,0", CultureInfo.InvariantCulture),
+                double d => d.ToString("0.###", CultureInfo.InvariantCulture),
+                _ => value.ToString() ?? "",
+            };
+        });
+
+    /// <summary>A result's detail in a language.</summary>
+    public static string Detail(CheckResult result, CultureInfo culture) =>
+        Fill(Get(result.DetailKey, culture), result.Numbers.ToDictionary(n => n.Key, n => (object)n.Value));
+
+    public static string CheckName(string checkId, CultureInfo culture) => Get($"check.{checkId}", culture);
+
+    public static string VerdictName(Verdict verdict, CultureInfo culture) =>
+        Get($"verdict.{verdict.ToString().ToLowerInvariant()}", culture);
+
+    public static string ConfidenceName(Confidence? confidence, CultureInfo culture) =>
+        confidence is { } c ? Get($"confidence.{c.ToString().ToLowerInvariant()}", culture) : "";
+
+    [GeneratedRegex(@"\{([a-z_]+)(%)?\}")]
+    private static partial Regex Placeholder();
+}

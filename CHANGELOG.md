@@ -1,0 +1,22 @@
+# Changelog
+
+## Unreleased
+
+- The repo: a solution with `Core` (checks), `Cli` (`ercc`) and `Core.Tests`, built against SoulsFormatsNEXT as a
+  submodule (`extern/SoulsFormatsNEXT`). Builds are deterministic, with the repo path mapped to `/_/`.
+- Reading: `FlverSource` turns a FLVER2 into `MeshView`s (material, material file name, positions, normals,
+  NormalW, first tangent and UV set, face sets with their kind and culling). `Geometry` ports er_conventions'
+  UV-derivative maths in double precision. A file that can't be read gives a `FlverReadException`.
+- Checks (`CheckRegistry`): winding order (front face), tangent direction, W rule, W on _cloth meshes (material file
+  name contains "_cloth"), NormalW, and UseBoneWeights and backface culling as Info. Each Pass or Fail gets a
+  confidence (High, Medium or Low): the lowest of the check's reliability, a cap from how many items were counted,
+  and a cap from the margin to the threshold.
+- Text in English and Simplified Chinese (`Strings.resx`, `Strings.zh-CN.resx`): check names, verdicts, confidence
+  levels and details with named values. `ResultsJson` writes results with English keys and file names only.
+- `ercc check <files or folders>... [--json] [--lang en|zh-CN]`: folders are searched recursively for `.flver`, one
+  per file name; exit code 0 when everything passes, 1 on a Fail or Inconclusive, 2 on a read error or bad argument.
+- A regression test (`tests/Core.Tests/Regression`, skipped unless `ERCC_PARTS` and `ERCC_CONVENTIONS` are set) checks
+  the Core numbers on every vanilla part against er_conventions' CSVs, mesh for mesh, and reports the verdicts.
+- Docs: `README.md` (what it checks, build, use, tests) and `docs/CHECKS.md` (each check, its threshold, the confidence
+  rules and the er_conventions sources).
+- A test checks that the JSON output's numbers read back bit for bit.

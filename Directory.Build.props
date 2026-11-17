@@ -1,0 +1,12 @@
+<Project>
+  <!-- Shared settings for every project in the repo, including the SoulsFormatsNEXT submodule. Deterministic builds
+       with the repo path mapped to /_/, so no local path ends up in a built file. -->
+  <PropertyGroup>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <!-- SoulsFormatsNEXT leaves many public members without doc comments; those warnings hide real ones. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="check.winding" xml:space="preserve"><value>环绕顺序（正面）</value></data>
+  <data name="check.tangent" xml:space="preserve"><value>切线方向</value></data>
+  <data name="check.w_rule" xml:space="preserve"><value>W 规则</value></data>
+  <data name="check.cloth_w" xml:space="preserve"><value>_cloth 网格的 W</value></data>
+  <data name="check.normal_w" xml:space="preserve"><value>NormalW</value></data>
+  <data name="check.use_bone_weights" xml:space="preserve"><value>UseBoneWeights</value></data>
+  <data name="check.culling" xml:space="preserve"><value>背面剔除</value></data>
+  <data name="verdict.pass" xml:space="preserve"><value>通过</value></data>
+  <data name="verdict.fail" xml:space="preserve"><value>未通过</value></data>
+  <data name="verdict.inconclusive" xml:space="preserve"><value>无法判定</value></data>
+  <data name="verdict.info" xml:space="preserve"><value>信息</value></data>
+  <data name="confidence.high" xml:space="preserve"><value>高</value></data>
+  <data name="confidence.medium" xml:space="preserve"><value>中</value></data>
+  <data name="confidence.low" xml:space="preserve"><value>低</value></data>
+  <data name="winding.share" xml:space="preserve"><value>计数的 {counted} 个三角形中有 {held} 个与法线相反（{share%}），跳过 {skipped} 个</value></data>
+  <data name="winding.none" xml:space="preserve"><value>没有可计数的三角形（跳过 {skipped} 个）</value></data>
+  <data name="tangent.median" xml:space="preserve"><value>{counted} 个角点上 T 与 +V 夹角余弦的中位数为 {median}</value></data>
+  <data name="tangent.none" xml:space="preserve"><value>没有同时具备切线、UV 和三角形的角点</value></data>
+  <data name="w_rule.share" xml:space="preserve"><value>{counted} 个角点中有 {held} 个的 W 符合 W 规则（{share%}）</value></data>
+  <data name="w_rule.not_unit" xml:space="preserve"><value>{counted} 个角点中有 {not_unit} 个的 W 不是 +1 或 -1</value></data>
+  <data name="w_rule.none" xml:space="preserve"><value>没有同时具备切线、UV 和三角形的角点</value></data>
+  <data name="cloth_w.share" xml:space="preserve"><value>{counted} 个角点中有 {held} 个的 W = -1（{share%}）</value></data>
+  <data name="cloth_w.none" xml:space="preserve"><value>没有同时具备切线、UV 和三角形的角点</value></data>
+  <data name="normal_w.zero" xml:space="preserve"><value>{counted} 个顶点中有 {held} 个的 NormalW 为 0（{share%}）</value></data>
+  <data name="normal_w.unweighted" xml:space="preserve"><value>无骨骼权重：NormalW 为 {min} 至 {max}，共 {values} 种值</value></data>
+  <data name="use_bone_weights.on" xml:space="preserve"><value>开启</value></data>
+  <data name="use_bone_weights.off" xml:space="preserve"><value>关闭</value></data>
+  <data name="culling.on" xml:space="preserve"><value>开启</value></data>
+  <data name="culling.off" xml:space="preserve"><value>关闭</value></data>
+  <data name="culling.mixed" xml:space="preserve"><value>部分面集开启，部分关闭</value></data>
+  <data name="cli.usage" xml:space="preserve"><value>用法：ercc check &lt;文件或文件夹&gt;... [--json] [--lang en|zh-CN]</value></data>
+  <data name="cli.read_error" xml:space="preserve"><value>无法读取：{message}</value></data>
+  <data name="cli.no_files" xml:space="preserve"><value>未找到 .flver 文件。</value></data>
+  <data name="cli.summary" xml:space="preserve"><value>{files} 个文件：通过 {pass} 项，未通过 {fail} 项，无法判定 {inconclusive} 项，{errors} 个文件无法读取</value></data>
+  <data name="cli.mesh" xml:space="preserve"><value>网格</value></data>
+</root>
