@@ -137,7 +137,7 @@ public sealed class WindowTests : IDisposable
         Assert.Equal(2, source.Runs.Count);
         Assert.Equal(source.Runs[0].OrderBy(p => p), source.Runs[1].OrderBy(p => p));
         Assert.Equal(0, window.Rows.TickedCount);
-        Assert.Equal("3 files: 4 pass, 4 fail, 1 inconclusive, 1 not read", window.StatusText);
+        Assert.Equal("3 files: 4 pass, 1 need user review, 3 fail, 1 inconclusive, 1 not read", window.StatusText);
     });
 
     [Fact]
@@ -153,7 +153,7 @@ public sealed class WindowTests : IDisposable
         Assert.Equal(2, window.ListedFiles.Count);
         Assert.DoesNotContain(window.Rows.Items, r => r.File == outcomes[1].File);
         Assert.DoesNotContain(files[1], source.Runs[1]);
-        Assert.Equal("2 files: 2 pass, 3 fail, 1 inconclusive, 1 not read; 1 no longer found and removed from the list",
+        Assert.Equal("2 files: 2 pass, 1 need user review, 2 fail, 1 inconclusive, 1 not read; 1 no longer found and removed from the list",
             window.StatusText);
     });
 
@@ -170,7 +170,21 @@ public sealed class WindowTests : IDisposable
     public void TheStatusLineSumsUpTheRun() => Sta.Run(async () =>
     {
         var window = await Filled();
-        Assert.Equal("3 files: 4 pass, 4 fail, 1 inconclusive, 1 not read", window.StatusText);
+        Assert.Equal("3 files: 4 pass, 1 need user review, 3 fail, 1 inconclusive, 1 not read", window.StatusText);
+    });
+
+    [Fact]
+    public void NeedUserReviewRowsCanBeTickedAndOnlySelectAllTakesThem() => Sta.Run(async () =>
+    {
+        var window = await Filled();
+        var review = window.Rows.Items.Single(r => r.Verdict == "Review");
+        Assert.True(review.CanTick);
+        Assert.Equal("Need User Review", review.VerdictText);
+        foreach (var (rule, button) in window.SelectButtons)
+        {
+            Click(button);
+            Assert.Equal(rule.Id == "all", review.IsTicked);
+        }
     });
 
     [Fact]

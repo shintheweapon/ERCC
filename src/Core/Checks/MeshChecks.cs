@@ -23,14 +23,17 @@ public abstract class MeshCheck : ICheck
             Material = mesh.Material,
         };
 
-    /// <summary>Pass or Fail by a share against <see cref="Thresholds.Share"/>, with all three confidence caps.</summary>
+    /// <summary>
+    /// Pass at <see cref="Thresholds.Share"/> or more, Fail under <see cref="Thresholds.ShareFail"/>, and Need User
+    /// Review between them, with all three confidence caps.
+    /// </summary>
     protected CheckResult ByShare(string file, MeshView mesh, int held, int counted, string detail,
         params (string, double)[] extra)
     {
         double share = (double)held / counted;
-        var verdict = share >= Thresholds.Share ? Verdict.Pass : Verdict.Fail;
+        var verdict = share >= Thresholds.Share ? Verdict.Pass : share >= Thresholds.ShareFail ? Verdict.Review : Verdict.Fail;
         var confidence = ConfidenceRules.Lowest(Reliability, ConfidenceRules.FromCount(counted),
-            ConfidenceRules.FromShareMargin(share));
+            ConfidenceRules.FromShareMargin(share, verdict == Verdict.Fail ? Thresholds.ShareFail : Thresholds.Share));
         return Result(file, mesh, verdict, confidence, detail,
             new[] { ("held", (double)held), ("counted", (double)counted), ("share", share) }.Concat(extra).ToArray());
     }
@@ -103,9 +106,10 @@ public sealed class TangentDirectionCheck : MeshCheck
             return Result(file, mesh, Verdict.Inconclusive, null, "none");
         int middle = cosines.Count / 2;
         double median = cosines.Count % 2 == 1 ? cosines[middle] : (cosines[middle - 1] + cosines[middle]) / 2;
-        var verdict = median >= Thresholds.TangentCos ? Verdict.Pass : Verdict.Fail;
+        var verdict = median >= Thresholds.TangentCos ? Verdict.Pass
+            : median >= Thresholds.TangentCosFail ? Verdict.Review : Verdict.Fail;
         var confidence = ConfidenceRules.Lowest(Reliability, ConfidenceRules.FromCount(cosines.Count),
-            ConfidenceRules.FromCosMargin(median));
+            ConfidenceRules.FromCosMargin(median, verdict == Verdict.Fail ? Thresholds.TangentCosFail : Thresholds.TangentCos));
         return Result(file, mesh, verdict, confidence, "median", ("median", median), ("counted", cosines.Count));
     }
 }

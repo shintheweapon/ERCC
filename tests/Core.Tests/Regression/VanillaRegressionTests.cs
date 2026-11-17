@@ -97,11 +97,14 @@ public class VanillaRegressionTests(ITestOutputHelper log)
                 sb.Append("; confidence " + string.Join(", ", confidences.Select(g => $"{g.Key} {g.Count()}")));
             sb.AppendLine();
         }
-        sb.AppendLine("Fails:");
-        foreach (var r in results.Where(r => r.Verdict == Verdict.Fail).OrderBy(r => r.CheckId).ThenBy(r => r.File))
+        foreach (var (title, verdict) in new[] { ("Fails:", Verdict.Fail), ("Need user review:", Verdict.Review) })
         {
-            string numbers = string.Join(" ", r.Numbers.Select(n => $"{n.Key}={Math.Round(n.Value, 4)}"));
-            sb.AppendLine($"  {r.CheckId}\t{r.File}\tmesh {r.Mesh}\t{r.Confidence}\t{numbers}");
+            sb.AppendLine(title);
+            foreach (var r in results.Where(r => r.Verdict == verdict).OrderBy(r => r.CheckId).ThenBy(r => r.File))
+            {
+                string numbers = string.Join(" ", r.Numbers.Select(n => $"{n.Key}={Math.Round(n.Value, 4)}"));
+                sb.AppendLine($"  {r.CheckId}\t{r.File}\tmesh {r.Mesh}\t{r.Confidence}\t{numbers}");
+            }
         }
         return sb.ToString();
     }

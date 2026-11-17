@@ -38,6 +38,7 @@ static class Theme
     static readonly (string Key, Color Light, Color Dark)[] Colours =
     {
         ("Tag.Pass.Back", Rgb(0xE3F1DF), Rgb(0x1E3A1A)), ("Tag.Pass.Fore", Rgb(0x2E6B1F), Rgb(0xA6D99A)),
+        ("Tag.Review.Back", Rgb(0xFFE3CC), Rgb(0x4D2600)), ("Tag.Review.Fore", Rgb(0x8A3A00), Rgb(0xFFC28F)),
         ("Tag.Fail.Back", Rgb(0xFBE3E1), Rgb(0x5C1E19)), ("Tag.Fail.Fore", Rgb(0xA1261B), Rgb(0xFFB4AB)),
         ("Tag.Inconclusive.Back", Rgb(0xFCEFD6), Rgb(0x4A3500)), ("Tag.Inconclusive.Fore", Rgb(0x7A4F00), Rgb(0xFFD480)),
         ("Tag.Info.Back", Rgb(0xECECEC), Rgb(0x3A3A3A)), ("Tag.Info.Fore", Rgb(0x4F4F4F), Rgb(0xD0D0D0)),

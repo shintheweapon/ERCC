@@ -17,6 +17,21 @@ public static class Thresholds
     /// </summary>
     public const double TangentCos = 0.9;
 
+    /// <summary>
+    /// The share below which a share-based check fails; between it and <see cref="Share"/> the result is Need User
+    /// Review. The tool's own limit, not er_conventions': the midpoint between following the convention (a share of
+    /// 1) and the deviation (0). Every vanilla mesh under <see cref="Share"/> is at 0.745 or more, except one _cloth
+    /// mesh at 0.
+    /// </summary>
+    public const double ShareFail = 0.5;
+
+    /// <summary>
+    /// The median cosine below which tangent direction fails; between it and <see cref="TangentCos"/> the result is
+    /// Need User Review. The tool's own limit: the midpoint between T along +V (1) and T along +U (0). Every vanilla
+    /// mesh under <see cref="TangentCos"/> is at 0.66 or more.
+    /// </summary>
+    public const double TangentCosFail = 0.5;
+
     /// <summary>Counted items below which confidence is at most Low: er_conventions' SMALL_MESH (30).</summary>
     public const int SmallSample = 30;
 
@@ -39,20 +54,26 @@ public static class ConfidenceRules
         : counted < Thresholds.LargeSample ? Confidence.Medium
         : Confidence.High;
 
-    /// <summary>The cap from a share's distance to <see cref="Thresholds.Share"/>, in percentage points.</summary>
-    public static Confidence FromShareMargin(double share)
+    /// <summary>
+    /// The cap from a share's distance to a limit, in percentage points: <see cref="Thresholds.Share"/> for Pass and
+    /// Need User Review, <see cref="Thresholds.ShareFail"/> for Fail.
+    /// </summary>
+    public static Confidence FromShareMargin(double share, double limit)
     {
         // Rounded so that binary floating point doesn't move an exact boundary (0.99 - 0.95 is not exactly 0.04).
-        double points = Math.Round(Math.Abs(share - Thresholds.Share) * 100, 9);
+        double points = Math.Round(Math.Abs(share - limit) * 100, 9);
         return points < Thresholds.ShareMarginLow ? Confidence.Low
             : points < Thresholds.ShareMarginMedium ? Confidence.Medium
             : Confidence.High;
     }
 
-    /// <summary>The cap from the median cosine's distance to <see cref="Thresholds.TangentCos"/>.</summary>
-    public static Confidence FromCosMargin(double medianCos)
+    /// <summary>
+    /// The cap from the median cosine's distance to a limit: <see cref="Thresholds.TangentCos"/> for Pass and Need
+    /// User Review, <see cref="Thresholds.TangentCosFail"/> for Fail.
+    /// </summary>
+    public static Confidence FromCosMargin(double medianCos, double limit)
     {
-        double margin = Math.Round(Math.Abs(medianCos - Thresholds.TangentCos), 9);
+        double margin = Math.Round(Math.Abs(medianCos - limit), 9);
         return margin < Thresholds.CosMarginLow ? Confidence.Low
             : margin < Thresholds.CosMarginMedium ? Confidence.Medium
             : Confidence.High;

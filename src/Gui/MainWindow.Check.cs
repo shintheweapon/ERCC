@@ -150,6 +150,7 @@ internal partial class MainWindow
         {
             ["files"] = (double)checkedFiles.Count,
             ["pass"] = (double)all.Count(r => r.Verdict == Verdict.Pass),
+            ["review"] = (double)all.Count(r => r.Verdict == Verdict.Review),
             ["fail"] = (double)all.Count(r => r.Verdict == Verdict.Fail),
             ["inconclusive"] = (double)all.Count(r => r.Verdict == Verdict.Inconclusive),
             ["errors"] = (double)checkedFiles.Count(f => f.Outcome.ReadError != null),

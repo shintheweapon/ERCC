@@ -13,8 +13,9 @@ Per mesh, for every `.flver` given:
 - backface culling and UseBoneWeights, listed for information;
 - **NormalW:** 0 when UseBoneWeights is on.
 
-Each Pass or Fail has a confidence of High, Medium or Low. [`docs/CHECKS.md`](docs/CHECKS.md) gives each check's
-threshold, the confidence rules and their sources in er_conventions.
+Each mesh and check gets Pass, Need User Review (unusual, but seen in the game's own files) or Fail (a real
+deviation), with a confidence of High, Medium or Low. [`docs/CHECKS.md`](docs/CHECKS.md) gives each check's limits,
+the confidence rules and their sources in er_conventions.
 
 ## Build
 You need the .NET 9 SDK and git.
@@ -56,8 +57,8 @@ ercc check <files or folders>... [--json] [--lang en|zh-CN]
   order is checked.
 - The text is in English or Simplified Chinese: the language given with `--lang`, or else the saved language setting
   (see [Settings](#settings)), which by default follows the system language. `--json` writes JSON with English keys.
-- The exit code is 0 when every result is Pass or Info, 1 when any is Fail or Inconclusive, and 2 when a file can't be
-  read or an argument is wrong.
+- The exit code is 0 when every result is Pass, Need User Review or Info, 1 when any is Fail or Inconclusive, and 2
+  when a file can't be read or an argument is wrong.
 
 ## Settings
 The window saves the settings, when Settings is closed with OK, in `%APPDATA%\ERConventionChecker\settings.json`.

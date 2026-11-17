@@ -12,6 +12,7 @@
   <data name="check.use_bone_weights" xml:space="preserve"><value>UseBoneWeights</value></data>
   <data name="check.culling" xml:space="preserve"><value>Backface culling</value></data>
   <data name="verdict.pass" xml:space="preserve"><value>Pass</value></data>
+  <data name="verdict.review" xml:space="preserve"><value>Need User Review</value></data>
   <data name="verdict.fail" xml:space="preserve"><value>Fail</value></data>
   <data name="verdict.inconclusive" xml:space="preserve"><value>Inconclusive</value></data>
   <data name="verdict.info" xml:space="preserve"><value>Info</value></data>
@@ -37,7 +38,7 @@
   <data name="cli.usage" xml:space="preserve"><value>Usage: ercc check &lt;files or folders&gt;... [--json] [--lang en|zh-CN]</value></data>
   <data name="cli.read_error" xml:space="preserve"><value>could not be read: {message}</value></data>
   <data name="cli.no_files" xml:space="preserve"><value>No .flver files found.</value></data>
-  <data name="cli.summary" xml:space="preserve"><value>{files} files: {pass} pass, {fail} fail, {inconclusive} inconclusive, {errors} not read</value></data>
+  <data name="cli.summary" xml:space="preserve"><value>{files} files: {pass} pass, {review} need user review, {fail} fail, {inconclusive} inconclusive, {errors} not read</value></data>
   <data name="cli.mesh" xml:space="preserve"><value>mesh</value></data>
   <data name="gui.title" xml:space="preserve"><value>ER Convention Checker</value></data>
   <data name="gui.add_files" xml:space="preserve"><value>Add files</value></data>
@@ -61,7 +62,7 @@
   <data name="gui.fix" xml:space="preserve"><value>Fix selected</value></data>
   <data name="gui.fix_later" xml:space="preserve"><value>Fixes come in a later build.</value></data>
   <data name="gui.confidence_link" xml:space="preserve"><value>How confidence is set</value></data>
-  <data name="gui.confidence_help" xml:space="preserve"><value>The lowest of three levels: how reliable the check is (tangent direction, W rule, winding order and NormalW high; W on _cloth meshes medium), how many triangles or corners were counted (under 30 low, under 300 medium), and how far the result is from the threshold (under 1 point low, under 4 points medium; for the median cosine of tangent direction, under 0.02 low, under 0.05 medium).</value></data>
+  <data name="gui.confidence_help" xml:space="preserve"><value>The lowest of three levels: how reliable the check is (tangent direction, W rule, winding order and NormalW high; W on _cloth meshes medium), how many triangles or corners were counted (under 30 low, under 300 medium), and how far the result is from its limit (under 1 point low, under 4 points medium; for the median cosine of tangent direction, under 0.02 low, under 0.05 medium). The limit is the Pass limit (95%, or a cosine of 0.9) for Pass and Need User Review, and the Fail limit (50%, or 0.5) for Fail.</value></data>
   <data name="gui.status.checking" xml:space="preserve"><value>Checked {done} of {files} files</value></data>
   <data name="gui.status.cancelled" xml:space="preserve"><value>Check cancelled; the list is unchanged.</value></data>
   <data name="gui.cancel" xml:space="preserve"><value>Cancel</value></data>

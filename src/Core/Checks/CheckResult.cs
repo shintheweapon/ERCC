@@ -7,6 +7,11 @@ public enum Verdict
 {
     /// <summary>The mesh follows the convention.</summary>
     Pass,
+    /// <summary>
+    /// Between the Pass limit and the Fail limit: unusual, but seen in the game's own files, so the user looks at it
+    /// ("Need User Review").
+    /// </summary>
+    Review,
     /// <summary>The mesh goes against the convention.</summary>
     Fail,
     /// <summary>Nothing could be counted, so there is no verdict.</summary>

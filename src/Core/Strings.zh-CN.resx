@@ -12,6 +12,7 @@
   <data name="check.use_bone_weights" xml:space="preserve"><value>UseBoneWeights</value></data>
   <data name="check.culling" xml:space="preserve"><value>背面剔除</value></data>
   <data name="verdict.pass" xml:space="preserve"><value>通过</value></data>
+  <data name="verdict.review" xml:space="preserve"><value>需用户复核</value></data>
   <data name="verdict.fail" xml:space="preserve"><value>未通过</value></data>
   <data name="verdict.inconclusive" xml:space="preserve"><value>无法判定</value></data>
   <data name="verdict.info" xml:space="preserve"><value>信息</value></data>
@@ -37,7 +38,7 @@
   <data name="cli.usage" xml:space="preserve"><value>用法：ercc check &lt;文件或文件夹&gt;... [--json] [--lang en|zh-CN]</value></data>
   <data name="cli.read_error" xml:space="preserve"><value>无法读取：{message}</value></data>
   <data name="cli.no_files" xml:space="preserve"><value>未找到 .flver 文件。</value></data>
-  <data name="cli.summary" xml:space="preserve"><value>{files} 个文件：通过 {pass} 项，未通过 {fail} 项，无法判定 {inconclusive} 项，{errors} 个文件无法读取</value></data>
+  <data name="cli.summary" xml:space="preserve"><value>{files} 个文件：通过 {pass} 项，需用户复核 {review} 项，未通过 {fail} 项，无法判定 {inconclusive} 项，{errors} 个文件无法读取</value></data>
   <data name="cli.mesh" xml:space="preserve"><value>网格</value></data>
   <data name="gui.title" xml:space="preserve"><value>ER Convention Checker</value></data>
   <data name="gui.add_files" xml:space="preserve"><value>添加文件</value></data>
@@ -61,7 +62,7 @@
   <data name="gui.fix" xml:space="preserve"><value>修复所选</value></data>
   <data name="gui.fix_later" xml:space="preserve"><value>修复功能将在后续版本中提供。</value></data>
   <data name="gui.confidence_link" xml:space="preserve"><value>可信度如何确定</value></data>
-  <data name="gui.confidence_help" xml:space="preserve"><value>取三项中最低的一项：检查项本身的可靠性（切线方向、W 规则、环绕顺序、NormalW 为高；_cloth 网格的 W 为中）、计数的三角形或角点数量（少于 30 为低，少于 300 为中），以及结果与阈值的距离（不足 1 个百分点为低，不足 4 个百分点为中；切线方向的余弦中位数相差不足 0.02 为低，不足 0.05 为中）。</value></data>
+  <data name="gui.confidence_help" xml:space="preserve"><value>取三项中最低的一项：检查项本身的可靠性（切线方向、W 规则、环绕顺序、NormalW 为高；_cloth 网格的 W 为中）、计数的三角形或角点数量（少于 30 为低，少于 300 为中），以及结果与界限的距离（不足 1 个百分点为低，不足 4 个百分点为中；切线方向的余弦中位数相差不足 0.02 为低，不足 0.05 为中）。通过和需用户复核以通过界限（95%，或余弦 0.9）为准，未通过以未通过界限（50%，或 0.5）为准。</value></data>
   <data name="gui.status.checking" xml:space="preserve"><value>已检查 {done} / {files} 个文件</value></data>
   <data name="gui.status.cancelled" xml:space="preserve"><value>检查已取消，列表未改变。</value></data>
   <data name="gui.cancel" xml:space="preserve"><value>取消</value></data>

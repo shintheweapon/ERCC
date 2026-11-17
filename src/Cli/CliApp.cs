@@ -8,7 +8,7 @@ namespace ERConventionChecker.Cli;
 
 /// <summary>
 /// ercc check &lt;files or folders&gt;... [--json] [--lang en|zh-CN]. Exit code 0 when every result is Pass or Info,
-/// 1 when any is Fail or Inconclusive, 2 on a read error or a bad argument. Without --lang, the text follows the
+/// 1 when any is Fail or Inconclusive (Need User Review alone gives 0), 2 on a read error or a bad argument. Without --lang, the text follows the
 /// saved language setting, which by default follows the system language.
 /// </summary>
 public static class CliApp
@@ -87,6 +87,7 @@ public static class CliApp
         {
             ["files"] = (double)outcomes.Count,
             ["pass"] = (double)all.Count(r => r.Verdict == Verdict.Pass),
+            ["review"] = (double)all.Count(r => r.Verdict == Verdict.Review),
             ["fail"] = (double)all.Count(r => r.Verdict == Verdict.Fail),
             ["inconclusive"] = (double)all.Count(r => r.Verdict == Verdict.Inconclusive),
             ["errors"] = (double)outcomes.Count(o => o.ReadError != null),

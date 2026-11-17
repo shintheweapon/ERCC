@@ -62,6 +62,10 @@
           <Setter TargetName="Tag" Property="Background" Value="{DynamicResource Tag.Pass.Back}" />
           <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Tag.Pass.Fore}" />
         </DataTrigger>
+        <DataTrigger Binding="{Binding Verdict}" Value="Review">
+          <Setter TargetName="Tag" Property="Background" Value="{DynamicResource Tag.Review.Back}" />
+          <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Tag.Review.Fore}" />
+        </DataTrigger>
         <DataTrigger Binding="{Binding Verdict}" Value="Fail">
           <Setter TargetName="Tag" Property="Background" Value="{DynamicResource Tag.Fail.Back}" />
           <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Tag.Fail.Fore}" />

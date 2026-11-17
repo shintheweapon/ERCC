@@ -131,11 +131,11 @@ sealed class Samples : IDisposable
             R(a, 0, "use_bone_weights", Verdict.Info, null, "on"),
             R(a, 0, "culling", Verdict.Info, null, "on"),
             R(a, 1, "winding", Verdict.Inconclusive, null, "none", ("skipped", 12)),
-            R(a, 1, "w_rule", Verdict.Fail, Confidence.Medium, "share", Share(430, 480)),
+            R(a, 1, "w_rule", Verdict.Review, Confidence.Medium, "share", Share(430, 480)),
         };
         var second = new[]
         {
-            R(b, 0, "cloth_w", Verdict.Fail, Confidence.Low, "share", Share(18, 24)),
+            R(b, 0, "cloth_w", Verdict.Fail, Confidence.Low, "share", Share(6, 24)),
             R(b, 0, "tangent", Verdict.Pass, Confidence.Low, "median", ("median", 0.91), ("counted", 24)),
             R(b, 0, "winding", Verdict.Pass, Confidence.High, "share", Share(9620, 9640).Append(("skipped", 3)).ToArray()),
             R(b, 0, "culling", Verdict.Info, null, "off"),

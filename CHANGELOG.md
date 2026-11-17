@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A result is Need User Review (需用户复核) between the Pass limit (95%, or a tangent cosine of 0.9) and a new Fail
+  limit (50%, or 0.5), the tool's own midpoint; only a result under the Fail limit is Fail. On the game's parts the
+  128 former Fails become 127 Need User Review and 1 Fail. A Fail's confidence is measured from the Fail limit.
+  Need User Review has its own tag colour, counts in the summary, and doesn't change `ercc`'s exit code.
 - A progress bar next to the status line shows how many files are checked; while the files are being found it runs
   without an end, and the status line says so.
 - Buttons have a clear edge in both themes (Fluent's control edge colour, `ControlElevationBorderBrush`, is set
