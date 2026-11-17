@@ -1,0 +1,124 @@
+using System.Runtime.ExceptionServices;
+using ERConventionChecker.Core.Checks;
+using ERConventionChecker.Core.Output;
+
+namespace ERConventionChecker.Gui.Tests;
+
+/// <summary>Runs a test body on an STA thread with a WinForms message loop, so awaits come back to the form's thread.</summary>
+static class Sta
+{
+    public static void Run(Func<Task> body)
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
+            Task task;
+            try
+            {
+                task = body();
+            }
+            catch (Exception e)
+            {
+                failure = e;
+                return;
+            }
+            task.ContinueWith(_ => Application.ExitThread(), TaskScheduler.FromCurrentSynchronizationContext());
+            Application.Run();
+            if (task.Exception is { } e2)
+                failure = e2.InnerExceptions.Count == 1 ? e2.InnerException : e2;
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        if (!thread.Join(TimeSpan.FromMinutes(5)))
+            throw new TimeoutException("the STA test body did not finish");
+        if (failure != null)
+            ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+
+    public static void Run(Action body) => Run(() =>
+    {
+        body();
+        return Task.CompletedTask;
+    });
+}
+
+/// <summary>A result source that gives fixed outcomes, one per file in order.</summary>
+sealed class FixedSource(IReadOnlyList<ResultsJson.FileOutcome> outcomes) : IResultSource
+{
+    public Task<IReadOnlyList<ResultsJson.FileOutcome>> CheckAsync(IReadOnlyList<string> files, IProgress<int> progress, CancellationToken token) =>
+        Task.FromResult<IReadOnlyList<ResultsJson.FileOutcome>>(outcomes.Take(files.Count).ToList());
+}
+
+/// <summary>A result source that reports some progress, then waits until it is cancelled.</summary>
+sealed class WaitingSource(int reportDone = 0) : IResultSource
+{
+    public TaskCompletionSource Started { get; } = new();
+
+    public async Task<IReadOnlyList<ResultsJson.FileOutcome>> CheckAsync(IReadOnlyList<string> files, IProgress<int> progress, CancellationToken token)
+    {
+        if (reportDone > 0)
+            progress.Report(reportDone);
+        Started.TrySetResult();
+        await Task.Delay(Timeout.Infinite, token);
+        throw new InvalidOperationException("not reached");
+    }
+}
+
+/// <summary>Sample results with every verdict and confidence, and temporary .flver files to name them by.</summary>
+sealed class Samples : IDisposable
+{
+    public string Folder { get; } = Path.Combine(Path.GetTempPath(), $"ercc_gui_{Guid.NewGuid():N}");
+
+    public Samples() => Directory.CreateDirectory(Folder);
+
+    public void Dispose()
+    {
+        if (Directory.Exists(Folder))
+            Directory.Delete(Folder, true);
+    }
+
+    /// <summary>Empty .flver files named after the outcomes, for the window to find; the fixed source never reads them.</summary>
+    public string[] Files(IEnumerable<ResultsJson.FileOutcome> outcomes) => outcomes.Select(o =>
+    {
+        string path = Path.Combine(Folder, o.File);
+        File.WriteAllBytes(path, Array.Empty<byte>());
+        return path;
+    }).ToArray();
+
+    static CheckResult R(string file, int mesh, string check, Verdict verdict, Confidence? confidence, string detail,
+        params (string Key, double Value)[] numbers) =>
+        new(file, mesh, check, verdict, confidence, $"{check}.{detail}", numbers.ToDictionary(n => n.Key, n => n.Value));
+
+    static (string, double)[] Share(int held, int counted) => new[] { ("held", (double)held), ("counted", (double)counted), ("share", (double)held / counted) };
+
+    /// <summary>Two files with every verdict and every confidence level, and one file that can't be read.</summary>
+    public static IReadOnlyList<ResultsJson.FileOutcome> Outcomes()
+    {
+        const string a = "sample_body.flver", b = "sample_cape.flver";
+        var first = new[]
+        {
+            R(a, 0, "winding", Verdict.Fail, Confidence.High, "share", Share(6, 1210).Append(("skipped", 0)).ToArray()),
+            R(a, 0, "tangent", Verdict.Fail, Confidence.High, "median", ("median", 0.02), ("counted", 4812)),
+            R(a, 0, "w_rule", Verdict.Pass, Confidence.Medium, "share", Share(4624, 4812)),
+            R(a, 0, "normal_w", Verdict.Pass, Confidence.High, "zero", Share(2406, 2406)),
+            R(a, 0, "use_bone_weights", Verdict.Info, null, "on"),
+            R(a, 0, "culling", Verdict.Info, null, "on"),
+            R(a, 1, "winding", Verdict.Inconclusive, null, "none", ("skipped", 12)),
+            R(a, 1, "w_rule", Verdict.Fail, Confidence.Medium, "share", Share(430, 480)),
+        };
+        var second = new[]
+        {
+            R(b, 0, "cloth_w", Verdict.Fail, Confidence.Low, "share", Share(18, 24)),
+            R(b, 0, "tangent", Verdict.Pass, Confidence.Low, "median", ("median", 0.91), ("counted", 24)),
+            R(b, 0, "winding", Verdict.Pass, Confidence.High, "share", Share(9620, 9640).Append(("skipped", 3)).ToArray()),
+            R(b, 0, "culling", Verdict.Info, null, "off"),
+        };
+        return new[]
+        {
+            new ResultsJson.FileOutcome(a, 0x2001A, first, null),
+            new ResultsJson.FileOutcome(b, 0x2001A, second, null),
+            new ResultsJson.FileOutcome("sample_broken.flver", null, Array.Empty<CheckResult>(), "not a FLVER file"),
+        };
+    }
+}

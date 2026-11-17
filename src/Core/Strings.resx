@@ -39,4 +39,44 @@
   <data name="cli.no_files" xml:space="preserve"><value>No .flver files found.</value></data>
   <data name="cli.summary" xml:space="preserve"><value>{files} files: {pass} pass, {fail} fail, {inconclusive} inconclusive, {errors} not read</value></data>
   <data name="cli.mesh" xml:space="preserve"><value>mesh</value></data>
+  <data name="gui.title" xml:space="preserve"><value>ER Convention Checker</value></data>
+  <data name="gui.add_files" xml:space="preserve"><value>Add files</value></data>
+  <data name="gui.settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="gui.drop" xml:space="preserve"><value>Drop .flver files or folders here</value></data>
+  <data name="gui.tab.flver" xml:space="preserve"><value>FLVER</value></data>
+  <data name="gui.tab.normal_maps" xml:space="preserve"><value>Normal maps</value></data>
+  <data name="gui.column.file" xml:space="preserve"><value>File</value></data>
+  <data name="gui.column.mesh" xml:space="preserve"><value>Mesh</value></data>
+  <data name="gui.column.check" xml:space="preserve"><value>Check</value></data>
+  <data name="gui.column.result" xml:space="preserve"><value>Result</value></data>
+  <data name="gui.column.confidence" xml:space="preserve"><value>Confidence</value></data>
+  <data name="gui.column.detail" xml:space="preserve"><value>Detail</value></data>
+  <data name="gui.select.all" xml:space="preserve"><value>Select all</value></data>
+  <data name="gui.select.failing" xml:space="preserve"><value>Select failing</value></data>
+  <data name="gui.select.failing_high" xml:space="preserve"><value>Failing, high</value></data>
+  <data name="gui.select.failing_high_medium" xml:space="preserve"><value>Failing, high and medium</value></data>
+  <data name="gui.select.low_or_inconclusive" xml:space="preserve"><value>Low or inconclusive</value></data>
+  <data name="gui.select.clear" xml:space="preserve"><value>Clear</value></data>
+  <data name="gui.ticked" xml:space="preserve"><value>{ticked} selected</value></data>
+  <data name="gui.fix" xml:space="preserve"><value>Fix selected</value></data>
+  <data name="gui.fix_later" xml:space="preserve"><value>Fixes come in a later build.</value></data>
+  <data name="gui.confidence_link" xml:space="preserve"><value>How confidence is set</value></data>
+  <data name="gui.confidence_help" xml:space="preserve"><value>The lowest of three levels: how reliable the check is (winding order, tangent direction, W rule and NormalW high; W on _cloth meshes medium), how many triangles or corners were counted (under 30 low, under 300 medium), and how far the result is from the threshold (under 1 point low, under 4 points medium; for the median cosine of tangent direction, under 0.02 low, under 0.05 medium).</value></data>
+  <data name="gui.status.checking" xml:space="preserve"><value>Checked {done} of {files} files</value></data>
+  <data name="gui.status.cancelled" xml:space="preserve"><value>Check cancelled; the list is unchanged.</value></data>
+  <data name="gui.cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="gui.ok" xml:space="preserve"><value>OK</value></data>
+  <data name="gui.texconv_missing" xml:space="preserve"><value>Set the path to texconv in Settings to use this tab. texconv is not included: download it from Microsoft's DirectXTex releases.</value></data>
+  <data name="gui.normal_maps_later" xml:space="preserve"><value>Normal-map checks come in a later build.</value></data>
+  <data name="gui.flver_filter" xml:space="preserve"><value>FLVER files (*.flver)|*.flver</value></data>
+  <data name="gui.settings_not_saved" xml:space="preserve"><value>The settings could not be saved: {message}</value></data>
+  <data name="gui.settings.language" xml:space="preserve"><value>Language</value></data>
+  <data name="gui.settings.language.system" xml:space="preserve"><value>System</value></data>
+  <data name="gui.settings.texconv" xml:space="preserve"><value>texconv path</value></data>
+  <data name="gui.settings.browse" xml:space="preserve"><value>Browse</value></data>
+  <data name="gui.settings.texconv_note" xml:space="preserve"><value>Not included with this tool. Needed for the Normal maps tab.</value></data>
+  <data name="gui.settings.warnings" xml:space="preserve"><value>Warnings</value></data>
+  <data name="gui.settings.dds_warning" xml:space="preserve"><value>Warn before re-encoding a DDS</value></data>
+  <data name="gui.settings.backups" xml:space="preserve"><value>Backups</value></data>
+  <data name="gui.settings.backup_note" xml:space="preserve"><value>Originals are copied to _backup\&lt;date and time&gt;\ next to each file before any fix.</value></data>
 </root>
