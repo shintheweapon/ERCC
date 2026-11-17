@@ -285,6 +285,42 @@ public sealed class WindowTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    public void ButtonEdgesStandOutFromTheButtonAndTheWindow(string theme) => Sta.Run(() =>
+    {
+        // WCAG's minimum for the edges of controls: a contrast of at least 3:1 against what is next to them. Fluent's
+        // own button fill and window background are read from the theme, not assumed.
+        var window = Window(new FixedSource(Samples.Outcomes()), new AppSettings { Theme = theme });
+        window.Left = -4000;
+        window.Top = -4000;
+        window.ShowInTaskbar = false;
+        window.Show();
+        Sta.Settle();
+        Color Read(string key) => Assert.IsType<SolidColorBrush>(window.TryFindResource(key)).Color;
+        var page = Read("ApplicationBackgroundBrush");
+        Assert.Equal(255, page.A);
+        var edge = Read(Theme.EdgeKey);
+        Assert.Equal(Theme.ColourOf(Theme.EdgeKey, theme == "dark"), edge);
+        Assert.True(Contrast(edge, page) >= 3, $"edge on the window ({theme}): {Contrast(edge, page):0.00}");
+        // Against the button's fill in each state; Fluent's fills are partly transparent, so each is blended over the
+        // window background first.
+        foreach (var fillKey in new[] { "ButtonBackground", "ButtonBackgroundPointerOver", "ButtonBackgroundPressed" })
+        {
+            var fill = Over(Read(fillKey), page);
+            Assert.True(Contrast(edge, fill) >= 3, $"edge on {fillKey} ({theme}): {Contrast(edge, fill):0.00}");
+        }
+        window.Close();
+    });
+
+    static Color Over(Color top, Color under)
+    {
+        double a = top.A / 255.0;
+        byte Mix(byte t, byte u) => (byte)Math.Round(t * a + u * (1 - a));
+        return Color.FromRgb(Mix(top.R, under.R), Mix(top.G, under.G), Mix(top.B, under.B));
+    }
+
     [Fact]
     public void TheDetailCellShowsTheWholeDetailAsATooltip() => Sta.Run(async () =>
     {

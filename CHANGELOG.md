@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Buttons have a clear edge in both themes (Fluent's control edge colour, `ControlElevationBorderBrush`, is set
+  stronger; the result list and drop-down lists share it), with a contrast of at least 3:1 against the button and the
+  window, checked by a test.
 - The window checks files as soon as they are added, and the drop area says so; Check again checks every listed file
   again and takes files that no longer exist off the list.
 - The window's Mesh index column (was Mesh) shows the mesh's index and its material name, for example
