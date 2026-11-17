@@ -62,37 +62,36 @@ public static class FlverSource
     }
 
     /// <summary>The view of an already read FLVER2.</summary>
-    public static FlverView FromFlver(string fileName, FLVER2 flver)
+    public static FlverView FromFlver(string fileName, FLVER2 flver) =>
+        new(fileName, flver.Header.Version, Enumerable.Range(0, flver.Meshes.Count).Select(m => MeshOf(flver, m)).ToList());
+
+    /// <summary>The view of one mesh of a FLVER2, as the checks read it (the fixes read it too).</summary>
+    public static MeshView MeshOf(FLVER2 flver, int m)
     {
-        var meshes = new List<MeshView>(flver.Meshes.Count);
-        for (int m = 0; m < flver.Meshes.Count; m++)
-        {
-            var mesh = flver.Meshes[m];
-            var material = mesh.MaterialIndex >= 0 && mesh.MaterialIndex < flver.Materials.Count
-                ? flver.Materials[mesh.MaterialIndex] : null;
-            var vertices = mesh.Vertices;
-            // Index width as er_conventions' flverdump triangulates: 16-bit when the vertex count allows it.
-            bool small = vertices.Count < ushort.MaxValue;
-            var faceSets = mesh.FaceSets.Select(f => new FaceSetView(
-                FaceSetKind.FromFlags((uint)f.Flags), f.CullBackfaces, f.Triangulate(small))).ToList();
-            // A mesh's vertices share one layout, so the first vertex tells (as er_conventions' mesh_corners reads it).
-            bool hasTangents = vertices.Count > 0 && vertices[0].Tangents.Count > 0;
-            bool hasUvs = vertices.Count > 0 && vertices[0].UVs.Count > 0;
-            meshes.Add(new MeshView(
-                m,
-                material?.Name ?? "",
-                MaterialFileName(material?.MTD ?? ""),
-                mesh.UseBoneWeights,
-                // Position, Normal and NormalW read the first entry of a list, which a layout without that field
-                // leaves empty; such a vertex gets zero rather than an exception.
-                vertices.Select(v => v.Positions.Count > 0 ? v.Positions[0] : Vector3.Zero).ToList(),
-                vertices.Select(v => v.Normals.Count > 0 ? v.Normals[0] : Vector3.Zero).ToList(),
-                vertices.Select(v => v.NormalWs.Count > 0 ? v.NormalWs[0] : 0).ToList(),
-                hasTangents ? vertices.Select(v => v.Tangents[0]).ToList() : new List<Vector4>(),
-                hasUvs ? vertices.Select(v => new Vector2(v.UVs[0].X, v.UVs[0].Y)).ToList() : new List<Vector2>(),
-                faceSets));
-        }
-        return new FlverView(fileName, flver.Header.Version, meshes);
+        var mesh = flver.Meshes[m];
+        var material = mesh.MaterialIndex >= 0 && mesh.MaterialIndex < flver.Materials.Count
+            ? flver.Materials[mesh.MaterialIndex] : null;
+        var vertices = mesh.Vertices;
+        // Index width as er_conventions' flverdump triangulates: 16-bit when the vertex count allows it.
+        bool small = vertices.Count < ushort.MaxValue;
+        var faceSets = mesh.FaceSets.Select(f => new FaceSetView(
+            FaceSetKind.FromFlags((uint)f.Flags), f.CullBackfaces, f.Triangulate(small))).ToList();
+        // A mesh's vertices share one layout, so the first vertex tells (as er_conventions' mesh_corners reads it).
+        bool hasTangents = vertices.Count > 0 && vertices[0].Tangents.Count > 0;
+        bool hasUvs = vertices.Count > 0 && vertices[0].UVs.Count > 0;
+        return new MeshView(
+            m,
+            material?.Name ?? "",
+            MaterialFileName(material?.MTD ?? ""),
+            mesh.UseBoneWeights,
+            // Position, Normal and NormalW read the first entry of a list, which a layout without that field
+            // leaves empty; such a vertex gets zero rather than an exception.
+            vertices.Select(v => v.Positions.Count > 0 ? v.Positions[0] : Vector3.Zero).ToList(),
+            vertices.Select(v => v.Normals.Count > 0 ? v.Normals[0] : Vector3.Zero).ToList(),
+            vertices.Select(v => v.NormalWs.Count > 0 ? v.NormalWs[0] : 0).ToList(),
+            hasTangents ? vertices.Select(v => v.Tangents[0]).ToList() : new List<Vector4>(),
+            hasUvs ? vertices.Select(v => new Vector2(v.UVs[0].X, v.UVs[0].Y)).ToList() : new List<Vector2>(),
+            faceSets);
     }
 
     /// <summary>The file name at the end of a material path: the text after the last backslash or slash.</summary>

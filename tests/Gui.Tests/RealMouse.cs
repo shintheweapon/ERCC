@@ -22,7 +22,8 @@ static class RealMouse
         var middle = element.PointToScreen(new Point(element.ActualWidth / 2, element.ActualHeight / 2));
         var point = new NativePoint { X = (int)Math.Round(middle.X), Y = (int)Math.Round(middle.Y) };
         IntPtr handle = new WindowInteropHelper(window).Handle;
-        Assert.Equal(handle, GetAncestor(WindowFromPoint(point), GA_ROOT));
+        IntPtr found = GetAncestor(WindowFromPoint(point), GA_ROOT);
+        Assert.True(found == handle, $"at ({point.X}, {point.Y}) the window is {Describe(found)}, not the test window {Describe(handle)}");
         Assert.True(SetCursorPos(point.X, point.Y));
         var inputs = new[] { Button(MOUSEEVENTF_LEFTDOWN), Button(MOUSEEVENTF_LEFTUP) };
         Assert.Equal((uint)inputs.Length, SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Input>()));
@@ -129,4 +130,34 @@ static class RealMouse
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     static extern bool SetForegroundWindow(IntPtr hwnd);
+
+    /// <summary>A window's class, its process and whether it is always on top, for a failure message.</summary>
+    static string Describe(IntPtr hwnd)
+    {
+        var name = new System.Text.StringBuilder(256);
+        GetClassName(hwnd, name, name.Capacity);
+        GetWindowThreadProcessId(hwnd, out uint pid);
+        string process;
+        try
+        {
+            process = System.Diagnostics.Process.GetProcessById((int)pid).ProcessName;
+        }
+        catch (ArgumentException)
+        {
+            process = "gone";
+        }
+        bool topmost = (GetWindowLong(hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0;
+        return $"{name} of {process}{(topmost ? ", always on top" : "")}";
+    }
+
+    const int GWL_EXSTYLE = -20, WS_EX_TOPMOST = 0x8;
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern int GetClassName(IntPtr hwnd, System.Text.StringBuilder name, int count);
+
+    [DllImport("user32.dll")]
+    static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+
+    [DllImport("user32.dll")]
+    static extern int GetWindowLong(IntPtr hwnd, int index);
 }

@@ -1,0 +1,139 @@
+using System.Numerics;
+using ERConventionChecker.Core.Checks;
+using ERConventionChecker.Core.Flver;
+using SoulsFormats;
+
+namespace ERConventionChecker.Core.Fixes;
+
+/// <summary>
+/// Winding order (front face): reverses every triangle of each face set (any level of detail, motion blur included)
+/// whose triangles mostly point with the normals, by swapping each triangle's second and third index, as FLVER
+/// Editor's Reverse Mesh does. A face set already against the normals is left alone. A triangle strip that would need
+/// reversing makes the mesh not fixable, and then nothing changes.
+/// </summary>
+public sealed class WindingFix : IFix
+{
+    public string CheckId => "winding";
+
+    public MeshFixOutcome Apply(FLVER2 flver, int mesh)
+    {
+        var view = FlverSource.MeshOf(flver, mesh);
+        var faceSets = flver.Meshes[mesh].FaceSets;
+        var reverse = new List<int>();
+        for (int f = 0; f < view.FaceSets.Count; f++)
+        {
+            var flat = view.FaceSets[f].Triangles;
+            int with = 0, against = 0;
+            for (int i = 0; i + 2 < flat.Count; i += 3)
+            {
+                switch (WindingCheck.TriangleWinding(view, flat[i], flat[i + 1], flat[i + 2]))
+                {
+                    case 1: with++; break;
+                    case -1: against++; break;
+                }
+            }
+            if (with > against)
+                reverse.Add(f);
+        }
+        if (reverse.Count == 0)
+            return MeshFixOutcome.Of(CheckId, mesh, FixStatus.Unchanged, "already");
+        if (reverse.Any(f => faceSets[f].TriangleStrip))
+            return MeshFixOutcome.Of(CheckId, mesh, FixStatus.NotFixable, "strip");
+        int triangles = 0;
+        foreach (int f in reverse)
+        {
+            var indices = faceSets[f].Indices;
+            for (int i = 0; i + 2 < indices.Count; i += 3)
+            {
+                (indices[i + 1], indices[i + 2]) = (indices[i + 2], indices[i + 1]);
+                triangles++;
+            }
+        }
+        return MeshFixOutcome.Of(CheckId, mesh, FixStatus.Changed, "reversed", ("face_sets", reverse.Count), ("triangles", triangles));
+    }
+}
+
+/// <summary>
+/// W rule, on meshes without "_cloth" in the material file name: each vertex's W becomes the W rule's majority over
+/// its corners, counted one each as the check counts them, so the check's share can't fall (see
+/// <see cref="VertexFrames.RuleW"/> for ties). A vertex in no usable triangle keeps its W, made ±1 when it isn't. T is
+/// kept.
+/// </summary>
+public sealed class WRuleFix : IFix
+{
+    public string CheckId => "w_rule";
+
+    public MeshFixOutcome Apply(FLVER2 flver, int mesh)
+    {
+        var view = FlverSource.MeshOf(flver, mesh);
+        if (view.IsCloth)
+            return MeshFixOutcome.Of(CheckId, mesh, FixStatus.NotFixable, "cloth");
+        if (view.Tangents.Count == 0)
+            return MeshFixOutcome.Of(CheckId, mesh, FixStatus.NotFixable, "no_tangents");
+        var frames = VertexFrames.Of(view);
+        if (frames.None)
+            return MeshFixOutcome.Of(CheckId, mesh, FixStatus.NotFixable, "no_triangles");
+        int changed = 0;
+        var vertices = flver.Meshes[mesh].Vertices;
+        for (int v = 0; v < vertices.Count; v++)
+        {
+            var t = vertices[v].Tangents[0];
+            float w = frames.Used[v] ? frames.RuleW(v, t.W) : t.W > 0 ? 1 : -1;
+            if (w != t.W)
+            {
+                vertices[v].Tangents[0] = new Vector4(t.X, t.Y, t.Z, w);
+                changed++;
+            }
+        }
+        return MeshFixOutcome.Of(CheckId, mesh, changed > 0 ? FixStatus.Changed : FixStatus.Unchanged,
+            changed > 0 ? "set" : "already", ("vertices", changed));
+    }
+}
+
+/// <summary>W on _cloth meshes (material file name contains "_cloth"): W = -1 on every vertex. T is kept.</summary>
+public sealed class ClothWFix : IFix
+{
+    public string CheckId => "cloth_w";
+
+    public MeshFixOutcome Apply(FLVER2 flver, int mesh)
+    {
+        var view = FlverSource.MeshOf(flver, mesh);
+        if (!view.IsCloth)
+            return MeshFixOutcome.Of(CheckId, mesh, FixStatus.NotFixable, "not_cloth");
+        if (view.Tangents.Count == 0)
+            return MeshFixOutcome.Of(CheckId, mesh, FixStatus.NotFixable, "no_tangents");
+        int changed = 0;
+        foreach (var vertex in flver.Meshes[mesh].Vertices)
+        {
+            var t = vertex.Tangents[0];
+            if (t.W != -1)
+            {
+                vertex.Tangents[0] = new Vector4(t.X, t.Y, t.Z, -1);
+                changed++;
+            }
+        }
+        return MeshFixOutcome.Of(CheckId, mesh, changed > 0 ? FixStatus.Changed : FixStatus.Unchanged,
+            changed > 0 ? "set" : "already", ("vertices", changed));
+    }
+}
+
+/// <summary>NormalW: 0 on every vertex when UseBoneWeights is on. Without bone weights the check only lists NormalW.</summary>
+public sealed class NormalWFix : IFix
+{
+    public string CheckId => "normal_w";
+
+    public MeshFixOutcome Apply(FLVER2 flver, int mesh)
+    {
+        var target = flver.Meshes[mesh];
+        if (!target.UseBoneWeights)
+            return MeshFixOutcome.Of(CheckId, mesh, FixStatus.Unchanged, "unweighted");
+        int changed = 0;
+        foreach (var vertex in target.Vertices.Where(v => v.NormalWs.Count > 0 && v.NormalWs[0] != 0))
+        {
+            vertex.NormalWs[0] = 0;
+            changed++;
+        }
+        return MeshFixOutcome.Of(CheckId, mesh, changed > 0 ? FixStatus.Changed : FixStatus.Unchanged,
+            changed > 0 ? "zeroed" : "already", ("vertices", changed));
+    }
+}
