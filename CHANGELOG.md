@@ -13,3 +13,5 @@
   and a cap from the margin to the threshold.
 - Text in English and Simplified Chinese (`Strings.resx`, `Strings.zh-CN.resx`): check names, verdicts, confidence
   levels and details with named values. `ResultsJson` writes results with English keys and file names only.
+- `ercc check <files or folders>... [--json] [--lang en|zh-CN]`: folders are searched recursively for `.flver`, one
+  per file name; exit code 0 when everything passes, 1 on a Fail or Inconclusive, 2 on a read error or bad argument.
