@@ -457,12 +457,14 @@ public sealed class WindowTests : IDisposable
     });
 
     [Fact]
-    public void FixSelectedIsDisabled() => Sta.Run(async () =>
+    public void FixSelectedIsEnabledOnceARowIsTicked() => Sta.Run(async () =>
     {
+        // Until 3d it was always disabled, with a "later build" tooltip; FixWindowTests covers the flow.
         var window = await Filled();
-        Click(window.SelectButtons.First(b => b.Rule.Id == "all").Button);
         Assert.False(window.Fix.IsEnabled);
-        Assert.Equal(Strings.Get("gui.fix_later", Strings.English), window.Fix.ToolTip);
+        Click(window.SelectButtons.First(b => b.Rule.Id == "all").Button);
+        Assert.True(window.Fix.IsEnabled);
+        Assert.Null(window.Fix.ToolTip);
     });
 
     [Fact]

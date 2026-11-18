@@ -127,7 +127,12 @@ internal partial class MainWindow
         ShowFilterState();
     }
 
-    void ShowCheckAgain() => CheckAgainButton.IsEnabled = !busy && checkedFiles.Count > 0;
+    /// <summary>Check again and Fix selected follow whether a check or fix is running.</summary>
+    void ShowCheckAgain()
+    {
+        CheckAgainButton.IsEnabled = !busy && checkedFiles.Count > 0;
+        ShowFixButton();
+    }
 
     void Merge(IReadOnlyList<string> files, IReadOnlyList<ResultsJson.FileOutcome> outcomes)
     {

@@ -129,6 +129,36 @@ public sealed class ScreenshotTests : IDisposable
         }
     });
 
+    [ScreenshotFact]
+    public void TheFixDialogInBothLanguagesAndThemes() => Sta.Run(async () =>
+    {
+        foreach (var (language, theme) in Looks())
+        {
+            // Real files, so every part shows real text: one to fix, one without UVs (an Inconclusive tangent), and one
+            // that changes after its check (refused).
+            string dir = Directory.CreateDirectory(Path.Combine(samples.Folder, $"fix_{language}_{theme}")).FullName;
+            string body = Path.Combine(dir, "BD_M_0000.flver"), flat = Path.Combine(dir, "HD_M_0000.flver"), changed = Path.Combine(dir, "LG_M_0000.flver");
+            FixWindowTests.WriteFlver(body);
+            FixWindowTests.WriteFlver(flat, uvs: false);
+            FixWindowTests.WriteFlver(changed);
+            var window = Show(new FlverResultSource(), new AppSettings { Language = language, Theme = theme });
+            await window.CheckAsync(new[] { dir });
+            FixWindowTests.WriteFlver(changed, reverse: false);
+            Click(window.SelectButtons.First(b => b.Rule.Id == "all").Button);
+            FixDialog? shown = null;
+            window.FixDialogOpened += dialog => dialog.Dispatcher.BeginInvoke(() =>
+            {
+                shown = dialog;
+                dialog.InconclusiveBoxes[0].IsChecked = true;
+                Save(dialog, $"fix_dialog_{language}_{theme}");
+                dialog.Close();
+            }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            await window.FixSelectedAsync();
+            Assert.NotNull(shown);
+            window.Close();
+        }
+    });
+
     MainWindow Show(IResultSource source, AppSettings settings)
     {
         var window = new MainWindow(source, settings, Path.Combine(samples.Folder, "settings.json"), SystemCulture, () => new SystemLook(false, false))

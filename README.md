@@ -50,7 +50,14 @@ unless Settings sets a theme.
   Collapse all, a file opened or closed). Files without a matching row are hidden, "N of M rows shown" counts the
   rest, and Clear filters turns them all off.
 - The buttons under the list tick rows by result and confidence, among the rows the filters show
-  ([`docs/CHECKS.md`](docs/CHECKS.md#select-buttons)); Fix selected stays disabled until fixes come in a later build.
+  ([`docs/CHECKS.md`](docs/CHECKS.md#select-buttons)).
+- Fix selected fixes the ticked rows. It first shows what would change, in three parts:
+  - will be fixed;
+  - Inconclusive items, each fixed only if you tick it there;
+  - won't be fixed, with the reason.
+
+  Nothing is written until you click Fix. Then each original is backed up to `_backup\<date and time>\` next to it,
+  the file is replaced, and its rows show the check after the fix ([`docs/CHECKS.md`](docs/CHECKS.md#fixes)).
 - A check runs in the background; the status line and a progress bar show how far it is (the bar runs without an
   end while the files are being found), and Cancel stops it and keeps the list as it was.
 - The Normal maps tab asks for the path to texconv, which is not included; its checks come in a later build.

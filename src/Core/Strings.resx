@@ -63,7 +63,6 @@
   <data name="gui.select.clear" xml:space="preserve"><value>Clear selection</value></data>
   <data name="gui.ticked" xml:space="preserve"><value>{ticked} selected</value></data>
   <data name="gui.fix" xml:space="preserve"><value>Fix selected</value></data>
-  <data name="gui.fix_later" xml:space="preserve"><value>Fixes come in a later build.</value></data>
   <data name="gui.confidence_link" xml:space="preserve"><value>How confidence is set</value></data>
   <data name="gui.confidence_help" xml:space="preserve"><value>The lowest of three levels: how reliable the check is (tangent direction, W rule, winding order and NormalW high; W on _cloth meshes medium), how many triangles or corners were counted (under 30 low, under 300 medium), and how far the result is from its limit (under 1 point low, under 4 points medium; for the median cosine of tangent direction, under 0.02 low, under 0.05 medium). The limit is the Pass limit (95%, or a cosine of 0.9) for Pass and Need User Review, and the Fail limit (50%, or 0.5) for Fail.</value></data>
   <data name="gui.status.checking" xml:space="preserve"><value>Checked {done} of {files} files</value></data>
@@ -164,4 +163,17 @@
   <data name="gui.settings.second_tangent.copy_where_matched" xml:space="preserve"><value>On meshes where the second tangent matched the first tangent, copy the first tangent; keep the others</value></data>
   <data name="gui.settings.second_tangent.leave" xml:space="preserve"><value>Leave the second tangent as it is</value></data>
   <data name="gui.settings.second_tangent_note" xml:space="preserve"><value>The checks don't read a vertex's second tangent. In most of the game's meshes that store one, it's a copy of the first tangent. Always copy overwrites a second tangent that differs; what such a tangent is for isn't known.</value></data>
+  <data name="gui.fix.title" xml:space="preserve"><value>Fix selected</value></data>
+  <data name="gui.fix.settings" xml:space="preserve"><value>Second tangent, as set in Settings: {second}. Originals go to _backup\&lt;date and time&gt;\ next to each file.</value></data>
+  <data name="gui.fix.will" xml:space="preserve"><value>Will be fixed ({files} files)</value></data>
+  <data name="gui.fix.inconclusive" xml:space="preserve"><value>Inconclusive: fixed only if you tick it ({items})</value></data>
+  <data name="gui.fix.wont" xml:space="preserve"><value>Won't be fixed</value></data>
+  <data name="gui.fix.fix_files" xml:space="preserve"><value>Fix {files} files</value></data>
+  <data name="gui.fix.not_fixed" xml:space="preserve"><value>These files weren't fixed:
+{list}</value></data>
+  <data name="gui.status.previewing" xml:space="preserve"><value>Looking at what would change: {done} of {files} files</value></data>
+  <data name="gui.status.fixing" xml:space="preserve"><value>Fixing: {done} of {files} files</value></data>
+  <data name="gui.status.fix_cancelled" xml:space="preserve"><value>Fix cancelled; nothing was changed.</value></data>
+  <data name="gui.status.fixed" xml:space="preserve"><value>{fixed} files fixed, {not_fixed} not fixed; originals in _backup next to each file</value></data>
+  <data name="gui.fix.item" xml:space="preserve"><value>{check}: {text}</value></data>
 </root>

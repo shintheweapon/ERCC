@@ -133,6 +133,10 @@ sealed class Samples : IDisposable
     public static IReadOnlyList<ResultsJson.FileOutcome> WithAFileWithNoMeshes() => Outcomes()
         .Append(new ResultsJson.FileOutcome("sample_empty.flver", 0x2001A, Array.Empty<CheckResult>(), null)).ToList();
 
+    /// <summary>The outcomes with a content hash on each readable file, as a real check gives one, so Fix selected takes them.</summary>
+    public static IReadOnlyList<ResultsJson.FileOutcome> Hashed(IReadOnlyList<ResultsJson.FileOutcome> outcomes) =>
+        outcomes.Select(o => o.ReadError == null ? o with { ContentHash = "sample" } : o).ToList();
+
     /// <summary>The sample outcomes repeated under numbered names, for a list long enough to scroll.</summary>
     public static IReadOnlyList<ResultsJson.FileOutcome> ManyOutcomes(int copies) =>
         Enumerable.Range(0, copies).SelectMany(i => Outcomes().Select(o =>

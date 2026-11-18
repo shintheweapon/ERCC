@@ -29,10 +29,18 @@ public static class FixChoice
     public static FixChoiceResult Choose(IEnumerable<CheckResult> results, string ruleId, IReadOnlyCollection<string>? checks, bool confirmInconclusive)
     {
         var rule = Selection.Rules.Single(r => r.Id == ruleId);
-        var ticked = results.Where(r => rule.Ticks(r) && FixRegistry.For(r.CheckId) != null
-            && (checks == null || checks.Contains(r.CheckId))).ToList();
-        var skipped = confirmInconclusive ? new List<CheckResult>() : ticked.Where(r => r.Verdict == Verdict.Inconclusive).ToList();
-        var chosen = ticked.Except(skipped).Select(r => (r.Mesh, r.CheckId)).Distinct().ToList();
+        return Split(results.Where(r => rule.Ticks(r) && (checks == null || checks.Contains(r.CheckId))), confirmInconclusive);
+    }
+
+    /// <summary>
+    /// The items to fix among results already ticked (by a rule, or by hand in the window): only checks with a fix,
+    /// and the Inconclusive ones apart unless confirmed.
+    /// </summary>
+    public static FixChoiceResult Split(IEnumerable<CheckResult> ticked, bool confirmInconclusive)
+    {
+        var fixable = ticked.Where(r => FixRegistry.For(r.CheckId) != null).ToList();
+        var skipped = confirmInconclusive ? new List<CheckResult>() : fixable.Where(r => r.Verdict == Verdict.Inconclusive).ToList();
+        var chosen = fixable.Except(skipped).Select(r => (r.Mesh, r.CheckId)).Distinct().ToList();
         return new(chosen, skipped);
     }
 }

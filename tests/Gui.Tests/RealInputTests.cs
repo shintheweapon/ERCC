@@ -348,6 +348,28 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
         window.Close();
     });
 
+    [ScreenshotFact]
+    public void FixSelectedAndTheDialogsFixWorkWithTheRealMouse() => Sta.Run(async () =>
+    {
+        var outcomes = Samples.Hashed(Samples.Outcomes());
+        var window = await Shown(outcomes);
+        var fixes = new RecordingFixSource();
+        window.FixSource = fixes;
+        var opened = new TaskCompletionSource<FixDialog>();
+        window.FixDialogOpened += dialog => opened.TrySetResult(dialog);
+        await RealMouse.Click(window.SelectButtons.Single(b => b.Rule.Id == "failing").Button);
+        Assert.True(window.Fix.IsEnabled);
+        await RealMouse.Click(window.Fix);
+        var dialog = await opened.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Sta.Settle();
+        await RealMouse.Click(dialog.FixButtonControl);
+        for (int i = 0; i < 50 && fixes.Fixes.Count == 0; i++)
+            await Task.Delay(100);
+        Assert.Single(fixes.Fixes);
+        Assert.Equal(new[] { "sample_body.flver", "sample_cape.flver" }, fixes.Fixes[0].Select(r => Path.GetFileName(r.Path)));
+        window.Close();
+    });
+
     [Fact]
     public void AHeaderInvokedThroughItsAutomationPeerClosesAndOpensItsFile() => Sta.Run(async () =>
     {

@@ -1,0 +1,168 @@
+using System.IO;
+using System.Windows;
+using ERConventionChecker.Core.Checks;
+using ERConventionChecker.Core.Fixes;
+using ERConventionChecker.Core.Output;
+using ERConventionChecker.Core.Writing;
+using Strings = ERConventionChecker.Core.Output.Text;
+
+namespace ERConventionChecker.Gui;
+
+/// <summary>
+/// The main window's Fix selected: it previews the ticked items in the background, shows the preview in
+/// <see cref="FixDialog"/>, and on Fix fixes them with backups; the fixed files' rows then show their check after the
+/// fix.
+/// </summary>
+internal partial class MainWindow
+{
+    Action<string>? showMessage;
+
+    /// <summary>Where previews and fixes run. Tests give their own.</summary>
+    internal IFixSource FixSource { get; set; } = new FlverFixSource();
+
+    /// <summary>Raised when the dialog has loaded, so a test can answer it as a user would.</summary>
+    internal event Action<FixDialog>? FixDialogOpened;
+
+    /// <summary>Shows the list of files that weren't fixed. Tests catch it instead of a message box.</summary>
+    internal Action<string> ShowMessage
+    {
+        get => showMessage ?? (text => MessageBox.Show(this, text, Title, MessageBoxButton.OK, MessageBoxImage.Warning));
+        set => showMessage = value;
+    }
+
+    /// <summary>Fix selected is there to click when a row is ticked and no check or fix is running.</summary>
+    void ShowFixButton() => FixButton.IsEnabled = !busy && rows.TickedCount > 0;
+
+    void OnFixSelected(object sender, RoutedEventArgs e) => _ = FixSelectedAsync();
+
+    /// <summary>
+    /// Previews every ticked item (the Inconclusive ones included, so the dialog can say what each would do), asks in
+    /// the dialog, then fixes the chosen items and the Inconclusive ones ticked there.
+    /// </summary>
+    internal async Task FixSelectedAsync()
+    {
+        if (busy)
+            return;
+        var files = new List<(string Path, ResultsJson.FileOutcome Outcome, FixChoiceResult Split)>();
+        foreach (var group in rows.TickedResults.GroupBy(r => r.File, StringComparer.OrdinalIgnoreCase))
+        {
+            // File names are unique in the list, so the name finds the file and the hash its check saw.
+            var entry = checkedFiles.FirstOrDefault(f => string.Equals(f.Outcome.File, group.Key, StringComparison.OrdinalIgnoreCase));
+            if (entry.Path == null || entry.Outcome.ContentHash == null)
+                continue;
+            var split = FixChoice.Split(group, confirmInconclusive: false);
+            if (split.Chosen.Count + split.SkippedInconclusive.Count > 0)
+                files.Add((entry.Path, entry.Outcome, split));
+        }
+        if (files.Count == 0)
+            return;
+        var options = FixOptions.FromName(settings.SecondTangent) ?? FixOptions.Default;
+        busy = true;
+        ShowCheckAgain();
+        try
+        {
+            var previewRequests = files.Select(f => new FixRequest(f.Path, f.Outcome.ContentHash!,
+                f.Split.Chosen.Concat(f.Split.SkippedInconclusive.Select(r => (r.Mesh, r.CheckId))).ToList())).ToList();
+            var preview = await Step(previewRequests, "gui.status.previewing", (r, p, t) => FixSource.PreviewAsync(r, options, p, t));
+            if (preview == null)
+            {
+                SetStatus(c => Strings.Get("gui.status.fix_cancelled", c));
+                return;
+            }
+            var dialog = new FixDialog(preview, files.SelectMany(f => f.Split.SkippedInconclusive).ToList(), settings, culture, system());
+            // A window can own a dialog only once it is shown (tests build windows they never show).
+            if (IsVisible)
+                dialog.Owner = this;
+            dialog.Loaded += (_, _) => FixDialogOpened?.Invoke(dialog);
+            if (dialog.ShowDialog() != true)
+            {
+                SetStatus(c => Strings.Get("gui.status.fix_cancelled", c));
+                return;
+            }
+            var confirmed = dialog.ConfirmedInconclusive;
+            var fixRequests = files.Select(f => new FixRequest(f.Path, f.Outcome.ContentHash!, f.Split.Chosen
+                    .Concat(confirmed.Where(c => string.Equals(c.File, f.Outcome.File, StringComparison.OrdinalIgnoreCase)).Select(c => (c.Mesh, c.CheckId)))
+                    .ToList()))
+                .Where(r => r.Chosen.Count > 0).ToList();
+            var reports = await Step(fixRequests, "gui.status.fixing", (r, p, t) => FixSource.FixAsync(r, options, p, t))
+                ?? Array.Empty<FileFixReport>();
+            ShowFixed(reports);
+        }
+        finally
+        {
+            busy = false;
+            ShowCheckAgain();
+        }
+    }
+
+    /// <summary>The fixed files' rows show their check after the fix; the status line and a message say what happened.</summary>
+    void ShowFixed(IReadOnlyList<FileFixReport> reports)
+    {
+        foreach (var report in reports.Where(r => r.After != null))
+        {
+            string path = Path.GetFullPath(report.Path);
+            int at = checkedFiles.FindIndex(f => string.Equals(f.Path, path, StringComparison.OrdinalIgnoreCase));
+            if (at >= 0)
+                checkedFiles[at] = (path, report.After!);
+        }
+        ShowRows();
+        int written = reports.Count(r => r.Status == FileFixStatus.Written);
+        var notFixed = reports.Where(r => r.Status is FileFixStatus.Refused or FileFixStatus.Failed).ToList();
+        SetStatus(c => Strings.Fill(Strings.Get("gui.status.fixed", c), new Dictionary<string, object>
+        {
+            ["fixed"] = (double)written,
+            ["not_fixed"] = (double)notFixed.Count,
+        }));
+        if (notFixed.Count > 0)
+        {
+            string list = string.Join("\n", notFixed.Select(r => Strings.Fill(Strings.Get("gui.fix.item", culture), new Dictionary<string, object>
+            {
+                ["check"] = Path.GetFileName(r.Path),
+                ["text"] = Strings.Get($"fix.kind.{r.Kind}", culture),
+            })));
+            ShowMessage(Strings.Fill(Strings.Get("gui.fix.not_fixed", culture), new Dictionary<string, object> { ["list"] = list }));
+        }
+    }
+
+    /// <summary>
+    /// Runs one step (the preview or the fix) with the progress bar and Cancel, as a check runs; null when a preview is
+    /// cancelled.
+    /// </summary>
+    async Task<IReadOnlyList<FileFixReport>?> Step(IReadOnlyList<FixRequest> requests, string statusKey,
+        Func<IReadOnlyList<FixRequest>, IProgress<int>, CancellationToken, Task<IReadOnlyList<FileFixReport>>> step)
+    {
+        running = new CancellationTokenSource();
+        var token = running.Token;
+        CancelButton.Visibility = Visibility.Visible;
+        RunProgress.IsIndeterminate = false;
+        RunProgress.Minimum = 0;
+        RunProgress.Maximum = Math.Max(1, requests.Count);
+        RunProgress.Value = 0;
+        RunProgress.Visibility = Visibility.Visible;
+        string Status(System.Globalization.CultureInfo c, int done) => Strings.Fill(Strings.Get(statusKey, c),
+            new Dictionary<string, object> { ["done"] = (double)done, ["files"] = (double)requests.Count });
+        SetStatus(c => Status(c, 0));
+        var progress = new Progress<int>(done =>
+        {
+            if (running == null || token.IsCancellationRequested)
+                return;
+            RunProgress.Value = done;
+            SetStatus(c => Status(c, done));
+        });
+        try
+        {
+            return await step(requests, progress, token);
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+        finally
+        {
+            running.Dispose();
+            running = null;
+            CancelButton.Visibility = Visibility.Collapsed;
+            RunProgress.Visibility = Visibility.Collapsed;
+        }
+    }
+}

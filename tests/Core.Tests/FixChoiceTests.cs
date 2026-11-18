@@ -63,6 +63,20 @@ public class FixChoiceTests
     }
 
     [Fact]
+    public void SplitTakesTickedResultsAsTheWindowGivesThem()
+    {
+        // The window's ticks, not a rule: every fixable result as ticked, Inconclusive ones apart.
+        var ticked = Results.Where(r => r.Verdict != Verdict.Info).ToList();
+        var split = FixChoice.Split(ticked, confirmInconclusive: false);
+        Assert.Equal(new[] { "0:winding", "0:tangent", "0:w_rule", "0:cloth_w", "1:tangent", "1:normal_w" }, Chosen(split));
+        Assert.Equal((1, "w_rule"), Assert.Single(split.SkippedInconclusive) is var s ? (s.Mesh, s.CheckId) : default);
+        Assert.Contains("1:w_rule", Chosen(FixChoice.Split(ticked, confirmInconclusive: true)));
+        // A rule's choice is Split over what the rule ticks.
+        var rule = Selection.Rules.Single(r => r.Id == "failing");
+        Assert.Equal(Chosen(FixChoice.Split(Results.Where(rule.Ticks), false)), Chosen(FixChoice.Choose(Results, "failing", null, false)));
+    }
+
+    [Fact]
     public void ACheckWithoutAFixIsNeverChosen()
     {
         // Results of the listed-only checks, even if a rule ticked them, have no fix.

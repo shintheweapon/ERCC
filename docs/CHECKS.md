@@ -64,8 +64,8 @@ The rules are `Selection.Rules` in `src/Core/Checks/Selection.cs`. `ercc fix --s
 with hyphens (`failing-high` for "Select failing (high confidence)"); Clear selection has no rule there.
 
 ## Fixes
-`ercc fix` fixes the results a rule picks. Each fixable check has one fix (`src/Core/Fixes`), and on each mesh they
-run in this order:
+`ercc fix` fixes the results a rule picks, and the window's Fix selected the rows ticked. Each fixable check has one
+fix (`src/Core/Fixes`), and on each mesh they run in this order:
 
 | Fix | What it changes |
 | --- | --- |

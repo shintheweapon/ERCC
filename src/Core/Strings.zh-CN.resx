@@ -63,7 +63,6 @@
   <data name="gui.select.clear" xml:space="preserve"><value>清除已选项</value></data>
   <data name="gui.ticked" xml:space="preserve"><value>已选 {ticked} 项</value></data>
   <data name="gui.fix" xml:space="preserve"><value>修复所选</value></data>
-  <data name="gui.fix_later" xml:space="preserve"><value>修复功能将在后续版本中提供。</value></data>
   <data name="gui.confidence_link" xml:space="preserve"><value>可信度如何确定</value></data>
   <data name="gui.confidence_help" xml:space="preserve"><value>取三项中最低的一项：检查项本身的可靠性（切线方向、W 规则、环绕顺序、NormalW 为高；_cloth 网格的 W 为中）、计数的三角形或角点数量（少于 30 为低，少于 300 为中），以及结果与界限的距离（不足 1 个百分点为低，不足 4 个百分点为中；切线方向的余弦中位数相差不足 0.02 为低，不足 0.05 为中）。通过和需用户复核以通过界限（95%，或余弦 0.9）为准，未通过以未通过界限（50%，或 0.5）为准。</value></data>
   <data name="gui.status.checking" xml:space="preserve"><value>已检查 {done} / {files} 个文件</value></data>
@@ -164,4 +163,17 @@
   <data name="gui.settings.second_tangent.copy_where_matched" xml:space="preserve"><value>在第二组切线与第一组切线一致的网格上复制第一组切线，其余网格保持原样</value></data>
   <data name="gui.settings.second_tangent.leave" xml:space="preserve"><value>第二组切线保持原样</value></data>
   <data name="gui.settings.second_tangent_note" xml:space="preserve"><value>检查不读取顶点的第二组切线。游戏中存有第二组切线的网格，大多是第一组切线的副本。“始终复制”会覆盖与第一组切线不同的第二组切线；这类切线的用途尚不清楚。</value></data>
+  <data name="gui.fix.title" xml:space="preserve"><value>修复所选</value></data>
+  <data name="gui.fix.settings" xml:space="preserve"><value>第二组切线（按设置）：{second}。原文件会复制到各文件旁的 _backup\&lt;日期时间&gt;\ 中。</value></data>
+  <data name="gui.fix.will" xml:space="preserve"><value>将修复（{files} 个文件）</value></data>
+  <data name="gui.fix.inconclusive" xml:space="preserve"><value>无法判定：勾选后才会修复（{items} 项）</value></data>
+  <data name="gui.fix.wont" xml:space="preserve"><value>不会修复</value></data>
+  <data name="gui.fix.fix_files" xml:space="preserve"><value>修复 {files} 个文件</value></data>
+  <data name="gui.fix.not_fixed" xml:space="preserve"><value>以下文件未修复：
+{list}</value></data>
+  <data name="gui.status.previewing" xml:space="preserve"><value>正在查看将要更改的内容：{done}/{files} 个文件</value></data>
+  <data name="gui.status.fixing" xml:space="preserve"><value>正在修复：{done}/{files} 个文件</value></data>
+  <data name="gui.status.fix_cancelled" xml:space="preserve"><value>已取消修复；未做任何更改。</value></data>
+  <data name="gui.status.fixed" xml:space="preserve"><value>{fixed} 个文件已修复，{not_fixed} 个未修复；原文件在各文件旁的 _backup 中</value></data>
+  <data name="gui.fix.item" xml:space="preserve"><value>{check}：{text}</value></data>
 </root>
