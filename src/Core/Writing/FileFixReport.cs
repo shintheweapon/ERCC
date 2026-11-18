@@ -17,6 +17,9 @@ public enum FileFixStatus
 
     /// <summary>A step failed after the backup was made; the original stands (the kind says how).</summary>
     Failed,
+
+    /// <summary>A preview (a dry run): the fixes would change the file; nothing was backed up or written.</summary>
+    WouldWrite,
 }
 
 /// <summary>A file to fix: its path, the hash of the bytes its check saw, and the (mesh, check id) items chosen.</summary>

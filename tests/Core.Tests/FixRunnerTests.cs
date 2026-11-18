@@ -246,6 +246,59 @@ public sealed class FixRunnerTests(ITestOutputHelper log) : IDisposable
         Assert.Equal("old", File.ReadAllText(old));
     }
 
+    // ---- The preview (a dry run) ----
+
+    [Fact]
+    public void APreviewGivesTheFixesOutcomesAndWritesNothing()
+    {
+        var path = WriteFlver();
+        var request = Request(path);
+        var before = Snapshot();
+        var preview = new FixRunner(new DiskFileSystem(), Started).Preview(request, FixOptions.Default);
+        Assert.Equal(FileFixStatus.WouldWrite, preview.Status);
+        Assert.Null(preview.BackupPath);
+        Assert.Equal(before, Snapshot());
+        var written = Fix(request);
+        // The outcomes' numbers are dictionaries, so they are compared by content.
+        static IEnumerable<string> Text(FileFixReport r) => r.Outcomes.Select(o =>
+            $"{o.Mesh} {o.CheckId} {o.Status} {o.DetailKey} {string.Join(",", o.Numbers.OrderBy(n => n.Key).Select(n => $"{n.Key}={n.Value}"))}");
+        Assert.Equal(Text(written), Text(preview));
+        Assert.NotEmpty(preview.Outcomes);
+    }
+
+    [Fact]
+    public void APreviewRefusesWhatAFixRefuses()
+    {
+        var unchanged = WriteFlver("Same.flver", reverse: false);
+        Assert.Equal(FileFixStatus.NothingToChange, new FixRunner(new DiskFileSystem(), Started).Preview(Request(unchanged), FixOptions.Default).Status);
+
+        var changed = WriteFlver("Changed.flver");
+        var changedRequest = Request(changed);
+        WriteFlver("Changed.flver", reverse: false);
+
+        var readOnly = WriteFlver("ReadOnly.flver");
+        var readOnlyRequest = Request(readOnly);
+        File.SetAttributes(readOnly, FileAttributes.ReadOnly);
+
+        var missing = WriteFlver("Missing.flver");
+        var missingRequest = Request(missing);
+        File.Delete(missing);
+
+        var bad = Path.Combine(folder, "bad.flver");
+        File.WriteAllBytes(bad, new byte[] { 1, 2, 3, 4 });
+        var badRequest = new FixRequest(bad, ContentHash.Of(new byte[] { 1, 2, 3, 4 }), new[] { (0, "winding") });
+
+        var before = Snapshot();
+        foreach (var (request, kind) in new[] { (changedRequest, FixKinds.Changed), (readOnlyRequest, FixKinds.ReadOnly),
+                                                (missingRequest, FixKinds.Missing), (badRequest, FixKinds.Unreadable) })
+        {
+            var preview = new FixRunner(new DiskFileSystem(), Started).Preview(request, FixOptions.Default);
+            Assert.Equal((FileFixStatus.Refused, kind), (preview.Status, preview.Kind));
+            Assert.Equal((FileFixStatus.Refused, kind), (Fix(request).Status, Fix(request).Kind));
+        }
+        Assert.Equal(before, Snapshot());
+    }
+
     // ---- Failure injection ----
 
     [Fact]

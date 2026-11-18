@@ -22,7 +22,7 @@ public sealed class SettingsTests : IDisposable
     [Fact]
     public void EveryFieldReadsBackExactly()
     {
-        var saved = new AppSettings { Language = "zh-CN", Theme = "dark", TexconvPath = @"tools\texconv 中文.exe", WarnBeforeDdsReencode = false };
+        var saved = new AppSettings { Language = "zh-CN", Theme = "dark", TexconvPath = @"tools\texconv 中文.exe", WarnBeforeDdsReencode = false, SecondTangent = "leave" };
         saved.Save(SettingsFile);
         Assert.Equal(saved, AppSettings.Load(SettingsFile));
         Assert.False(File.Exists(SettingsFile + ".tmp"));
@@ -37,6 +37,7 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal("system", read.Theme);
         Assert.Equal("", read.TexconvPath);
         Assert.True(read.WarnBeforeDdsReencode);
+        Assert.Equal("always", read.SecondTangent);
     }
 
     [Theory]
@@ -55,8 +56,9 @@ public sealed class SettingsTests : IDisposable
     public void UnknownValuesReadAsTheirDefaults()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(SettingsFile)!);
-        File.WriteAllText(SettingsFile, "{\"language\": \"fr\", \"theme\": \"blue\", \"texconvPath\": null, \"warnBeforeDdsReencode\": false}");
+        File.WriteAllText(SettingsFile, "{\"language\": \"fr\", \"theme\": \"blue\", \"texconvPath\": null, \"warnBeforeDdsReencode\": false, \"secondTangent\": \"sideways\"}");
         Assert.Equal(new AppSettings { WarnBeforeDdsReencode = false }, AppSettings.Load(SettingsFile));
+        Assert.Equal("always", AppSettings.Load(SettingsFile).SecondTangent);
     }
 
     [Theory]

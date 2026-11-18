@@ -20,6 +20,19 @@ public enum SecondTangent
 public sealed record FixOptions(SecondTangent SecondTangent = SecondTangent.AlwaysCopy)
 {
     public static FixOptions Default { get; } = new();
+
+    /// <summary>The names of the second-tangent choices, as <c>ercc fix --second-tangent</c> and the setting spell them.</summary>
+    static readonly (string Name, SecondTangent Value)[] Names =
+    {
+        ("always", SecondTangent.AlwaysCopy), ("copy-where-copy", SecondTangent.CopyWhereCopy), ("leave", SecondTangent.Leave),
+    };
+
+    /// <summary>The options for a second-tangent name, or null for a name the tool doesn't know.</summary>
+    public static FixOptions? FromName(string name) =>
+        Names.Where(n => n.Name == name).Select(n => new FixOptions(n.Value)).FirstOrDefault();
+
+    /// <summary>The name of a second-tangent choice.</summary>
+    public static string Name(SecondTangent value) => Names.First(n => n.Value == value).Name;
 }
 
 /// <summary>

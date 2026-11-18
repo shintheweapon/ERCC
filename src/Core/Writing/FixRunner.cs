@@ -14,33 +14,67 @@ namespace ERConventionChecker.Core.Writing;
 /// the file (<see cref="SafeReplace"/>);</item>
 /// <item>check the file again.</item>
 /// </list>
-/// A runner is one run: its backups share the run's start time. It never throws for a file; the report says what
-/// happened.
+/// <see cref="Preview"/> runs the first two steps only, so a dry run refuses exactly what a fix refuses. A runner is
+/// one run: its backups share the run's start time. It never throws for a file; the report says what happened.
 /// </summary>
 public sealed class FixRunner(IFileSystem files, DateTime started)
 {
     readonly BackupRun backups = new(files, started);
 
+    /// <summary>The first two steps' result: a report to stop with, or the bytes to write.</summary>
+    sealed record Prepared(FileFixReport? Stop, byte[] Original, byte[] Fixed, IReadOnlyList<MeshFixOutcome> Outcomes);
+
     /// <summary>Fixes one file, for <c>ercc fix</c>.</summary>
     public FileFixReport FixFile(FixRequest request, FixOptions options)
     {
+        var leftovers = Leftovers(request.Path);
+        var prepared = Prepare(request, options, leftovers);
+        if (prepared.Stop != null)
+            return prepared.Stop;
         string path = request.Path;
-        var leftovers = Leftovers(path);
-        FileFixReport Report(FileFixStatus status, string? kind = null, string? message = null,
-            IReadOnlyList<MeshFixOutcome>? outcomes = null, string? backup = null, ResultsJson.FileOutcome? after = null) =>
-            new(path, status, kind, message, outcomes ?? Array.Empty<MeshFixOutcome>(), backup, after, leftovers);
+        string backup;
+        try
+        {
+            backup = backups.Save(path, prepared.Original);
+        }
+        catch (BackupException e)
+        {
+            var status = e.Kind == FixKinds.BackupBlocked ? FileFixStatus.Refused : FileFixStatus.Failed;
+            return new(path, status, e.Kind, e.Message, prepared.Outcomes, null, null, leftovers);
+        }
+        var result = SafeReplace.Run(files, path, prepared.Fixed, prepared.Original, backup);
+        return result.Written
+            ? new(path, FileFixStatus.Written, null, null, prepared.Outcomes, backup, CheckAgain(path), leftovers)
+            : new(path, FileFixStatus.Failed, result.Kind, result.Message, prepared.Outcomes, backup, CheckAgain(path), leftovers);
+    }
 
-        byte[] original, fixedBytes;
-        IReadOnlyList<MeshFixOutcome> outcomes;
+    /// <summary>
+    /// A dry run of <see cref="FixFile"/>: the same refusals and the same fixes, in memory only. A file the fixes
+    /// would change is <see cref="FileFixStatus.WouldWrite"/>; nothing is backed up or written.
+    /// </summary>
+    public FileFixReport Preview(FixRequest request, FixOptions options)
+    {
+        var leftovers = Leftovers(request.Path);
+        var prepared = Prepare(request, options, leftovers);
+        return prepared.Stop ?? new(request.Path, FileFixStatus.WouldWrite, null, null, prepared.Outcomes, null, null, leftovers);
+    }
+
+    /// <summary>The checks before anything is written, then the fixes in memory.</summary>
+    Prepared Prepare(FixRequest request, FixOptions options, IReadOnlyList<string> leftovers)
+    {
+        string path = request.Path;
+        Prepared Stop(FileFixStatus status, string? kind, string? message, IReadOnlyList<MeshFixOutcome>? outcomes = null) =>
+            new(new(path, status, kind, message, outcomes ?? Array.Empty<MeshFixOutcome>(), null, null, leftovers),
+                Array.Empty<byte>(), Array.Empty<byte>(), Array.Empty<MeshFixOutcome>());
         try
         {
             if (!files.FileExists(path))
-                return Report(FileFixStatus.Refused, FixKinds.Missing, "file not found");
+                return Stop(FileFixStatus.Refused, FixKinds.Missing, "file not found");
             if ((files.GetAttributes(path) & FileAttributes.ReadOnly) != 0)
-                return Report(FileFixStatus.Refused, FixKinds.ReadOnly, "the file is read-only");
-            original = files.ReadAllBytes(path);
+                return Stop(FileFixStatus.Refused, FixKinds.ReadOnly, "the file is read-only");
+            var original = files.ReadAllBytes(path);
             if (ContentHash.Of(original) != request.ContentHash)
-                return Report(FileFixStatus.Refused, FixKinds.Changed, "the file changed since it was checked");
+                return Stop(FileFixStatus.Refused, FixKinds.Changed, "the file changed since it was checked");
             FLVER2 flver;
             try
             {
@@ -48,33 +82,17 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
             }
             catch (Exception e) when (e is not OutOfMemoryException)
             {
-                return Report(FileFixStatus.Refused, FixKinds.Unreadable, e.Message);
+                return Stop(FileFixStatus.Refused, FixKinds.Unreadable, e.Message);
             }
-            outcomes = FixRegistry.Apply(flver, request.Chosen, options);
+            var outcomes = FixRegistry.Apply(flver, request.Chosen, options);
             if (outcomes.All(o => o.Status != FixStatus.Changed))
-                return Report(FileFixStatus.NothingToChange, outcomes: outcomes);
-            fixedBytes = FlverWriter.Write(flver);
+                return Stop(FileFixStatus.NothingToChange, null, null, outcomes);
+            return new(null, original, FlverWriter.Write(flver), outcomes);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            return Report(FileFixStatus.Refused, FixKinds.Unreadable, e.Message);
+            return Stop(FileFixStatus.Refused, FixKinds.Unreadable, e.Message);
         }
-
-        string backup;
-        try
-        {
-            backup = backups.Save(path, original);
-        }
-        catch (BackupException e)
-        {
-            var status = e.Kind == FixKinds.BackupBlocked ? FileFixStatus.Refused : FileFixStatus.Failed;
-            return Report(status, e.Kind, e.Message, outcomes);
-        }
-
-        var result = SafeReplace.Run(files, path, fixedBytes, original, backup);
-        return result.Written
-            ? Report(FileFixStatus.Written, outcomes: outcomes, backup: backup, after: CheckAgain(path))
-            : Report(FileFixStatus.Failed, result.Kind, result.Message, outcomes, backup, CheckAgain(path));
     }
 
     /// <summary>
