@@ -42,20 +42,36 @@ public static class FileDiscovery
     /// </summary>
     public static ResultsJson.FileOutcome Check(string path)
     {
-        byte[]? bytes = null;
+        byte[] bytes;
         try
         {
             bytes = FlverSource.ReadBytes(path);
-            var flver = FlverSource.FromBytes(Path.GetFileName(path), bytes);
+        }
+        catch (FlverReadException e)
+        {
+            return Unread(e, null);
+        }
+        return Check(Path.GetFileName(path), bytes);
+    }
+
+    /// <summary>Every check's results for a file's bytes already read, with their hash.</summary>
+    public static ResultsJson.FileOutcome Check(string fileName, byte[] bytes)
+    {
+        try
+        {
+            var flver = FlverSource.FromBytes(fileName, bytes);
             return new(flver.FileName, flver.Version, CheckRegistry.Run(flver).ToList(), null) { ContentHash = ContentHash.Of(bytes) };
         }
         catch (FlverReadException e)
         {
-            return new(e.FileName, null, Array.Empty<CheckResult>(), e.ReaderMessage)
-            {
-                ReadErrorKind = e.Kind,
-                ContentHash = bytes is null ? null : ContentHash.Of(bytes),
-            };
+            return Unread(e, bytes);
         }
     }
+
+    static ResultsJson.FileOutcome Unread(FlverReadException e, byte[]? bytes) =>
+        new(e.FileName, null, Array.Empty<CheckResult>(), e.ReaderMessage)
+        {
+            ReadErrorKind = e.Kind,
+            ContentHash = bytes is null ? null : ContentHash.Of(bytes),
+        };
 }
