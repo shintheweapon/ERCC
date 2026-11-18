@@ -86,6 +86,16 @@ public sealed class ScreenshotTests : IDisposable
             dialog.Show();
             Save(dialog, $"settings_{name}");
             dialog.Close();
+
+            // The longest second-tangent label, as the box shows it when chosen.
+            dialog = new SettingsWindow(settings with { SecondTangent = "copy-where-matched" }, Core.Output.Text.ForSetting(language, SystemCulture),
+                SystemCulture, () => new SystemLook(false, false))
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40,
+            };
+            dialog.Show();
+            Save(dialog, $"settings_second_tangent_matched_{name}");
+            dialog.Close();
         }
     });
 
@@ -115,6 +125,36 @@ public sealed class ScreenshotTests : IDisposable
             Assert.True(first.IsExpanded);
             window.Rows.Filter.SetVerdicts(new[] { Core.Checks.Verdict.Fail, Core.Checks.Verdict.Review });
             Save(window, $"vanilla_filtered_{language}_{theme}");
+            window.Close();
+        }
+    });
+
+    [ScreenshotFact]
+    public void TheFixDialogInBothLanguagesAndThemes() => Sta.Run(async () =>
+    {
+        foreach (var (language, theme) in Looks())
+        {
+            // Real files, so every part shows real text: one to fix, one without UVs (an Inconclusive tangent), and one
+            // that changes after its check (refused).
+            string dir = Directory.CreateDirectory(Path.Combine(samples.Folder, $"fix_{language}_{theme}")).FullName;
+            string body = Path.Combine(dir, "BD_M_0000.flver"), flat = Path.Combine(dir, "HD_M_0000.flver"), changed = Path.Combine(dir, "LG_M_0000.flver");
+            FixWindowTests.WriteFlver(body);
+            FixWindowTests.WriteFlver(flat, uvs: false);
+            FixWindowTests.WriteFlver(changed);
+            var window = Show(new FlverResultSource(), new AppSettings { Language = language, Theme = theme });
+            await window.CheckAsync(new[] { dir });
+            FixWindowTests.WriteFlver(changed, reverse: false);
+            Click(window.SelectButtons.First(b => b.Rule.Id == "all").Button);
+            FixDialog? shown = null;
+            window.FixDialogOpened += dialog => dialog.Dispatcher.BeginInvoke(() =>
+            {
+                shown = dialog;
+                dialog.InconclusiveBoxes[0].IsChecked = true;
+                Save(dialog, $"fix_dialog_{language}_{theme}");
+                dialog.Close();
+            }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            await window.FixSelectedAsync();
+            Assert.NotNull(shown);
             window.Close();
         }
     });

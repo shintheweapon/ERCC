@@ -60,7 +60,53 @@ filters hide keep their ticks, and the tick count says how many of them are tick
 | Select low confidence or inconclusive | each Fail with Low confidence, and every Inconclusive row |
 | Clear selection | no row |
 
-The rules are `Selection.Rules` in `src/Core/Checks/Selection.cs`.
+The rules are `Selection.Rules` in `src/Core/Checks/Selection.cs`. `ercc fix --select` uses the same rules, written
+with hyphens (`failing-high` for "Select failing (high confidence)"); Clear selection has no rule there.
+
+## Fixes
+`ercc fix` fixes the results a rule picks, and the window's Fix selected the rows ticked. Each fixable check has one
+fix (`src/Core/Fixes`), and on each mesh they run in this order:
+
+| Fix | What it changes |
+| --- | --- |
+| Winding order (front face) | in each face set whose triangles mostly point with the normals, it swaps every triangle's second and third index; a triangle strip that would need this makes the mesh not fixable |
+| Tangent direction | each vertex's tangent becomes +V: the angle-weighted sum of the in-plane +V of the vertex's corners, made orthogonal to the normal and of unit length; W comes from the W rule, or is -1 on a _cloth mesh. A vertex in no counted triangle keeps its tangent |
+| W rule | each vertex's W becomes the W rule's majority over its corners, counted one each as the check counts them, so the check's share can't fall |
+| W on _cloth meshes | W becomes -1 on every vertex |
+| NormalW | NormalW becomes 0 on every vertex of a mesh with UseBoneWeights on |
+
+The tangent and W fixes count the same corners as their checks
+([Which triangles are counted](#which-triangles-are-counted)). The winding fix judges every face set on its own,
+lower levels of detail and motion blur included.
+
+**The second tangent.** Some meshes store a second tangent per vertex, which the checks don't read. In most of the
+game's meshes that store one, it is a copy of the first. `--second-tangent` chooses what happens to it:
+- `always` (the default): wherever a fix changes the first tangent, the second becomes the same, or takes the same W
+  for the W fixes;
+- `copy-where-matched`: the same, but only on meshes where the second tangent matched the first tangent before the
+  fix, which is when the median cosine between the two is at least 0.99;
+- `leave`: the second tangent never changes.
+
+With `always`, a second tangent that differs from the first is overwritten; what such a second tangent is for is not
+known.
+
+**Backups and the replace.** For each file:
+1. A file whose bytes are not the ones its check read (compared by SHA-256), a read-only file, and a file that can't
+   be read are left alone.
+2. When no chosen fix changes anything, nothing is written.
+3. The original is copied to `_backup\<yyyyMMdd-HHmmss>\` next to the file, named by the time the run started
+   (`-2`, `-3` and so on when that folder exists already), and the copy is compared byte for byte.
+4. The new file is written next to the original as `<name>.<random>.ercc-tmp` and read back. Windows' ReplaceFile
+   then puts it in place and keeps the original as `<name>.<random>.ercc-old` until the new file has been read back.
+   Whichever step fails, the original is put back under its own name, with the backup copied back as the last resort.
+5. The file is checked again.
+
+Temp and old files that an earlier run left are reported and never deleted.
+
+**The face count.** The file header holds a count of the faces outside motion-blur face sets. SoulsFormatsNEXT, which
+writes the file, counts every face there, so the fix sets it by the game's rule. A game part written with no fix then
+comes back byte for byte, except where two materials' GX lists share their last bytes in the game's file: such lists
+are written in full, with the same content.
 
 ## Numbers
 The checks read the stored 32-bit floats exactly and compute in double precision.

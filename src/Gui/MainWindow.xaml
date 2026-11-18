@@ -231,9 +231,7 @@
               </Border>
             </Popup>
             <StackPanel Grid.Column="3" Orientation="Horizontal">
-              <TextBlock x:Name="FixLater" VerticalAlignment="Center" Margin="0,0,10,0"
-                         Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-              <Button x:Name="FixButton" IsEnabled="False" ToolTipService.ShowOnDisabled="True" />
+              <Button x:Name="FixButton" IsEnabled="False" Click="OnFixSelected" />
             </StackPanel>
           </Grid>
           <WrapPanel x:Name="SelectRow" DockPanel.Dock="Bottom" Margin="0,8,0,0" />

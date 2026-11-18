@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Fix selected works: it previews the ticked rows' fixes, then shows them in one dialog in three parts (will be
+  fixed; Inconclusive items, each fixed only when ticked there; won't be fixed, with the reason). Fix writes them with
+  backups, as `ercc fix` does, and the fixed files' rows show the check after the fix; Cancel changes nothing. The
+  status line says how many files were fixed, and a message lists any that weren't.
+- `ercc fix` fixes the results a rule picks: `--select` with the select buttons' rules (`failing` by default),
+  `--checks` to keep only some checks, and `--confirm-inconclusive` to include Inconclusive results. Each original is
+  backed up to `_backup\<date and time>\` next to it before the file is replaced, and the file is checked again.
+  `--dry-run` reports what would change and writes nothing. `--second-tangent` (`always`, `copy-where-matched` or
+  `leave`, or the new `secondTangent` setting, which Settings shows as three choices) says what happens to a vertex's
+  second tangent. The report is in English or Chinese, as `check`'s is.
+- A folder search skips `_backup` folders, where backups of fixed files will go, in `ercc` and in the window; a file
+  named directly is still checked.
 - In the dark theme, a selected row is a calm slate with a bar in the Windows accent colour, instead of Fluent's light
   accent fill.
 - Filters like Excel's: a funnel in the tick boxes', Mesh index, Check, Result, Confidence and Detail headers opens a
@@ -34,8 +46,7 @@
 - The window (`ERConventionChecker.exe`, `src/Gui`), in WPF with the Fluent theme: light or dark as Windows is set, or
   as the Theme setting says, with a dark title bar in dark mode. Drop files or folders or use Add files; the FLVER tab
   lists every result with Result and Confidence tags, tick boxes, the full detail on hover, and select buttons named
-  after what they select ([`docs/CHECKS.md`](docs/CHECKS.md#select-buttons)), with Fix selected disabled until a later
-  build; checks run in the background with a status line and Cancel; the Normal maps tab asks for texconv; Settings
+  after what they select ([`docs/CHECKS.md`](docs/CHECKS.md#select-buttons)), with a Fix selected button; checks run in the background with a status line and Cancel; the Normal maps tab asks for texconv; Settings
   switches the language and the theme at once. `Gui.Tests` covers it, and a screenshot test (`ERCC_SCREENSHOTS`) saves
   each window in English and Chinese, light and dark.
 - Settings (`AppSettings`, saved as `settings.json` in the user's roaming application data folder): language, theme

@@ -32,6 +32,11 @@ public sealed record AppSettings
     /// <summary>Whether to warn before a normal map is fixed by re-encoding its DDS.</summary>
     public bool WarnBeforeDdsReencode { get; init; } = true;
 
+    /// <summary>
+    /// What fixes do with a second tangent: "always", "copy-where-matched" or "leave" (<c>FixOptions.FromName</c>).
+    /// </summary>
+    public string SecondTangent { get; init; } = "always";
+
     /// <summary>The settings file: ERConventionChecker\settings.json in the user's roaming application data folder.</summary>
     public static string DefaultPath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ERConventionChecker", "settings.json");
@@ -66,5 +71,6 @@ public sealed record AppSettings
         Language = Languages.Contains(Language) ? Language : SystemLanguage,
         Theme = Themes.Contains(Theme) ? Theme : SystemTheme,
         TexconvPath = TexconvPath ?? "",
+        SecondTangent = Fixes.FixOptions.FromName(SecondTangent ?? "") != null ? SecondTangent! : "always",
     };
 }

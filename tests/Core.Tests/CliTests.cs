@@ -47,6 +47,9 @@ public sealed class CliTests : IDisposable
     [InlineData("lint")]
     [InlineData("check")]
     [InlineData("check", "--bad")]
+    [InlineData("fix")]
+    [InlineData("fix", "--bad")]
+    [InlineData("fix", "--dry-run")]
     public void BadArgumentsGiveUsageAndExitTwo(params string[] args)
     {
         var (code, _, err) = Run(args);
@@ -68,6 +71,26 @@ public sealed class CliTests : IDisposable
         WriteFlver("b/c/Y.flver");
         var names = FileDiscovery.FlverFiles(new[] { folder }).Select(p => Path.GetRelativePath(folder, p).Replace('\\', '/'));
         Assert.Equal(new[] { "a/X.flver", "b/c/Y.flver" }, names);
+    }
+
+    [Fact]
+    public void BackupFoldersInsideASearchedFolderAreSkipped()
+    {
+        WriteFlver("X.flver");
+        WriteFlver("_backup/20261118-120000/X.flver");
+        WriteFlver("_backup/20261118-120000/Gone.flver");
+        WriteFlver("sub/_BACKUP/20261118-120000/Y.flver");
+        WriteFlver("sub/not_backup/Z.flver");
+        var names = FileDiscovery.FlverFiles(new[] { folder }).Select(p => Path.GetRelativePath(folder, p).Replace('\\', '/'));
+        Assert.Equal(new[] { "sub/not_backup/Z.flver", "X.flver" }, names);
+    }
+
+    [Fact]
+    public void ABackupNamedDirectlyIsChecked()
+    {
+        var backup = Path.GetFullPath(WriteFlver("_backup/20261118-120000/Gone.flver"));
+        Assert.Equal(new[] { backup }, FileDiscovery.FlverFiles(new[] { backup }));
+        Assert.Equal(new[] { backup }, FileDiscovery.FlverFiles(new[] { Path.GetDirectoryName(backup)! }));
     }
 
     [Fact]

@@ -7,12 +7,15 @@ using Strings = ERConventionChecker.Core.Output.Text;
 namespace ERConventionChecker.Gui;
 
 /// <summary>
-/// Settings: language, theme, texconv path, warnings and the backup note. A language or theme change shows in this
+/// Settings: language, theme, texconv path, warnings, the second tangent and the backup note. A language or theme change shows in this
 /// window at once, and in the main window on OK. <see cref="Result"/> holds the settings chosen.
 /// </summary>
 internal partial class SettingsWindow : Window
 {
     static readonly string[] LanguageValues = { AppSettings.SystemLanguage, AppSettings.EnglishLanguage, AppSettings.ChineseLanguage };
+
+    /// <summary>The second-tangent values, in the drop-down's order (<c>FixOptions.FromName</c> spells them).</summary>
+    static readonly string[] SecondTangentValues = { "always", "copy-where-matched", "leave" };
     static readonly string[] ThemeValues = { AppSettings.SystemTheme, AppSettings.LightTheme, AppSettings.DarkTheme };
 
     readonly AppSettings original;
@@ -37,6 +40,11 @@ internal partial class SettingsWindow : Window
         Localized("gui.settings.texconv_note", s => TexconvNote.Text = s);
         Localized("gui.settings.warnings", s => WarningsHeading.Text = s);
         Localized("gui.settings.dds_warning", s => DdsWarning.Content = s);
+        Localized("gui.settings.second_tangent", s => SecondTangentHeading.Text = s);
+        Localized("gui.settings.second_tangent_note", s => SecondTangentNote.Text = s);
+        var choices = SecondTangentButtons;
+        foreach (var (key, button) in new[] { "always", "copy_where_matched", "leave" }.Zip(choices))
+            Localized($"gui.settings.second_tangent.{key}", s => ((System.Windows.Controls.TextBlock)button.Content).Text = s);
         Localized("gui.settings.backups", s => BackupsHeading.Text = s);
         Localized("gui.settings.backup_note", s => BackupNote.Text = s);
         Localized("gui.ok", s => OkButton.Content = s);
@@ -44,6 +52,7 @@ internal partial class SettingsWindow : Window
 
         TexconvBox.Text = settings.TexconvPath;
         DdsWarning.IsChecked = settings.WarnBeforeDdsReencode;
+        choices[Math.Max(0, Array.IndexOf(SecondTangentValues, settings.SecondTangent))].IsChecked = true;
         Localize(Math.Max(0, Array.IndexOf(LanguageValues, settings.Language)), Math.Max(0, Array.IndexOf(ThemeValues, settings.Theme)));
         LanguageBox.SelectionChanged += (_, _) =>
         {
@@ -68,7 +77,11 @@ internal partial class SettingsWindow : Window
         Theme = ThemeValues[Math.Max(0, ThemeBox.SelectedIndex)],
         TexconvPath = TexconvBox.Text.Trim(),
         WarnBeforeDdsReencode = DdsWarning.IsChecked == true,
+        SecondTangent = SecondTangentValues[Math.Max(0, Array.FindIndex(SecondTangentButtons, b => b.IsChecked == true))],
     };
+
+    /// <summary>The second-tangent choices, in <see cref="SecondTangentValues"/>' order. Only their text follows the language.</summary>
+    internal System.Windows.Controls.RadioButton[] SecondTangentButtons => new[] { SecondTangentAlways, SecondTangentMatched, SecondTangentLeave };
 
     internal System.Windows.Controls.ComboBox LanguageChoice => LanguageBox;
 

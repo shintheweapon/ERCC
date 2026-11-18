@@ -7,7 +7,8 @@ using ERConventionChecker.Core.Settings;
 namespace ERConventionChecker.Cli;
 
 /// <summary>
-/// ercc check &lt;files or folders&gt;... [--json] [--lang en|zh-CN]. Exit code 0 when every result is Pass or Info,
+/// ercc check &lt;files or folders&gt;... [--json] [--lang en|zh-CN], and ercc fix (<see cref="FixCommand"/>).
+/// check: exit code 0 when every result is Pass or Info,
 /// 1 when any is Fail or Inconclusive (Need User Review alone gives 0), 2 on a read error or a bad argument. Without --lang, the text follows the
 /// saved language setting, which by default follows the system language.
 /// </summary>
@@ -20,6 +21,8 @@ public static class CliApp
         var culture = Text.ForSetting(settings.Language, systemCulture);
         bool json = false;
         var inputs = new List<string>();
+        if (args.Length > 0 && args[0] == "fix")
+            return FixCommand.Run(args, output, error, culture, settings);
         if (args.Length == 0 || args[0] != "check")
             return Usage(error, culture);
         for (int i = 1; i < args.Length; i++)
@@ -41,13 +44,8 @@ public static class CliApp
         }
         if (inputs.Count == 0)
             return Usage(error, culture);
-        var missing = inputs.Where(p => !File.Exists(p) && !Directory.Exists(p)).ToList();
-        if (missing.Count > 0)
-        {
-            foreach (var p in missing)
-                error.WriteLine($"{Path.GetFileName(p)}: {Text.Fill(Text.Get("cli.read_error", culture), new Dictionary<string, object> { ["message"] = "not found" })}");
+        if (ReportMissing(inputs, error, culture))
             return Error;
-        }
         var files = FileDiscovery.FlverFiles(inputs);
         if (files.Count == 0)
         {
@@ -94,7 +92,16 @@ public static class CliApp
         }));
     }
 
-    static int Usage(TextWriter error, CultureInfo culture)
+    /// <summary>Writes a line for each input that is neither a file nor a folder; true when there was one.</summary>
+    internal static bool ReportMissing(IEnumerable<string> inputs, TextWriter error, CultureInfo culture)
+    {
+        var missing = inputs.Where(p => !File.Exists(p) && !Directory.Exists(p)).ToList();
+        foreach (var p in missing)
+            error.WriteLine($"{Path.GetFileName(p)}: {Text.Fill(Text.Get("cli.read_error", culture), new Dictionary<string, object> { ["message"] = "not found" })}");
+        return missing.Count > 0;
+    }
+
+    internal static int Usage(TextWriter error, CultureInfo culture)
     {
         error.WriteLine(Text.Get("cli.usage", culture));
         return Error;

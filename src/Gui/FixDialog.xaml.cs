@@ -1,0 +1,176 @@
+using System.Globalization;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using ERConventionChecker.Core.Checks;
+using ERConventionChecker.Core.Fixes;
+using ERConventionChecker.Core.Settings;
+using ERConventionChecker.Core.Writing;
+using Strings = ERConventionChecker.Core.Output.Text;
+
+namespace ERConventionChecker.Gui;
+
+/// <summary>
+/// Fix selected's last look before anything is written: the preview in three parts. Will be fixed lists each file's
+/// changes; Inconclusive items get a tick each, off by default, and are fixed only when ticked; won't be fixed lists
+/// refused files with the reason and items with nothing to change. Fix is counted by the files that will change.
+/// </summary>
+internal partial class FixDialog : Window
+{
+    readonly CultureInfo culture;
+    readonly List<string> willLines = new(), wontLines = new();
+    readonly List<(CheckBox Box, string File, int Mesh, string CheckId, bool Changes)> inconclusive = new();
+    readonly HashSet<string> changing = new(StringComparer.OrdinalIgnoreCase);
+
+    public FixDialog(IReadOnlyList<FileFixReport> preview, IReadOnlyList<CheckResult> inconclusiveResults, AppSettings settings,
+        CultureInfo culture, SystemLook system)
+    {
+        InitializeComponent();
+        this.culture = culture;
+        Title = T("gui.fix.title");
+        MaxHeight = SystemParameters.WorkArea.Height * 0.8;
+        string choice = T($"gui.settings.second_tangent.{(FixOptions.FromName(settings.SecondTangent) is { } o ? FixOptions.Name(o.SecondTangent) : "always").Replace('-', '_')}");
+        SettingsText.Text = Fill("gui.fix.settings", new() { ["second"] = choice });
+        CancelButton.Content = T("gui.cancel");
+
+        var asked = inconclusiveResults.Select(r => (r.File, r.Mesh, r.CheckId)).ToHashSet();
+        var byFile = preview.ToDictionary(r => Path.GetFileName(r.Path), StringComparer.OrdinalIgnoreCase);
+        foreach (var report in preview)
+        {
+            string file = Path.GetFileName(report.Path);
+            if (report.Status is FileFixStatus.Refused or FileFixStatus.Failed)
+            {
+                wontLines.Add(Fill("gui.fix.item", new() { ["check"] = file, ["text"] = T($"fix.kind.{report.Kind}") }));
+                continue;
+            }
+            var own = report.Outcomes.Where(o => !asked.Contains((file, o.Mesh, o.CheckId))).ToList();
+            var changes = own.Where(o => o.Status == FixStatus.Changed).ToList();
+            if (report.Status == FileFixStatus.WouldWrite && changes.Count > 0)
+            {
+                changing.Add(file);
+                willLines.Add(file);
+                willLines.AddRange(changes.Select(o => "  " + Line(o, Detail(o))));
+            }
+            var rest = own.Where(o => o.Status != FixStatus.Changed).ToList();
+            if (rest.Count > 0)
+            {
+                wontLines.Add(file);
+                wontLines.AddRange(rest.Select(o => "  " + Line(o, Prefixed(o))));
+            }
+        }
+        foreach (var result in inconclusiveResults)
+        {
+            byFile.TryGetValue(result.File, out var report);
+            var outcome = report?.Outcomes.FirstOrDefault(o => o.Mesh == result.Mesh && o.CheckId == result.CheckId);
+            string what = report is { Status: FileFixStatus.Refused or FileFixStatus.Failed } ? T($"fix.kind.{report.Kind}")
+                : outcome != null ? Prefixed(outcome) : "";
+            // A TextBlock, not a string: a string content reads its first underscore as an access key (HD_M shows as HDM).
+            var box = new CheckBox
+            {
+                Content = new TextBlock
+                {
+                    Text = $"{result.File}  {T("cli.mesh")} {result.Mesh}  {Item(result.CheckId, what)}",
+                    TextWrapping = TextWrapping.Wrap,
+                },
+                Margin = new Thickness(0, 2, 0, 2),
+            };
+            box.Checked += (_, _) => ShowCount();
+            box.Unchecked += (_, _) => ShowCount();
+            inconclusive.Add((box, result.File, result.Mesh, result.CheckId,
+                report?.Status == FileFixStatus.WouldWrite && outcome?.Status == FixStatus.Changed));
+        }
+
+        AddPart(Fill("gui.fix.will", new() { ["files"] = (double)changing.Count }), willLines);
+        if (inconclusive.Count > 0)
+        {
+            Parts.Children.Add(Heading(Fill("gui.fix.inconclusive", new() { ["items"] = (double)inconclusive.Count })));
+            foreach (var item in inconclusive)
+                Parts.Children.Add(item.Box);
+        }
+        AddPart(T("gui.fix.wont"), wontLines);
+        ShowCount();
+        SourceInitialized += (_, _) => Theme.Apply(this, settings.Theme, system);
+        Theme.Apply(this, settings.Theme, system);
+    }
+
+    /// <summary>The "will be fixed" part: each file's name, then its changes indented.</summary>
+    internal IReadOnlyList<string> WillBeFixedLines => willLines;
+
+    /// <summary>The "won't be fixed" part: refused files with the reason, and items with nothing to change.</summary>
+    internal IReadOnlyList<string> WontBeFixedLines => wontLines;
+
+    internal IReadOnlyList<CheckBox> InconclusiveBoxes => inconclusive.Select(i => i.Box).ToList();
+
+    /// <summary>An Inconclusive item's label, as shown next to its tick.</summary>
+    internal static string Label(CheckBox box) => ((TextBlock)box.Content).Text;
+
+    internal string SettingsLine => SettingsText.Text;
+
+    internal Button FixButtonControl => FixButton;
+
+    internal Button CancelButtonControl => CancelButton;
+
+    internal ScrollViewer Scroller => ListScroller;
+
+    /// <summary>The Inconclusive items ticked, by file name, mesh and check.</summary>
+    internal IReadOnlyList<(string File, int Mesh, string CheckId)> ConfirmedInconclusive =>
+        inconclusive.Where(i => i.Box.IsChecked == true).Select(i => (i.File, i.Mesh, i.CheckId)).ToList();
+
+    /// <summary>The files that will change with the current ticks.</summary>
+    internal int FilesToFix => changing.Union(inconclusive.Where(i => i.Changes && i.Box.IsChecked == true).Select(i => i.File),
+        StringComparer.OrdinalIgnoreCase).Count();
+
+    void ShowCount()
+    {
+        int files = FilesToFix;
+        FixButton.Content = Fill("gui.fix.fix_files", new() { ["files"] = (double)files });
+        FixButton.IsEnabled = files > 0;
+    }
+
+    void AddPart(string heading, IReadOnlyList<string> lines)
+    {
+        if (lines.Count == 0)
+            return;
+        Parts.Children.Add(Heading(heading));
+        foreach (var line in lines)
+        {
+            bool fileLine = !line.StartsWith(' ');
+            Parts.Children.Add(new TextBlock
+            {
+                Text = line.TrimStart(),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(fileLine ? 0 : 16, fileLine ? 4 : 1, 0, 1),
+                FontWeight = fileLine ? FontWeights.SemiBold : FontWeights.Normal,
+            });
+        }
+    }
+
+    static TextBlock Heading(string text) => new()
+    {
+        Text = text,
+        FontWeight = FontWeights.SemiBold,
+        FontSize = 15,
+        Margin = new Thickness(0, 12, 0, 4),
+    };
+
+    string Line(MeshFixOutcome o, string text) => $"{T("cli.mesh")} {o.Mesh}  {Item(o.CheckId, text)}";
+
+    /// <summary>A check's name and what happens to it, joined as the language writes it (": " or "：").</summary>
+    string Item(string checkId, string text) => Fill("gui.fix.item", new() { ["check"] = Strings.CheckName(checkId, culture), ["text"] = text });
+
+    string Detail(MeshFixOutcome o) => Strings.Fill(T(o.DetailKey), o.Numbers.ToDictionary(n => n.Key, n => (object)n.Value));
+
+    /// <summary>The outcome's text with its status in front, as <c>ercc fix</c> writes it.</summary>
+    string Prefixed(MeshFixOutcome o) => Fill(o.Status switch
+    {
+        FixStatus.Changed => "cli.fix.would_fix",
+        FixStatus.Unchanged => "cli.fix.unchanged",
+        _ => "cli.fix.not_fixable",
+    }, new() { ["detail"] = Detail(o) });
+
+    string T(string key) => Strings.Get(key, culture);
+
+    string Fill(string key, Dictionary<string, object> values) => Strings.Fill(T(key), values);
+
+    void OnFix(object sender, RoutedEventArgs e) => DialogResult = true;
+}

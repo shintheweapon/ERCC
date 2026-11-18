@@ -10,4 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\extern\SoulsFormatsNEXT\SoulsFormats\SoulsFormats.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Core.Tests" />
+  </ItemGroup>
 </Project>

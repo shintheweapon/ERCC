@@ -35,7 +35,10 @@
   <data name="culling.on" xml:space="preserve"><value>on</value></data>
   <data name="culling.off" xml:space="preserve"><value>off</value></data>
   <data name="culling.mixed" xml:space="preserve"><value>on in some face sets, off in others</value></data>
-  <data name="cli.usage" xml:space="preserve"><value>Usage: ercc check &lt;files or folders&gt;... [--json] [--lang en|zh-CN]</value></data>
+  <data name="cli.usage" xml:space="preserve"><value>Usage: ercc check &lt;files or folders&gt;... [--json] [--lang en|zh-CN]
+       ercc fix &lt;files or folders&gt;... [--select all|failing|failing-high|failing-high-medium|low-or-inconclusive]
+            [--checks winding,tangent,w_rule,cloth_w,normal_w] [--confirm-inconclusive]
+            [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]</value></data>
   <data name="cli.read_error" xml:space="preserve"><value>could not be read: {message}</value></data>
   <data name="cli.no_files" xml:space="preserve"><value>No .flver files found.</value></data>
   <data name="cli.summary" xml:space="preserve"><value>{files} files: {pass} pass, {review} need user review, {fail} fail, {inconclusive} inconclusive, {errors} not read</value></data>
@@ -60,7 +63,6 @@
   <data name="gui.select.clear" xml:space="preserve"><value>Clear selection</value></data>
   <data name="gui.ticked" xml:space="preserve"><value>{ticked} selected</value></data>
   <data name="gui.fix" xml:space="preserve"><value>Fix selected</value></data>
-  <data name="gui.fix_later" xml:space="preserve"><value>Fixes come in a later build.</value></data>
   <data name="gui.confidence_link" xml:space="preserve"><value>How confidence is set</value></data>
   <data name="gui.confidence_help" xml:space="preserve"><value>The lowest of three levels: how reliable the check is (tangent direction, W rule, winding order and NormalW high; W on _cloth meshes medium), how many triangles or corners were counted (under 30 low, under 300 medium), and how far the result is from its limit (under 1 point low, under 4 points medium; for the median cosine of tangent direction, under 0.02 low, under 0.05 medium). The limit is the Pass limit (95%, or a cosine of 0.9) for Pass and Need User Review, and the Fail limit (50%, or 0.5) for Fail.</value></data>
   <data name="gui.status.checking" xml:space="preserve"><value>Checked {done} of {files} files</value></data>
@@ -105,4 +107,73 @@
   <data name="gui.filter.files" xml:space="preserve"><value>Filter files:</value></data>
   <data name="gui.filter.shown" xml:space="preserve"><value>{shown} of {total} rows shown</value></data>
   <data name="gui.ticked_hidden" xml:space="preserve"><value>{ticked} selected, {hidden} of them hidden by filters</value></data>
+  <data name="cli.fix.fixed" xml:space="preserve"><value>fixed: {detail}</value></data>
+  <data name="cli.fix.would_fix" xml:space="preserve"><value>would fix: {detail}</value></data>
+  <data name="cli.fix.unchanged" xml:space="preserve"><value>unchanged: {detail}</value></data>
+  <data name="cli.fix.not_fixable" xml:space="preserve"><value>not fixable: {detail}</value></data>
+  <data name="cli.fix.skipped" xml:space="preserve"><value>skipped: Inconclusive; add --confirm-inconclusive to fix it</value></data>
+  <data name="cli.fix.second_left" xml:space="preserve"><value>the second tangent differs from the first, so it was left as it is</value></data>
+  <data name="cli.fix.backup" xml:space="preserve"><value>backup: {path}</value></data>
+  <data name="cli.fix.after" xml:space="preserve"><value>after the fix: {pass} pass, {review} need user review, {fail} fail, {inconclusive} inconclusive</value></data>
+  <data name="cli.fix.nothing" xml:space="preserve"><value>nothing to change</value></data>
+  <data name="cli.fix.not_fixed" xml:space="preserve"><value>not fixed: {reason} ({message})</value></data>
+  <data name="cli.fix.leftover" xml:space="preserve"><value>left as it is: {name} (from an earlier run)</value></data>
+  <data name="cli.fix.summary" xml:space="preserve"><value>{files} files: {fixed} fixed, {nothing} with nothing to change, {not_fixed} not fixed</value></data>
+  <data name="cli.fix.summary_dry" xml:space="preserve"><value>{files} files: {fixed} would be fixed, {nothing} with nothing to change, {not_fixed} would not be fixed</value></data>
+  <data name="cli.fix.dry_run_hint" xml:space="preserve"><value>Nothing was written. To fix these files, run the same command without --dry-run.</value></data>
+  <data name="fix.kind.changed" xml:space="preserve"><value>the file changed since it was checked</value></data>
+  <data name="fix.kind.missing" xml:space="preserve"><value>the file is missing</value></data>
+  <data name="fix.kind.read_only" xml:space="preserve"><value>the file is read-only</value></data>
+  <data name="fix.kind.unreadable" xml:space="preserve"><value>the file can't be read</value></data>
+  <data name="fix.kind.backup_blocked" xml:space="preserve"><value>_backup next to the file is a file, not a folder</value></data>
+  <data name="fix.kind.backup_failed" xml:space="preserve"><value>the backup couldn't be made; the file is unchanged</value></data>
+  <data name="fix.kind.write_failed" xml:space="preserve"><value>the new file couldn't be written; the file is unchanged</value></data>
+  <data name="fix.kind.replace_failed" xml:space="preserve"><value>the file couldn't be replaced; it is unchanged</value></data>
+  <data name="fix.kind.restored_from_backup" xml:space="preserve"><value>the file couldn't be replaced; the original was copied back from the backup</value></data>
+  <data name="fix.kind.restore_failed" xml:space="preserve"><value>the file couldn't be replaced or put back; the original is in the backup folder</value></data>
+  <data name="winding.fix_reversed" xml:space="preserve"><value>reversed the winding order (face sets: {face_sets}, triangles: {triangles})</value></data>
+  <data name="winding.fix_already" xml:space="preserve"><value>the winding order already follows the convention</value></data>
+  <data name="winding.fix_strip" xml:space="preserve"><value>a face set that needs reversing is a triangle strip</value></data>
+  <data name="winding.fix_no_mesh" xml:space="preserve"><value>the file has no such mesh</value></data>
+  <data name="tangent.fix_rebuilt" xml:space="preserve"><value>rebuilt the tangents along +V (vertices changed: {vertices}, kept: {kept}, second tangents changed: {second})</value></data>
+  <data name="tangent.fix_already" xml:space="preserve"><value>the tangents already lie along +V</value></data>
+  <data name="tangent.fix_no_tangents" xml:space="preserve"><value>the mesh has no tangents</value></data>
+  <data name="tangent.fix_no_uvs" xml:space="preserve"><value>the mesh has no UVs</value></data>
+  <data name="tangent.fix_no_triangles" xml:space="preserve"><value>the mesh has no triangles to count</value></data>
+  <data name="tangent.fix_no_mesh" xml:space="preserve"><value>the file has no such mesh</value></data>
+  <data name="w_rule.fix_set" xml:space="preserve"><value>set W by the W rule (vertices changed: {vertices}, second tangents changed: {second})</value></data>
+  <data name="w_rule.fix_already" xml:space="preserve"><value>W already follows the W rule</value></data>
+  <data name="w_rule.fix_cloth" xml:space="preserve"><value>a _cloth mesh, whose W follows the _cloth rule instead</value></data>
+  <data name="w_rule.fix_no_tangents" xml:space="preserve"><value>the mesh has no tangents</value></data>
+  <data name="w_rule.fix_no_triangles" xml:space="preserve"><value>the mesh has no triangles to count</value></data>
+  <data name="w_rule.fix_no_mesh" xml:space="preserve"><value>the file has no such mesh</value></data>
+  <data name="cloth_w.fix_set" xml:space="preserve"><value>set W to -1 (vertices changed: {vertices}, second tangents changed: {second})</value></data>
+  <data name="cloth_w.fix_already" xml:space="preserve"><value>W is already -1</value></data>
+  <data name="cloth_w.fix_not_cloth" xml:space="preserve"><value>not a _cloth mesh</value></data>
+  <data name="cloth_w.fix_no_tangents" xml:space="preserve"><value>the mesh has no tangents</value></data>
+  <data name="cloth_w.fix_no_mesh" xml:space="preserve"><value>the file has no such mesh</value></data>
+  <data name="normal_w.fix_zeroed" xml:space="preserve"><value>set NormalW to 0 (vertices changed: {vertices})</value></data>
+  <data name="normal_w.fix_already" xml:space="preserve"><value>NormalW is already 0</value></data>
+  <data name="normal_w.fix_unweighted" xml:space="preserve"><value>UseBoneWeights is off, so NormalW is left as it is</value></data>
+  <data name="normal_w.fix_no_mesh" xml:space="preserve"><value>the file has no such mesh</value></data>
+  <data name="culling.fix_none" xml:space="preserve"><value>this check has no fix</value></data>
+  <data name="use_bone_weights.fix_none" xml:space="preserve"><value>this check has no fix</value></data>
+  <data name="gui.settings.second_tangent" xml:space="preserve"><value>Second tangent</value></data>
+  <data name="gui.settings.second_tangent.always" xml:space="preserve"><value>Always copy the first tangent into the second tangent (default)</value></data>
+  <data name="gui.settings.second_tangent.copy_where_matched" xml:space="preserve"><value>On meshes where the second tangent matched the first tangent, copy the first tangent; keep the others</value></data>
+  <data name="gui.settings.second_tangent.leave" xml:space="preserve"><value>Leave the second tangent as it is</value></data>
+  <data name="gui.settings.second_tangent_note" xml:space="preserve"><value>The checks don't read a vertex's second tangent. In most of the game's meshes that store one, it's a copy of the first tangent. Always copy overwrites a second tangent that differs; what such a tangent is for isn't known.</value></data>
+  <data name="gui.fix.title" xml:space="preserve"><value>Fix selected</value></data>
+  <data name="gui.fix.settings" xml:space="preserve"><value>Second tangent, as set in Settings: {second}. Originals go to _backup\&lt;date and time&gt;\ next to each file.</value></data>
+  <data name="gui.fix.will" xml:space="preserve"><value>Will be fixed ({files} files)</value></data>
+  <data name="gui.fix.inconclusive" xml:space="preserve"><value>Inconclusive: fixed only if you tick it ({items})</value></data>
+  <data name="gui.fix.wont" xml:space="preserve"><value>Won't be fixed</value></data>
+  <data name="gui.fix.fix_files" xml:space="preserve"><value>Fix {files} files</value></data>
+  <data name="gui.fix.not_fixed" xml:space="preserve"><value>These files weren't fixed:
+{list}</value></data>
+  <data name="gui.status.previewing" xml:space="preserve"><value>Looking at what would change: {done} of {files} files</value></data>
+  <data name="gui.status.fixing" xml:space="preserve"><value>Fixing: {done} of {files} files</value></data>
+  <data name="gui.status.fix_cancelled" xml:space="preserve"><value>Fix cancelled; nothing was changed.</value></data>
+  <data name="gui.status.fixed" xml:space="preserve"><value>{fixed} files fixed, {not_fixed} not fixed; originals in _backup next to each file</value></data>
+  <data name="gui.fix.item" xml:space="preserve"><value>{check}: {text}</value></data>
 </root>

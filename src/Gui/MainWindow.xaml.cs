@@ -56,7 +56,6 @@ internal partial class MainWindow : Window
         Localized("gui.confidence_link", s => HelpLinkText.Text = s);
         Localized("gui.confidence_help", s => HelpText.Text = s);
         Localized("gui.fix", s => FixButton.Content = s);
-        Localized("gui.fix_later", s => { FixLater.Text = s; FixButton.ToolTip = s; });
         Localized("gui.cancel", s => CancelButton.Content = s);
         Localized("gui.group.expand_all", s => ExpandAllButton.Content = s);
         Localized("gui.group.collapse_all", s => CollapseAllButton.Content = s);
@@ -149,6 +148,7 @@ internal partial class MainWindow : Window
         int hidden = rows.HiddenTickedCount;
         TickCount.Text = Strings.Fill(Strings.Get(hidden > 0 ? "gui.ticked_hidden" : "gui.ticked", culture),
             new Dictionary<string, object> { ["ticked"] = (double)rows.TickedCount, ["hidden"] = (double)hidden });
+        ShowFixButton();
     }
 
     void ShowNormalMapsState()

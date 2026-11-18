@@ -35,7 +35,10 @@
   <data name="culling.on" xml:space="preserve"><value>开启</value></data>
   <data name="culling.off" xml:space="preserve"><value>关闭</value></data>
   <data name="culling.mixed" xml:space="preserve"><value>部分面集开启，部分关闭</value></data>
-  <data name="cli.usage" xml:space="preserve"><value>用法：ercc check &lt;文件或文件夹&gt;... [--json] [--lang en|zh-CN]</value></data>
+  <data name="cli.usage" xml:space="preserve"><value>用法：ercc check &lt;文件或文件夹&gt;... [--json] [--lang en|zh-CN]
+      ercc fix &lt;文件或文件夹&gt;... [--select all|failing|failing-high|failing-high-medium|low-or-inconclusive]
+           [--checks winding,tangent,w_rule,cloth_w,normal_w] [--confirm-inconclusive]
+           [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]</value></data>
   <data name="cli.read_error" xml:space="preserve"><value>无法读取：{message}</value></data>
   <data name="cli.no_files" xml:space="preserve"><value>未找到 .flver 文件。</value></data>
   <data name="cli.summary" xml:space="preserve"><value>{files} 个文件：通过 {pass} 项，需用户复核 {review} 项，未通过 {fail} 项，无法判定 {inconclusive} 项，{errors} 个文件无法读取</value></data>
@@ -60,7 +63,6 @@
   <data name="gui.select.clear" xml:space="preserve"><value>清除已选项</value></data>
   <data name="gui.ticked" xml:space="preserve"><value>已选 {ticked} 项</value></data>
   <data name="gui.fix" xml:space="preserve"><value>修复所选</value></data>
-  <data name="gui.fix_later" xml:space="preserve"><value>修复功能将在后续版本中提供。</value></data>
   <data name="gui.confidence_link" xml:space="preserve"><value>可信度如何确定</value></data>
   <data name="gui.confidence_help" xml:space="preserve"><value>取三项中最低的一项：检查项本身的可靠性（切线方向、W 规则、环绕顺序、NormalW 为高；_cloth 网格的 W 为中）、计数的三角形或角点数量（少于 30 为低，少于 300 为中），以及结果与界限的距离（不足 1 个百分点为低，不足 4 个百分点为中；切线方向的余弦中位数相差不足 0.02 为低，不足 0.05 为中）。通过和需用户复核以通过界限（95%，或余弦 0.9）为准，未通过以未通过界限（50%，或 0.5）为准。</value></data>
   <data name="gui.status.checking" xml:space="preserve"><value>已检查 {done} / {files} 个文件</value></data>
@@ -105,4 +107,73 @@
   <data name="gui.filter.files" xml:space="preserve"><value>筛选文件：</value></data>
   <data name="gui.filter.shown" xml:space="preserve"><value>显示 {shown} / {total} 行</value></data>
   <data name="gui.ticked_hidden" xml:space="preserve"><value>已选 {ticked} 项，其中 {hidden} 项被筛选隐藏</value></data>
+  <data name="cli.fix.fixed" xml:space="preserve"><value>已修复：{detail}</value></data>
+  <data name="cli.fix.would_fix" xml:space="preserve"><value>将修复：{detail}</value></data>
+  <data name="cli.fix.unchanged" xml:space="preserve"><value>无需更改：{detail}</value></data>
+  <data name="cli.fix.not_fixable" xml:space="preserve"><value>无法修复：{detail}</value></data>
+  <data name="cli.fix.skipped" xml:space="preserve"><value>已跳过：无法判定；如需修复，请加上 --confirm-inconclusive</value></data>
+  <data name="cli.fix.second_left" xml:space="preserve"><value>第二组切线与第一组切线不同，已保持原样</value></data>
+  <data name="cli.fix.backup" xml:space="preserve"><value>备份：{path}</value></data>
+  <data name="cli.fix.after" xml:space="preserve"><value>修复后：通过 {pass} 项，需用户复核 {review} 项，未通过 {fail} 项，无法判定 {inconclusive} 项</value></data>
+  <data name="cli.fix.nothing" xml:space="preserve"><value>无需更改</value></data>
+  <data name="cli.fix.not_fixed" xml:space="preserve"><value>未修复：{reason}（{message}）</value></data>
+  <data name="cli.fix.leftover" xml:space="preserve"><value>已保持原样：{name}（之前运行留下的文件）</value></data>
+  <data name="cli.fix.summary" xml:space="preserve"><value>{files} 个文件：{fixed} 个已修复，{nothing} 个无需更改，{not_fixed} 个未修复</value></data>
+  <data name="cli.fix.summary_dry" xml:space="preserve"><value>{files} 个文件：{fixed} 个将修复，{nothing} 个无需更改，{not_fixed} 个将不修复</value></data>
+  <data name="cli.fix.dry_run_hint" xml:space="preserve"><value>预演：未写入任何文件。如需修复这些文件，请去掉 --dry-run 后运行同一命令。</value></data>
+  <data name="fix.kind.changed" xml:space="preserve"><value>文件在检查后已被更改</value></data>
+  <data name="fix.kind.missing" xml:space="preserve"><value>文件不存在</value></data>
+  <data name="fix.kind.read_only" xml:space="preserve"><value>文件为只读</value></data>
+  <data name="fix.kind.unreadable" xml:space="preserve"><value>无法读取文件</value></data>
+  <data name="fix.kind.backup_blocked" xml:space="preserve"><value>文件旁的 _backup 是文件而不是文件夹</value></data>
+  <data name="fix.kind.backup_failed" xml:space="preserve"><value>无法创建备份；文件未改动</value></data>
+  <data name="fix.kind.write_failed" xml:space="preserve"><value>无法写入新文件；文件未改动</value></data>
+  <data name="fix.kind.replace_failed" xml:space="preserve"><value>无法替换文件；文件未改动</value></data>
+  <data name="fix.kind.restored_from_backup" xml:space="preserve"><value>无法替换文件；已从备份复制回原文件</value></data>
+  <data name="fix.kind.restore_failed" xml:space="preserve"><value>无法替换或复原文件；原文件在备份文件夹中</value></data>
+  <data name="winding.fix_reversed" xml:space="preserve"><value>反转了 {face_sets} 个面组的环绕顺序（{triangles} 个三角形）</value></data>
+  <data name="winding.fix_already" xml:space="preserve"><value>环绕顺序已符合约定</value></data>
+  <data name="winding.fix_strip" xml:space="preserve"><value>需要反转的面组是三角形条带</value></data>
+  <data name="winding.fix_no_mesh" xml:space="preserve"><value>文件中没有这个网格</value></data>
+  <data name="tangent.fix_rebuilt" xml:space="preserve"><value>沿 +V 重建了 {vertices} 个切线（{kept} 个保持原样）；第二组切线更改了 {second} 个</value></data>
+  <data name="tangent.fix_already" xml:space="preserve"><value>切线已沿 +V</value></data>
+  <data name="tangent.fix_no_tangents" xml:space="preserve"><value>网格没有切线</value></data>
+  <data name="tangent.fix_no_uvs" xml:space="preserve"><value>网格没有 UV</value></data>
+  <data name="tangent.fix_no_triangles" xml:space="preserve"><value>网格没有可统计的三角形</value></data>
+  <data name="tangent.fix_no_mesh" xml:space="preserve"><value>文件中没有这个网格</value></data>
+  <data name="w_rule.fix_set" xml:space="preserve"><value>按 W 规则设置了 {vertices} 个顶点的 W；第二组切线更改了 {second} 个</value></data>
+  <data name="w_rule.fix_already" xml:space="preserve"><value>W 已符合 W 规则</value></data>
+  <data name="w_rule.fix_cloth" xml:space="preserve"><value>_cloth 网格，其 W 按 _cloth 规则</value></data>
+  <data name="w_rule.fix_no_tangents" xml:space="preserve"><value>网格没有切线</value></data>
+  <data name="w_rule.fix_no_triangles" xml:space="preserve"><value>网格没有可统计的三角形</value></data>
+  <data name="w_rule.fix_no_mesh" xml:space="preserve"><value>文件中没有这个网格</value></data>
+  <data name="cloth_w.fix_set" xml:space="preserve"><value>将 {vertices} 个顶点的 W 设为 -1；第二组切线更改了 {second} 个</value></data>
+  <data name="cloth_w.fix_already" xml:space="preserve"><value>W 已为 -1</value></data>
+  <data name="cloth_w.fix_not_cloth" xml:space="preserve"><value>不是 _cloth 网格</value></data>
+  <data name="cloth_w.fix_no_tangents" xml:space="preserve"><value>网格没有切线</value></data>
+  <data name="cloth_w.fix_no_mesh" xml:space="preserve"><value>文件中没有这个网格</value></data>
+  <data name="normal_w.fix_zeroed" xml:space="preserve"><value>将 {vertices} 个顶点的 NormalW 设为 0</value></data>
+  <data name="normal_w.fix_already" xml:space="preserve"><value>NormalW 已为 0</value></data>
+  <data name="normal_w.fix_unweighted" xml:space="preserve"><value>UseBoneWeights 未开启，NormalW 保持原样</value></data>
+  <data name="normal_w.fix_no_mesh" xml:space="preserve"><value>文件中没有这个网格</value></data>
+  <data name="culling.fix_none" xml:space="preserve"><value>此检查项没有修复功能</value></data>
+  <data name="use_bone_weights.fix_none" xml:space="preserve"><value>此检查项没有修复功能</value></data>
+  <data name="gui.settings.second_tangent" xml:space="preserve"><value>第二组切线</value></data>
+  <data name="gui.settings.second_tangent.always" xml:space="preserve"><value>始终将第一组切线复制到第二组切线（默认）</value></data>
+  <data name="gui.settings.second_tangent.copy_where_matched" xml:space="preserve"><value>在第二组切线与第一组切线一致的网格上复制第一组切线，其余网格保持原样</value></data>
+  <data name="gui.settings.second_tangent.leave" xml:space="preserve"><value>第二组切线保持原样</value></data>
+  <data name="gui.settings.second_tangent_note" xml:space="preserve"><value>检查不读取顶点的第二组切线。游戏中存有第二组切线的网格，大多是第一组切线的副本。“始终复制”会覆盖与第一组切线不同的第二组切线；这类切线的用途尚不清楚。</value></data>
+  <data name="gui.fix.title" xml:space="preserve"><value>修复所选</value></data>
+  <data name="gui.fix.settings" xml:space="preserve"><value>第二组切线（按设置）：{second}。原文件会复制到各文件旁的 _backup\&lt;日期时间&gt;\ 中。</value></data>
+  <data name="gui.fix.will" xml:space="preserve"><value>将修复（{files} 个文件）</value></data>
+  <data name="gui.fix.inconclusive" xml:space="preserve"><value>无法判定：勾选后才会修复（{items} 项）</value></data>
+  <data name="gui.fix.wont" xml:space="preserve"><value>不会修复</value></data>
+  <data name="gui.fix.fix_files" xml:space="preserve"><value>修复 {files} 个文件</value></data>
+  <data name="gui.fix.not_fixed" xml:space="preserve"><value>以下文件未修复：
+{list}</value></data>
+  <data name="gui.status.previewing" xml:space="preserve"><value>正在查看将要更改的内容：{done}/{files} 个文件</value></data>
+  <data name="gui.status.fixing" xml:space="preserve"><value>正在修复：{done}/{files} 个文件</value></data>
+  <data name="gui.status.fix_cancelled" xml:space="preserve"><value>已取消修复；未做任何更改。</value></data>
+  <data name="gui.status.fixed" xml:space="preserve"><value>{fixed} 个文件已修复，{not_fixed} 个未修复；原文件在各文件旁的 _backup 中</value></data>
+  <data name="gui.fix.item" xml:space="preserve"><value>{check}：{text}</value></data>
 </root>

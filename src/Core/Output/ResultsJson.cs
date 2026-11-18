@@ -11,6 +11,12 @@ public static class ResultsJson
     {
         /// <summary>Why the file couldn't be read, when it couldn't.</summary>
         public Flver.ReadErrorKind? ReadErrorKind { get; init; }
+
+        /// <summary>
+        /// The SHA-256 of the file's bytes as they were checked (upper-case hex), or null when the bytes couldn't be
+        /// read. A fix compares it with the file's bytes, to refuse a file changed since its check. JSON leaves it out.
+        /// </summary>
+        public string? ContentHash { get; init; }
     }
 
     /// <summary>A read-error kind as a key: not_found, not_flver2 or unreadable.</summary>
