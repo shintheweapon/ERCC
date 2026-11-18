@@ -92,6 +92,49 @@ public class ReadingTests
     }
 
     [Fact]
+    public void ACheckKeepsTheFilesContentHash()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"ercc_{Guid.NewGuid():N}.flver");
+        try
+        {
+            SmallFlver().Write(path);
+            var bytes = File.ReadAllBytes(path);
+            var first = ERConventionChecker.Core.Input.FileDiscovery.Check(path);
+            Assert.Equal(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)), first.ContentHash);
+            Assert.Equal(first.ContentHash, ERConventionChecker.Core.Input.FileDiscovery.Check(path).ContentHash);
+            // One byte changed (the bounding box, so the file still reads) gives another hash.
+            bytes[0x30] ^= 1;
+            File.WriteAllBytes(path, bytes);
+            var changed = ERConventionChecker.Core.Input.FileDiscovery.Check(path);
+            Assert.Null(changed.ReadError);
+            Assert.NotEqual(first.ContentHash, changed.ContentHash);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void AMissingFileHasNoHashAndAnUnreadableOneHasItsBytesHash()
+    {
+        var missing = Path.Combine(Path.GetTempPath(), $"ercc_{Guid.NewGuid():N}.flver");
+        Assert.Null(ERConventionChecker.Core.Input.FileDiscovery.Check(missing).ContentHash);
+        var bad = Path.Combine(Path.GetTempPath(), $"ercc_{Guid.NewGuid():N}.flver");
+        File.WriteAllBytes(bad, new byte[] { 1, 2, 3, 4 });
+        try
+        {
+            var outcome = ERConventionChecker.Core.Input.FileDiscovery.Check(bad);
+            Assert.Equal(ReadErrorKind.NotFlver2, outcome.ReadErrorKind);
+            Assert.Equal(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(new byte[] { 1, 2, 3, 4 })), outcome.ContentHash);
+        }
+        finally
+        {
+            File.Delete(bad);
+        }
+    }
+
+    [Fact]
     public void AMissingFileIsNotFound()
     {
         var path = Path.Combine(Path.GetTempPath(), $"ercc_{Guid.NewGuid():N}.flver");

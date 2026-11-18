@@ -71,6 +71,26 @@ public sealed class CliTests : IDisposable
     }
 
     [Fact]
+    public void BackupFoldersInsideASearchedFolderAreSkipped()
+    {
+        WriteFlver("X.flver");
+        WriteFlver("_backup/20261118-120000/X.flver");
+        WriteFlver("_backup/20261118-120000/Gone.flver");
+        WriteFlver("sub/_BACKUP/20261118-120000/Y.flver");
+        WriteFlver("sub/not_backup/Z.flver");
+        var names = FileDiscovery.FlverFiles(new[] { folder }).Select(p => Path.GetRelativePath(folder, p).Replace('\\', '/'));
+        Assert.Equal(new[] { "sub/not_backup/Z.flver", "X.flver" }, names);
+    }
+
+    [Fact]
+    public void ABackupNamedDirectlyIsChecked()
+    {
+        var backup = Path.GetFullPath(WriteFlver("_backup/20261118-120000/Gone.flver"));
+        Assert.Equal(new[] { backup }, FileDiscovery.FlverFiles(new[] { backup }));
+        Assert.Equal(new[] { backup }, FileDiscovery.FlverFiles(new[] { Path.GetDirectoryName(backup)! }));
+    }
+
+    [Fact]
     public void FindingsExitOneAndTheTextNamesThem()
     {
         // The small FLVER's one triangle reversed: wound along its normals, a finding with low confidence (1 triangle).

@@ -30,30 +30,49 @@ public sealed class FlverReadException(string fileName, ReadErrorKind kind, stri
 public static class FlverSource
 {
     /// <summary>Reads a .flver file.</summary>
-    /// <exception cref="FlverReadException">When SoulsFormatsNEXT can't read the file.</exception>
-    public static FlverView Load(string path)
+    /// <exception cref="FlverReadException">When the file is missing or SoulsFormatsNEXT can't read it.</exception>
+    public static FlverView Load(string path) => FromBytes(Path.GetFileName(path), ReadBytes(path));
+
+    /// <summary>A file's bytes, read once, for <see cref="FromBytes"/> and for its content hash.</summary>
+    /// <exception cref="FlverReadException">When the file is missing (not found) or can't be opened (not a FLVER2).</exception>
+    public static byte[] ReadBytes(string path)
     {
         string name = Path.GetFileName(path);
         if (!File.Exists(path))
             throw new FlverReadException(name, ReadErrorKind.NotFound, "file not found", null);
+        try
+        {
+            return File.ReadAllBytes(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // As before reading by bytes: a file that can't be opened can't show a FLVER2 header.
+            throw new FlverReadException(name, ReadErrorKind.NotFlver2, e.Message, e);
+        }
+    }
+
+    /// <summary>Parses a .flver file's bytes.</summary>
+    /// <exception cref="FlverReadException">When SoulsFormatsNEXT can't read them.</exception>
+    public static FlverView FromBytes(string fileName, byte[] bytes)
+    {
         FLVER2 flver;
         try
         {
-            flver = FLVER2.Read(path);
+            flver = FLVER2.Read(bytes);
         }
         catch (Exception e)
         {
-            throw new FlverReadException(name, IsFlver2(path) ? ReadErrorKind.Unreadable : ReadErrorKind.NotFlver2, e.Message, e);
+            throw new FlverReadException(fileName, IsFlver2(bytes) ? ReadErrorKind.Unreadable : ReadErrorKind.NotFlver2, e.Message, e);
         }
-        return FromFlver(name, flver);
+        return FromFlver(fileName, flver);
     }
 
-    /// <summary>Whether the file's header says FLVER2; a file too short to say counts as not.</summary>
-    static bool IsFlver2(string path)
+    /// <summary>Whether the bytes' header says FLVER2; bytes too short to say count as not.</summary>
+    static bool IsFlver2(byte[] bytes)
     {
         try
         {
-            return FLVER2.Is(path);
+            return FLVER2.Is(bytes);
         }
         catch (Exception e) when (e is IOException or EndOfStreamException or ArgumentException or InvalidDataException)
         {

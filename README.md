@@ -63,8 +63,8 @@ unless Settings sets a theme.
 ercc check <files or folders>... [--json] [--lang en|zh-CN]
 ```
 
-- Folders are searched for `.flver` files, including subfolders; of files with the same name, the first in sorted
-  order is checked.
+- Folders are searched for `.flver` files, including subfolders, except `_backup` folders, where backups go; of files
+  with the same name, the first in sorted order is checked. A file named directly is checked wherever it is.
 - The text is in English or Simplified Chinese: the language given with `--lang`, or else the saved language setting
   (see [Settings](#settings)), which by default follows the system language. `--json` writes JSON with English keys.
 - The exit code is 0 when every result is Pass, Need User Review or Info, 1 when any is Fail or Inconclusive, and 2

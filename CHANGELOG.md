@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A folder search skips `_backup` folders, where backups of fixed files will go, in `ercc` and in the window; a file
+  named directly is still checked.
 - In the dark theme, a selected row is a calm slate with a bar in the Windows accent colour, instead of Fluent's light
   accent fill.
 - Filters like Excel's: a funnel in the tick boxes', Mesh index, Check, Result, Confidence and Detail headers opens a
