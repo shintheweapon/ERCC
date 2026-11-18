@@ -15,7 +15,7 @@ public sealed class WindingFix : IFix
 {
     public string CheckId => "winding";
 
-    public MeshFixOutcome Apply(FLVER2 flver, int mesh)
+    public MeshFixOutcome Apply(FLVER2 flver, int mesh, FixOptions options)
     {
         var view = FlverSource.MeshOf(flver, mesh);
         var faceSets = flver.Meshes[mesh].FaceSets;
@@ -57,13 +57,13 @@ public sealed class WindingFix : IFix
 /// W rule, on meshes without "_cloth" in the material file name: each vertex's W becomes the W rule's majority over
 /// its corners, counted one each as the check counts them, so the check's share can't fall (see
 /// <see cref="VertexFrames.RuleW"/> for ties). A vertex in no usable triangle keeps its W, made ±1 when it isn't. T is
-/// kept.
+/// kept. The second tangent's W follows when <see cref="SecondTangents.Copies"/> says so.
 /// </summary>
 public sealed class WRuleFix : IFix
 {
     public string CheckId => "w_rule";
 
-    public MeshFixOutcome Apply(FLVER2 flver, int mesh)
+    public MeshFixOutcome Apply(FLVER2 flver, int mesh, FixOptions options)
     {
         var view = FlverSource.MeshOf(flver, mesh);
         if (view.IsCloth)
@@ -73,8 +73,10 @@ public sealed class WRuleFix : IFix
         var frames = VertexFrames.Of(view);
         if (frames.None)
             return MeshFixOutcome.Of(CheckId, mesh, FixStatus.NotFixable, "no_triangles");
+        var target = flver.Meshes[mesh];
+        var second = new SecondW(target, options);
         int changed = 0;
-        var vertices = flver.Meshes[mesh].Vertices;
+        var vertices = target.Vertices;
         for (int v = 0; v < vertices.Count; v++)
         {
             var t = vertices[v].Tangents[0];
@@ -83,37 +85,44 @@ public sealed class WRuleFix : IFix
             {
                 vertices[v].Tangents[0] = new Vector4(t.X, t.Y, t.Z, w);
                 changed++;
+                second.Follow(vertices[v], w);
             }
         }
         return MeshFixOutcome.Of(CheckId, mesh, changed > 0 ? FixStatus.Changed : FixStatus.Unchanged,
-            changed > 0 ? "set" : "already", ("vertices", changed));
+            changed > 0 ? "set" : "already", ("vertices", changed), ("second", second.Changed), ("second_left", second.Left));
     }
 }
 
-/// <summary>W on _cloth meshes (material file name contains "_cloth"): W = -1 on every vertex. T is kept.</summary>
+/// <summary>
+/// W on _cloth meshes (material file name contains "_cloth"): W = -1 on every vertex. T is kept. The second tangent's W
+/// follows when <see cref="SecondTangents.Copies"/> says so.
+/// </summary>
 public sealed class ClothWFix : IFix
 {
     public string CheckId => "cloth_w";
 
-    public MeshFixOutcome Apply(FLVER2 flver, int mesh)
+    public MeshFixOutcome Apply(FLVER2 flver, int mesh, FixOptions options)
     {
         var view = FlverSource.MeshOf(flver, mesh);
         if (!view.IsCloth)
             return MeshFixOutcome.Of(CheckId, mesh, FixStatus.NotFixable, "not_cloth");
         if (view.Tangents.Count == 0)
             return MeshFixOutcome.Of(CheckId, mesh, FixStatus.NotFixable, "no_tangents");
+        var target = flver.Meshes[mesh];
+        var second = new SecondW(target, options);
         int changed = 0;
-        foreach (var vertex in flver.Meshes[mesh].Vertices)
+        foreach (var vertex in target.Vertices)
         {
             var t = vertex.Tangents[0];
             if (t.W != -1)
             {
                 vertex.Tangents[0] = new Vector4(t.X, t.Y, t.Z, -1);
                 changed++;
+                second.Follow(vertex, -1);
             }
         }
         return MeshFixOutcome.Of(CheckId, mesh, changed > 0 ? FixStatus.Changed : FixStatus.Unchanged,
-            changed > 0 ? "set" : "already", ("vertices", changed));
+            changed > 0 ? "set" : "already", ("vertices", changed), ("second", second.Changed), ("second_left", second.Left));
     }
 }
 
@@ -122,7 +131,7 @@ public sealed class NormalWFix : IFix
 {
     public string CheckId => "normal_w";
 
-    public MeshFixOutcome Apply(FLVER2 flver, int mesh)
+    public MeshFixOutcome Apply(FLVER2 flver, int mesh, FixOptions options)
     {
         var target = flver.Meshes[mesh];
         if (!target.UseBoneWeights)
@@ -135,5 +144,29 @@ public sealed class NormalWFix : IFix
         }
         return MeshFixOutcome.Of(CheckId, mesh, changed > 0 ? FixStatus.Changed : FixStatus.Unchanged,
             changed > 0 ? "zeroed" : "already", ("vertices", changed));
+    }
+}
+
+/// <summary>
+/// The second tangent's W for the W fixes: decided once per mesh, before the fix changes anything, then followed
+/// vertex by vertex where the first tangent's W changes.
+/// </summary>
+sealed class SecondW(FLVER2.Mesh mesh, FixOptions options)
+{
+    readonly bool copy = SecondTangents.Copies(mesh, options);
+
+    /// <summary>1 when the options left a differing second tangent alone (see <see cref="SecondTangents.Left"/>).</summary>
+    public int Left { get; } = SecondTangents.Left(mesh, options);
+
+    /// <summary>The vertices whose second tangent changed.</summary>
+    public int Changed { get; private set; }
+
+    public void Follow(FLVER.Vertex vertex, float w)
+    {
+        if (!copy || vertex.Tangents.Count < 2 || vertex.Tangents[1].W == w)
+            return;
+        var t = vertex.Tangents[1];
+        vertex.Tangents[1] = new Vector4(t.X, t.Y, t.Z, w);
+        Changed++;
     }
 }

@@ -34,6 +34,9 @@ public interface IFix
     /// <summary>The id of the check this fix answers (for example "winding").</summary>
     string CheckId { get; }
 
-    /// <summary>Applies the fix to the mesh at <paramref name="mesh"/>, which must exist.</summary>
-    MeshFixOutcome Apply(FLVER2 flver, int mesh);
+    /// <summary>
+    /// Applies the fix to the mesh at <paramref name="mesh"/>, which must exist, with <paramref name="options"/>
+    /// deciding what happens to the second tangent.
+    /// </summary>
+    MeshFixOutcome Apply(FLVER2 flver, int mesh, FixOptions options);
 }

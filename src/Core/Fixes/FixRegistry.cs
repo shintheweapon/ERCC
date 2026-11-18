@@ -20,10 +20,11 @@ public static class FixRegistry
     /// <summary>
     /// Applies the chosen fixes, each (mesh, check id) once, in <see cref="All"/>'s order and then mesh by mesh,
     /// whatever order they were given in. A check without a fix, or a mesh that isn't there, gives a not-fixable
-    /// outcome and changes nothing; those come last.
+    /// outcome and changes nothing; those come last. Without <paramref name="options"/>, <see cref="FixOptions.Default"/>.
     /// </summary>
-    public static IReadOnlyList<MeshFixOutcome> Apply(FLVER2 flver, IEnumerable<(int Mesh, string CheckId)> chosen)
+    public static IReadOnlyList<MeshFixOutcome> Apply(FLVER2 flver, IEnumerable<(int Mesh, string CheckId)> chosen, FixOptions? options = null)
     {
+        options ??= FixOptions.Default;
         var wanted = chosen.Distinct().ToList();
         var outcomes = new List<MeshFixOutcome>();
         foreach (var fix in All)
@@ -31,7 +32,7 @@ public static class FixRegistry
             foreach (int mesh in wanted.Where(w => w.CheckId == fix.CheckId).Select(w => w.Mesh).OrderBy(m => m))
             {
                 outcomes.Add(mesh >= 0 && mesh < flver.Meshes.Count
-                    ? fix.Apply(flver, mesh)
+                    ? fix.Apply(flver, mesh, options)
                     : MeshFixOutcome.Of(fix.CheckId, mesh, FixStatus.NotFixable, "no_mesh"));
             }
         }

@@ -28,7 +28,7 @@ public class FixRegressionTests(ITestOutputHelper log)
     /// <summary>
     /// Every vanilla part: break each convention and fix it (every check that passed before passes again); then each
     /// fix on the parts as they are, measured (what changed, how far rebuilt tangents are from the stored ones) and
-    /// run twice (the second run changes nothing).
+    /// run twice (the second run changes nothing). The second tangent, under the default option, follows the first.
     /// </summary>
     [RegressionFact]
     public void FixesRestoreBrokenPartsAndChangeLittleOnVanilla()
@@ -43,6 +43,8 @@ public class FixRegressionTests(ITestOutputHelper log)
         var reversedFaceSets = new List<string>();
         long secondTangentVertices = 0, mixedVertices = 0, wRuleVertices = 0, clothWVertices = 0, tangentWVertices = 0;
         int files = 0, meshes = 0, wRuleBetter = 0, wRuleOffAfter = 0;
+        int secondMeshes = 0, copyMeshes = 0, overwrittenMeshes = 0;
+        long secondChanged = 0;
         foreach (var path in FileDiscovery.FlverFiles(new[] { parts }))
         {
             files++;
@@ -54,17 +56,22 @@ public class FixRegressionTests(ITestOutputHelper log)
             var all = Enumerable.Range(0, original.Meshes.Count).SelectMany(m => Ids.Select(id => (m, id))).ToList();
 
             // Counts on the part as it is.
+            var keepsCopy = original.Meshes.Select(SecondTangents.KeepsCopy).ToList();
             for (int m = 0; m < original.Meshes.Count; m++)
             {
+                if (SecondTangents.Has(original.Meshes[m])) secondMeshes++;
+                if (keepsCopy[m]) copyMeshes++;
                 secondTangentVertices += original.Meshes[m].Vertices.Count(v => v.Tangents.Count > 1);
                 var frames = VertexFrames.Of(FlverSource.MeshOf(original, m));
                 mixedVertices += Enumerable.Range(0, frames.Used.Length).Count(v => frames.Used[v] && Math.Abs(frames.RuleSum[v]) < frames.TotalAngle[v]);
             }
 
             // Break every convention on every mesh, then fix them all: what passed before passes again.
+            // Where a mesh keeps a copy in its second tangent, the break turns that too, as a modder's file would have it.
             var broken = Copy(bytes);
-            foreach (var mesh in broken.Meshes)
+            for (int m = 0; m < broken.Meshes.Count; m++)
             {
+                var mesh = broken.Meshes[m];
                 foreach (var faceSet in mesh.FaceSets.Where(f => !f.TriangleStrip))
                     for (int i = 0; i + 2 < faceSet.Indices.Count; i += 3)
                         (faceSet.Indices[i + 1], faceSet.Indices[i + 2]) = (faceSet.Indices[i + 2], faceSet.Indices[i + 1]);
@@ -76,13 +83,34 @@ public class FixRegressionTests(ITestOutputHelper log)
                         var t = v.Tangents[0];
                         var turned = Vector3.Cross(v.Normals[0], new Vector3(t.X, t.Y, t.Z));
                         v.Tangents[0] = new Vector4(turned, -t.W);
+                        if (keepsCopy[m] && v.Tangents.Count > 1)
+                            v.Tangents[1] = v.Tangents[0];
                     }
                     if (mesh.UseBoneWeights && v.NormalWs.Count > 0)
                         v.NormalWs[0] = 1;
                 }
             }
+            var brokenFirst = broken.Meshes.Select(mesh => mesh.Vertices.Select(v => v.Tangents.Count > 0 ? v.Tangents[0] : Vector4.Zero).ToList()).ToList();
             FixRegistry.Apply(broken, all);
             var restored = Results(broken);
+            // With the default, a rebuilt first tangent is copied into the second; on a mesh that kept a copy, every
+            // vertex's second tangent equals its first.
+            for (int m = 0; m < broken.Meshes.Count; m++)
+            {
+                var vertices = broken.Meshes[m].Vertices;
+                for (int v = 0; v < vertices.Count; v++)
+                {
+                    if (vertices[v].Tangents.Count < 2)
+                        continue;
+                    var (was, first) = (brokenFirst[m][v], vertices[v].Tangents[0]);
+                    bool rebuilt = new Vector3(was.X, was.Y, was.Z) != new Vector3(first.X, first.Y, first.Z);
+                    if ((rebuilt || keepsCopy[m]) && vertices[v].Tangents[1] != first)
+                    {
+                        failures.Add($"{part} mesh {m} second tangent: differs from the first after break and fix");
+                        break;
+                    }
+                }
+            }
             foreach (var (key, result) in before.Where(b => b.Value.Verdict == Verdict.Pass && Ids.Contains(b.Key.Id)))
             {
                 if (!restored.TryGetValue(key, out var now) || now.Verdict != Verdict.Pass)
@@ -117,6 +145,8 @@ public class FixRegressionTests(ITestOutputHelper log)
                             if (id == "w_rule" && now != null) wRuleOffAfter += (int)(now.Numbers.GetValueOrDefault("counted") - now.Numbers.GetValueOrDefault("held"));
                             break;
                         case "tangent" when outcome.Status == FixStatus.Changed:
+                            secondChanged += (long)outcome.Numbers["second"];
+                            if (outcome.Numbers["second"] > 0 && !keepsCopy[m]) overwrittenMeshes++;
                             var cosines = new List<double>();
                             var vertices = copy.Meshes[m].Vertices;
                             for (int v = 0; v < vertices.Count; v++)
@@ -180,6 +210,8 @@ public class FixRegressionTests(ITestOutputHelper log)
             $"W rule fix: {wRuleVertices} vertices changed, {wRuleBetter} meshes' shares rose; off-rule corners left after it: {wRuleOffAfter}");
         report.AppendLine(CultureInfo.InvariantCulture, $"_cloth W fix: {clothWVertices} vertices changed");
         report.AppendLine(CultureInfo.InvariantCulture, $"Vertices with a second tangent: {secondTangentVertices}");
+        report.AppendLine(CultureInfo.InvariantCulture,
+            $"Second tangent: {secondMeshes} meshes store one, {copyMeshes} keep a copy (median cosine >= {SecondTangents.CopyCosine}), {secondMeshes - copyMeshes} differ; the tangent fix with the default changes it on {secondChanged} vertices and overwrites a differing one on {overwrittenMeshes} meshes");
         report.AppendLine(CultureInfo.InvariantCulture, $"Vertices on an unsplit mirror seam (W rule mixed across their corners): {mixedVertices}");
         report.AppendLine(CultureInfo.InvariantCulture, $"Failures: {failures.Count}");
         foreach (var kind in failures.GroupBy(f => System.Text.RegularExpressions.Regex.Replace(f.Split(':')[0], @"^\S+ mesh \d+ ?", "") + ": "

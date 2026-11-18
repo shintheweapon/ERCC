@@ -18,7 +18,13 @@ public class FixTests
     /// A FLVER2 with one mesh per view, built from the views' own data, so a test can start from
     /// <see cref="CheckTests.Quad"/>. Normals are stored as Float4 so that NormalW is kept.
     /// </summary>
-    internal static FLVER2 ToFlver(FLVER.LayoutType tangentType, params MeshView[] views)
+    internal static FLVER2 ToFlver(FLVER.LayoutType tangentType, params MeshView[] views) => ToFlver(tangentType, false, views);
+
+    /// <summary>
+    /// As <see cref="ToFlver(FLVER.LayoutType, MeshView[])"/>; with <paramref name="secondTangent"/>, the layout has a
+    /// second tangent member of the same type, and each vertex stores a copy of its first tangent there.
+    /// </summary>
+    internal static FLVER2 ToFlver(FLVER.LayoutType tangentType, bool secondTangent, params MeshView[] views)
     {
         var flver = new FLVER2();
         flver.Header.Version = 0x2001A;
@@ -30,6 +36,8 @@ public class FixTests
             new FLVER.LayoutMember(tangentType, FLVER.LayoutSemantic.Tangent),
             new FLVER.LayoutMember(FLVER.LayoutType.Float2, FLVER.LayoutSemantic.UV),
         });
+        if (secondTangent)
+            flver.BufferLayouts[0].Insert(3, new FLVER.LayoutMember(tangentType, FLVER.LayoutSemantic.Tangent, 1));
         foreach (var view in views)
         {
             flver.Materials.Add(new FLVER2.Material(view.Material, $@"data\Material\{view.MaterialFile}", 0));
@@ -42,6 +50,8 @@ public class FixTests
                 v.Normals.Add(view.Normals[i]);
                 v.NormalWs.Add(view.NormalW.Count > 0 ? view.NormalW[i] : 0);
                 if (view.Tangents.Count > 0)
+                    v.Tangents.Add(view.Tangents[i]);
+                if (secondTangent && view.Tangents.Count > 0)
                     v.Tangents.Add(view.Tangents[i]);
                 if (view.Uvs.Count > 0)
                     v.UVs.Add(new Vector3(view.Uvs[i], 0));
@@ -61,7 +71,7 @@ public class FixTests
     static FLVER2 ToFlver(params MeshView[] views) => ToFlver(FLVER.LayoutType.Float4, views);
 
     /// <summary>The check's single result on the FLVER2's first mesh, as the window would show it.</summary>
-    static CheckResult Checked(ICheck check, FLVER2 flver, int mesh = 0) =>
+    internal static CheckResult Checked(ICheck check, FLVER2 flver, int mesh = 0) =>
         Assert.Single(check.Run(FlverSource.FromFlver("test.flver", flver)), r => r.Mesh == mesh);
 
     /// <summary>
@@ -107,7 +117,7 @@ public class FixTests
     }
 
     /// <summary>The keys whose values differ between two snapshots.</summary>
-    static List<string> Changed(Dictionary<string, string> before, Dictionary<string, string> after) =>
+    internal static List<string> Changed(Dictionary<string, string> before, Dictionary<string, string> after) =>
         before.Keys.Union(after.Keys).Where(k => !before.TryGetValue(k, out var a) || !after.TryGetValue(k, out var b) || a != b)
             .OrderBy(k => k, StringComparer.Ordinal).ToList();
 
@@ -323,12 +333,12 @@ public class FixTests
     }
 
     [Fact]
-    public void ASecondTangentIsLeftAsItIs()
+    public void ADifferingSecondTangentIsLeftAsItIsWhereCopiesOnlyAreCopied()
     {
         var flver = ToFlver(CheckTests.Quad(tangent: new Vector4(1, 0, 0, -1)));
         foreach (var v in flver.Meshes[0].Vertices)
             v.Tangents.Add(new Vector4(0.25f, 0.5f, 0.75f, 1));
-        FixRegistry.Apply(flver, new[] { (0, "tangent"), (0, "w_rule") });
+        FixRegistry.Apply(flver, new[] { (0, "tangent"), (0, "w_rule") }, new FixOptions(SecondTangent.CopyWhereCopy));
         Assert.All(flver.Meshes[0].Vertices, v => Assert.Equal(new Vector4(0.25f, 0.5f, 0.75f, 1), v.Tangents[1]));
     }
 
