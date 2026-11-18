@@ -61,19 +61,41 @@ unless Settings sets a theme.
 
 ```
 ercc check <files or folders>... [--json] [--lang en|zh-CN]
+ercc fix <files or folders>... [--select <rule>] [--checks <id,...>] [--confirm-inconclusive]
+         [--second-tangent always|copy-where-copy|leave] [--dry-run] [--lang en|zh-CN]
 ```
 
 - Folders are searched for `.flver` files, including subfolders, except `_backup` folders, where backups go; of files
   with the same name, the first in sorted order is checked. A file named directly is checked wherever it is.
 - The text is in English or Simplified Chinese: the language given with `--lang`, or else the saved language setting
   (see [Settings](#settings)), which by default follows the system language. `--json` writes JSON with English keys.
-- The exit code is 0 when every result is Pass, Need User Review or Info, 1 when any is Fail or Inconclusive, and 2
-  when a file can't be read or an argument is wrong.
+- The exit code of `check` is 0 when every result is Pass, Need User Review or Info, 1 when any is Fail or
+  Inconclusive, and 2 when a file can't be read or an argument is wrong.
+
+`fix` checks each file, then fixes the results that a rule picks
+([`docs/CHECKS.md`](docs/CHECKS.md#fixes) says what each fix changes):
+- **`--select`** names the rule. The rules are the window's select buttons, written with hyphens: `all`, `failing`
+  (the default), `failing-high`, `failing-high-medium` and `low-or-inconclusive`. `all` also fixes results that
+  already pass, so it rebuilds their tangents too.
+- **`--checks`** keeps only the checks named: `winding`, `tangent`, `w_rule`, `cloth_w` and `normal_w`.
+- **Inconclusive results** are skipped unless `--confirm-inconclusive` is given. A Need User Review result is fixed
+  like a Fail when the rule picks it.
+- **Backups:** before a file changes, the original is copied to `_backup\<date and time>\` next to it, and the file is
+  replaced so that the original or the fixed file is always complete. A file that changed since its check, or is
+  read-only, is left alone.
+- **`--second-tangent`** says what happens to a vertex's second tangent, which the checks don't read: `always` copies
+  the fixed first tangent into it, `copy-where-copy` does so only where the second tangent was a copy of the first,
+  and `leave` never changes it. Without the option the saved setting applies, which is `always`.
+- **`--dry-run`** checks and fixes in memory only, and reports what would change; nothing is written. To fix the
+  files, run the same command without `--dry-run`.
+- **The exit code** is 2 when an argument is wrong, or a file can't be read, was refused or failed. Otherwise it is 1
+  when a result after the fix is Fail or Inconclusive (in a dry run, a result before the fix), and otherwise 0.
 
 ## Settings
 The window saves the settings, when Settings is closed with OK, in `%APPDATA%\ERConventionChecker\settings.json`.
 Without that file, or when it can't be read, the defaults apply: the system language, the system theme, no texconv
-path, and a warning before a DDS is re-encoded.
+path, and a warning before a DDS is re-encoded. `ercc fix` also reads `secondTangent` from it (`always`,
+`copy-where-copy` or `leave`; `always` by default); the window gets a choice for it in a later build.
 
 ## Tests
 

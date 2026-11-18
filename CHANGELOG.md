@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `ercc fix` fixes the results a rule picks: `--select` with the select buttons' rules (`failing` by default),
+  `--checks` to keep only some checks, and `--confirm-inconclusive` to include Inconclusive results. Each original is
+  backed up to `_backup\<date and time>\` next to it before the file is replaced, and the file is checked again.
+  `--dry-run` reports what would change and writes nothing. `--second-tangent` (`always`, `copy-where-copy` or
+  `leave`, or the new `secondTangent` setting) says what happens to a vertex's second tangent. The report is in
+  English or Chinese, as `check`'s is.
 - A folder search skips `_backup` folders, where backups of fixed files will go, in `ercc` and in the window; a file
   named directly is still checked.
 - In the dark theme, a selected row is a calm slate with a bar in the Windows accent colour, instead of Fluent's light

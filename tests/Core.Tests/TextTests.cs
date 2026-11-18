@@ -37,6 +37,33 @@ public class TextTests
         Assert.All(english.Keys, k => Assert.Equal(Holes(english[k]), Holes(chinese[k])));
     }
 
+    /// <summary>Every detail a fix gives (read from src/Core/Fixes), and the registry's own two.</summary>
+    static readonly string[] FixDetails =
+    {
+        "winding.fix_reversed", "winding.fix_already", "winding.fix_strip",
+        "tangent.fix_rebuilt", "tangent.fix_already", "tangent.fix_no_tangents", "tangent.fix_no_uvs", "tangent.fix_no_triangles",
+        "w_rule.fix_set", "w_rule.fix_already", "w_rule.fix_cloth", "w_rule.fix_no_tangents", "w_rule.fix_no_triangles",
+        "cloth_w.fix_set", "cloth_w.fix_already", "cloth_w.fix_not_cloth", "cloth_w.fix_no_tangents",
+        "normal_w.fix_zeroed", "normal_w.fix_already", "normal_w.fix_unweighted",
+    };
+
+    [Fact]
+    public void EveryFixDetailAndKindHasText()
+    {
+        var english = Strings(CultureInfo.InvariantCulture);
+        var keys = FixDetails
+            .Concat(Core.Fixes.FixRegistry.All.Select(f => $"{f.CheckId}.fix_no_mesh"))
+            .Concat(new[] { "culling.fix_none", "use_bone_weights.fix_none" })
+            .Concat(typeof(Core.Writing.FixKinds).GetFields().Select(f => $"fix.kind.{f.GetValue(null)}"))
+            .ToList();
+        Assert.Equal(20 + 5 + 2 + 10, keys.Count);
+        Assert.All(keys, k => Assert.True(english.ContainsKey(k), k));
+        // The fixes give no detail outside the list: each one run on a mesh it changes, and on one it can't fix.
+        var flver = FixTests.ToFlver(SoulsFormats.FLVER.LayoutType.Float4, CheckTests.Quad(reverse: true, tangent: new System.Numerics.Vector4(1, 0, 0, -1), normalW: 5));
+        var outcomes = Core.Fixes.FixRegistry.Apply(flver, Core.Fixes.FixRegistry.All.Select(f => (0, f.CheckId)).Append((7, "winding")).Append((0, "culling")));
+        Assert.All(outcomes, o => Assert.Contains(o.DetailKey, keys));
+    }
+
     [Fact]
     public void EveryCheckHasANameAndEveryDetailKeyHasText()
     {

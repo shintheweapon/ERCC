@@ -47,6 +47,9 @@ public sealed class CliTests : IDisposable
     [InlineData("lint")]
     [InlineData("check")]
     [InlineData("check", "--bad")]
+    [InlineData("fix")]
+    [InlineData("fix", "--bad")]
+    [InlineData("fix", "--dry-run")]
     public void BadArgumentsGiveUsageAndExitTwo(params string[] args)
     {
         var (code, _, err) = Run(args);
