@@ -606,6 +606,36 @@ public sealed class WindowTests : IDisposable
         dialog.Close();
     });
 
+    [Fact]
+    public void TheSecondTangentChoiceShowsTheThreeChoicesAndGivesThePickedOne() => Sta.Run(() =>
+    {
+        var dialog = new SettingsWindow(new AppSettings { SecondTangent = "copy-where-matched" }, Strings.English, English, () => LightWindows);
+        dialog.Show();
+        Sta.Settle();
+        var buttons = dialog.SecondTangentButtons;
+        static string Label(RadioButton b) => ((TextBlock)b.Content).Text;
+        Assert.Equal(new[]
+        {
+            "Always copy the first tangent into the second tangent (default)",
+            "On meshes where the second tangent matched the first tangent, copy the first tangent; keep the others",
+            "Leave the second tangent as it is",
+        }, buttons.Select(Label));
+        Assert.Equal(new bool?[] { false, true, false }, buttons.Select(b => b.IsChecked));
+        // Pick "Leave" the way a user does, through its automation peer.
+        var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(buttons[2]);
+        ((System.Windows.Automation.Provider.ISelectionItemProvider)peer.GetPattern(System.Windows.Automation.Peers.PatternInterface.SelectionItem)).Select();
+        Sta.Settle();
+        Assert.Equal(new bool?[] { false, false, true }, buttons.Select(b => b.IsChecked));
+        Assert.Equal("leave", dialog.Result.SecondTangent);
+        // The labels follow the language at once, and the choice stays.
+        dialog.LanguageChoice.SelectedIndex = 2;
+        Assert.Equal("第二组切线保持原样", Label(buttons[2]));
+        Assert.Equal("leave", dialog.Result.SecondTangent);
+        // The long label wraps inside the window instead of being cut off.
+        Assert.True(buttons[1].ActualWidth <= dialog.ActualWidth, $"{buttons[1].ActualWidth} wide in a {dialog.ActualWidth} window");
+        dialog.Close();
+    });
+
     [Theory]
     [InlineData("light", false, false, "Light", false)]
     [InlineData("dark", false, false, "Dark", true)]

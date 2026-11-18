@@ -10,7 +10,7 @@ public enum SecondTangent
     AlwaysCopy,
 
     /// <summary>As <see cref="AlwaysCopy"/>, but only on a mesh whose second tangent was a copy of the first.</summary>
-    CopyWhereCopy,
+    CopyWhereMatched,
 
     /// <summary>The second tangent is never changed.</summary>
     Leave,
@@ -24,7 +24,7 @@ public sealed record FixOptions(SecondTangent SecondTangent = SecondTangent.Alwa
     /// <summary>The names of the second-tangent choices, as <c>ercc fix --second-tangent</c> and the setting spell them.</summary>
     static readonly (string Name, SecondTangent Value)[] Names =
     {
-        ("always", SecondTangent.AlwaysCopy), ("copy-where-copy", SecondTangent.CopyWhereCopy), ("leave", SecondTangent.Leave),
+        ("always", SecondTangent.AlwaysCopy), ("copy-where-matched", SecondTangent.CopyWhereMatched), ("leave", SecondTangent.Leave),
     };
 
     /// <summary>The options for a second-tangent name, or null for a name the tool doesn't know.</summary>
@@ -77,15 +77,15 @@ internal static class SecondTangents
     internal static bool Copies(FLVER2.Mesh mesh, FixOptions options) => options.SecondTangent switch
     {
         SecondTangent.AlwaysCopy => true,
-        SecondTangent.CopyWhereCopy => KeepsCopy(mesh),
+        SecondTangent.CopyWhereMatched => KeepsCopy(mesh),
         _ => false,
     };
 
     /// <summary>
-    /// 1 when <see cref="SecondTangent.CopyWhereCopy"/> leaves a mesh's differing second tangent alone, else 0.
+    /// 1 when <see cref="SecondTangent.CopyWhereMatched"/> leaves a mesh's differing second tangent alone, else 0.
     /// </summary>
     internal static int Left(FLVER2.Mesh mesh, FixOptions options) =>
-        options.SecondTangent == SecondTangent.CopyWhereCopy && Has(mesh) && !KeepsCopy(mesh) ? 1 : 0;
+        options.SecondTangent == SecondTangent.CopyWhereMatched && Has(mesh) && !KeepsCopy(mesh) ? 1 : 0;
 
     static Vector3 Xyz(Vector4 t) => new(t.X, t.Y, t.Z);
 }

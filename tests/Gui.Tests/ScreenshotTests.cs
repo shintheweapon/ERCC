@@ -86,6 +86,16 @@ public sealed class ScreenshotTests : IDisposable
             dialog.Show();
             Save(dialog, $"settings_{name}");
             dialog.Close();
+
+            // The longest second-tangent label, as the box shows it when chosen.
+            dialog = new SettingsWindow(settings with { SecondTangent = "copy-where-matched" }, Core.Output.Text.ForSetting(language, SystemCulture),
+                SystemCulture, () => new SystemLook(false, false))
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40,
+            };
+            dialog.Show();
+            Save(dialog, $"settings_second_tangent_matched_{name}");
+            dialog.Close();
         }
     });
 

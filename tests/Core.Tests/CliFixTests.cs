@@ -133,6 +133,7 @@ public sealed class CliFixTests : IDisposable
     [InlineData("--checks", "culling")]
     [InlineData("--checks", "winding,nope")]
     [InlineData("--second-tangent", "sideways")]
+    [InlineData("--second-tangent", "copy-where-copy")]
     [InlineData("--select")]
     public void AnUnknownValueIsAUsageError(params string[] option)
     {

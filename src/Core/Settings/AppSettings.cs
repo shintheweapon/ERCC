@@ -33,7 +33,7 @@ public sealed record AppSettings
     public bool WarnBeforeDdsReencode { get; init; } = true;
 
     /// <summary>
-    /// What fixes do with a second tangent: "always", "copy-where-copy" or "leave" (<c>FixOptions.FromName</c>).
+    /// What fixes do with a second tangent: "always", "copy-where-matched" or "leave" (<c>FixOptions.FromName</c>).
     /// </summary>
     public string SecondTangent { get; init; } = "always";
 

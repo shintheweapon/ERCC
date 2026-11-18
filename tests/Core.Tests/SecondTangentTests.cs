@@ -7,7 +7,7 @@ using static ERConventionChecker.Tests.FixTests;
 namespace ERConventionChecker.Tests;
 
 /// <summary>
-/// The second tangent under the three options: always copy (the default), copy where it was a copy, and leave. A mesh
+/// The second tangent under the three options: always copy (the default), copy where it matched, and leave. A mesh
 /// "keeps a copy" when its second tangent mostly points the same way as its first.
 /// </summary>
 public class SecondTangentTests
@@ -31,7 +31,7 @@ public class SecondTangentTests
 
     [Theory]
     [InlineData(SecondTangent.AlwaysCopy)]
-    [InlineData(SecondTangent.CopyWhereCopy)]
+    [InlineData(SecondTangent.CopyWhereMatched)]
     public void ACopiedSecondTangentFollowsTheRebuiltFirst(SecondTangent second)
     {
         var flver = Quad(new Vector4(1, 0, 0, -1));
@@ -64,10 +64,10 @@ public class SecondTangentTests
     }
 
     [Fact]
-    public void CopyWhereCopyLeavesADifferingSecondTangentAndSaysSo()
+    public void CopyWhereMatchedLeavesADifferingSecondTangentAndSaysSo()
     {
         var flver = Quad(new Vector4(1, 0, 0, -1), Differing);
-        var outcome = Fix("tangent", flver, With(SecondTangent.CopyWhereCopy));
+        var outcome = Fix("tangent", flver, With(SecondTangent.CopyWhereMatched));
         Assert.All(flver.Meshes[0].Vertices, v => Assert.Equal(Differing, v.Tangents[1]));
         Assert.Equal(0, outcome.Numbers["second"]);
         Assert.Equal(1, outcome.Numbers["second_left"]);
@@ -84,7 +84,7 @@ public class SecondTangentTests
 
     [Theory]
     [InlineData(SecondTangent.AlwaysCopy, true)]
-    [InlineData(SecondTangent.CopyWhereCopy, true)]
+    [InlineData(SecondTangent.CopyWhereMatched, true)]
     [InlineData(SecondTangent.Leave, false)]
     public void TheSecondWFollowsTheWFixesOnACopy(SecondTangent second, bool follows)
     {
@@ -101,10 +101,10 @@ public class SecondTangentTests
     }
 
     [Fact]
-    public void CopyWhereCopyLeavesTheWOfADifferingSecondTangent()
+    public void CopyWhereMatchedLeavesTheWOfADifferingSecondTangent()
     {
         var flver = Quad(new Vector4(0, 1, 0, -1), Differing with { W = -1 });
-        Fix("w_rule", flver, With(SecondTangent.CopyWhereCopy));
+        Fix("w_rule", flver, With(SecondTangent.CopyWhereMatched));
         Assert.All(flver.Meshes[0].Vertices, v => Assert.Equal(-1f, v.Tangents[1].W));
     }
 
@@ -131,7 +131,7 @@ public class SecondTangentTests
 
     [Theory]
     [InlineData(SecondTangent.AlwaysCopy)]
-    [InlineData(SecondTangent.CopyWhereCopy)]
+    [InlineData(SecondTangent.CopyWhereMatched)]
     public void TheCopyOptionsChangeOnlyTheTangents(SecondTangent second)
     {
         var flver = Quad(new Vector4(1, 0, 0, -1));

@@ -38,7 +38,7 @@
   <data name="cli.usage" xml:space="preserve"><value>用法：ercc check &lt;文件或文件夹&gt;... [--json] [--lang en|zh-CN]
       ercc fix &lt;文件或文件夹&gt;... [--select all|failing|failing-high|failing-high-medium|low-or-inconclusive]
            [--checks winding,tangent,w_rule,cloth_w,normal_w] [--confirm-inconclusive]
-           [--second-tangent always|copy-where-copy|leave] [--dry-run] [--lang en|zh-CN]</value></data>
+           [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]</value></data>
   <data name="cli.read_error" xml:space="preserve"><value>无法读取：{message}</value></data>
   <data name="cli.no_files" xml:space="preserve"><value>未找到 .flver 文件。</value></data>
   <data name="cli.summary" xml:space="preserve"><value>{files} 个文件：通过 {pass} 项，需用户复核 {review} 项，未通过 {fail} 项，无法判定 {inconclusive} 项，{errors} 个文件无法读取</value></data>
@@ -113,7 +113,7 @@
   <data name="cli.fix.unchanged" xml:space="preserve"><value>无需更改：{detail}</value></data>
   <data name="cli.fix.not_fixable" xml:space="preserve"><value>无法修复：{detail}</value></data>
   <data name="cli.fix.skipped" xml:space="preserve"><value>已跳过：无法判定；如需修复，请加上 --confirm-inconclusive</value></data>
-  <data name="cli.fix.second_left" xml:space="preserve"><value>第二切线与第一切线不同，已保持原样</value></data>
+  <data name="cli.fix.second_left" xml:space="preserve"><value>第二组切线与第一组切线不同，已保持原样</value></data>
   <data name="cli.fix.backup" xml:space="preserve"><value>备份：{path}</value></data>
   <data name="cli.fix.after" xml:space="preserve"><value>修复后：通过 {pass} 项，需用户复核 {review} 项，未通过 {fail} 项，无法判定 {inconclusive} 项</value></data>
   <data name="cli.fix.nothing" xml:space="preserve"><value>无需更改</value></data>
@@ -136,19 +136,19 @@
   <data name="winding.fix_already" xml:space="preserve"><value>环绕顺序已符合约定</value></data>
   <data name="winding.fix_strip" xml:space="preserve"><value>需要反转的面组是三角形条带</value></data>
   <data name="winding.fix_no_mesh" xml:space="preserve"><value>文件中没有这个网格</value></data>
-  <data name="tangent.fix_rebuilt" xml:space="preserve"><value>沿 +V 重建了 {vertices} 个切线（{kept} 个保持原样）；第二切线更改了 {second} 个</value></data>
+  <data name="tangent.fix_rebuilt" xml:space="preserve"><value>沿 +V 重建了 {vertices} 个切线（{kept} 个保持原样）；第二组切线更改了 {second} 个</value></data>
   <data name="tangent.fix_already" xml:space="preserve"><value>切线已沿 +V</value></data>
   <data name="tangent.fix_no_tangents" xml:space="preserve"><value>网格没有切线</value></data>
   <data name="tangent.fix_no_uvs" xml:space="preserve"><value>网格没有 UV</value></data>
   <data name="tangent.fix_no_triangles" xml:space="preserve"><value>网格没有可统计的三角形</value></data>
   <data name="tangent.fix_no_mesh" xml:space="preserve"><value>文件中没有这个网格</value></data>
-  <data name="w_rule.fix_set" xml:space="preserve"><value>按 W 规则设置了 {vertices} 个顶点的 W；第二切线更改了 {second} 个</value></data>
+  <data name="w_rule.fix_set" xml:space="preserve"><value>按 W 规则设置了 {vertices} 个顶点的 W；第二组切线更改了 {second} 个</value></data>
   <data name="w_rule.fix_already" xml:space="preserve"><value>W 已符合 W 规则</value></data>
   <data name="w_rule.fix_cloth" xml:space="preserve"><value>_cloth 网格，其 W 按 _cloth 规则</value></data>
   <data name="w_rule.fix_no_tangents" xml:space="preserve"><value>网格没有切线</value></data>
   <data name="w_rule.fix_no_triangles" xml:space="preserve"><value>网格没有可统计的三角形</value></data>
   <data name="w_rule.fix_no_mesh" xml:space="preserve"><value>文件中没有这个网格</value></data>
-  <data name="cloth_w.fix_set" xml:space="preserve"><value>将 {vertices} 个顶点的 W 设为 -1；第二切线更改了 {second} 个</value></data>
+  <data name="cloth_w.fix_set" xml:space="preserve"><value>将 {vertices} 个顶点的 W 设为 -1；第二组切线更改了 {second} 个</value></data>
   <data name="cloth_w.fix_already" xml:space="preserve"><value>W 已为 -1</value></data>
   <data name="cloth_w.fix_not_cloth" xml:space="preserve"><value>不是 _cloth 网格</value></data>
   <data name="cloth_w.fix_no_tangents" xml:space="preserve"><value>网格没有切线</value></data>
@@ -159,4 +159,9 @@
   <data name="normal_w.fix_no_mesh" xml:space="preserve"><value>文件中没有这个网格</value></data>
   <data name="culling.fix_none" xml:space="preserve"><value>此检查项没有修复功能</value></data>
   <data name="use_bone_weights.fix_none" xml:space="preserve"><value>此检查项没有修复功能</value></data>
+  <data name="gui.settings.second_tangent" xml:space="preserve"><value>第二组切线</value></data>
+  <data name="gui.settings.second_tangent.always" xml:space="preserve"><value>始终将第一组切线复制到第二组切线（默认）</value></data>
+  <data name="gui.settings.second_tangent.copy_where_matched" xml:space="preserve"><value>在第二组切线与第一组切线一致的网格上复制第一组切线，其余网格保持原样</value></data>
+  <data name="gui.settings.second_tangent.leave" xml:space="preserve"><value>第二组切线保持原样</value></data>
+  <data name="gui.settings.second_tangent_note" xml:space="preserve"><value>检查不读取顶点的第二组切线。游戏中存有第二组切线的网格，大多是第一组切线的副本。“始终复制”会覆盖与第一组切线不同的第二组切线；这类切线的用途尚不清楚。</value></data>
 </root>

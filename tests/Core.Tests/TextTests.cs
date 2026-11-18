@@ -48,6 +48,15 @@ public class TextTests
     };
 
     [Fact]
+    public void ChineseNamesTheTangentsAsSets()
+    {
+        // The user's terms: 第一组切线 and 第二组切线, never 第一切线 or 第二切线 alone.
+        var chinese = Strings(Text.Chinese);
+        Assert.All(chinese, e => Assert.DoesNotMatch("第[一二]切线", e.Value));
+        Assert.Contains(chinese.Values, v => v.Contains("第二组切线"));
+    }
+
+    [Fact]
     public void EveryFixDetailAndKindHasText()
     {
         var english = Strings(CultureInfo.InvariantCulture);

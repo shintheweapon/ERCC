@@ -22,7 +22,7 @@ public sealed class SettingsTests : IDisposable
     [Fact]
     public void EveryFieldReadsBackExactly()
     {
-        var saved = new AppSettings { Language = "zh-CN", Theme = "dark", TexconvPath = @"tools\texconv 中文.exe", WarnBeforeDdsReencode = false, SecondTangent = "leave" };
+        var saved = new AppSettings { Language = "zh-CN", Theme = "dark", TexconvPath = @"tools\texconv 中文.exe", WarnBeforeDdsReencode = false, SecondTangent = "copy-where-matched" };
         saved.Save(SettingsFile);
         Assert.Equal(saved, AppSettings.Load(SettingsFile));
         Assert.False(File.Exists(SettingsFile + ".tmp"));
@@ -59,6 +59,18 @@ public sealed class SettingsTests : IDisposable
         File.WriteAllText(SettingsFile, "{\"language\": \"fr\", \"theme\": \"blue\", \"texconvPath\": null, \"warnBeforeDdsReencode\": false, \"secondTangent\": \"sideways\"}");
         Assert.Equal(new AppSettings { WarnBeforeDdsReencode = false }, AppSettings.Load(SettingsFile));
         Assert.Equal("always", AppSettings.Load(SettingsFile).SecondTangent);
+    }
+
+    [Theory]
+    [InlineData("always", "always")]
+    [InlineData("copy-where-matched", "copy-where-matched")]
+    [InlineData("leave", "leave")]
+    [InlineData("copy-where-copy", "always")]
+    public void TheSecondTangentSettingKeepsOnlyKnownNames(string saved, string read)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(SettingsFile)!);
+        File.WriteAllText(SettingsFile, $"{{\"secondTangent\": \"{saved}\"}}");
+        Assert.Equal(read, AppSettings.Load(SettingsFile).SecondTangent);
     }
 
     [Theory]

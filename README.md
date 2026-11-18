@@ -55,14 +55,15 @@ unless Settings sets a theme.
   end while the files are being found), and Cancel stops it and keeps the list as it was.
 - The Normal maps tab asks for the path to texconv, which is not included; its checks come in a later build.
 - Settings has the language (System, English or 中文) and the theme (System, Light or Dark), both shown at once, the
-  texconv path, the DDS warning and a note on backups.
+  texconv path, the DDS warning, what fixes do with the second tangent (the three choices of `--second-tangent`,
+  below) and a note on backups.
 
 ### The command line
 
 ```
 ercc check <files or folders>... [--json] [--lang en|zh-CN]
 ercc fix <files or folders>... [--select <rule>] [--checks <id,...>] [--confirm-inconclusive]
-         [--second-tangent always|copy-where-copy|leave] [--dry-run] [--lang en|zh-CN]
+         [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]
 ```
 
 - Folders are searched for `.flver` files, including subfolders, except `_backup` folders, where backups go; of files
@@ -84,8 +85,8 @@ ercc fix <files or folders>... [--select <rule>] [--checks <id,...>] [--confirm-
   replaced so that the original or the fixed file is always complete. A file that changed since its check, or is
   read-only, is left alone.
 - **`--second-tangent`** says what happens to a vertex's second tangent, which the checks don't read: `always` copies
-  the fixed first tangent into it, `copy-where-copy` does so only where the second tangent was a copy of the first,
-  and `leave` never changes it. Without the option the saved setting applies, which is `always`.
+  the fixed first tangent into it, `copy-where-matched` does so only on meshes where the second tangent matched the
+  first tangent, and `leave` never changes it. Without the option the saved setting applies, which is `always`.
 - **`--dry-run`** checks and fixes in memory only, and reports what would change; nothing is written. To fix the
   files, run the same command without `--dry-run`.
 - **The exit code** is 2 when an argument is wrong, or a file can't be read, was refused or failed. Otherwise it is 1
@@ -94,8 +95,8 @@ ercc fix <files or folders>... [--select <rule>] [--checks <id,...>] [--confirm-
 ## Settings
 The window saves the settings, when Settings is closed with OK, in `%APPDATA%\ERConventionChecker\settings.json`.
 Without that file, or when it can't be read, the defaults apply: the system language, the system theme, no texconv
-path, and a warning before a DDS is re-encoded. `ercc fix` also reads `secondTangent` from it (`always`,
-`copy-where-copy` or `leave`; `always` by default); the window gets a choice for it in a later build.
+path, and a warning before a DDS is re-encoded. The second-tangent choice is saved as `secondTangent`
+(`always`, `copy-where-matched` or `leave`; `always` by default), which `ercc fix` reads too.
 
 ## Tests
 

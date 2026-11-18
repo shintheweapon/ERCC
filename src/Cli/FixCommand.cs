@@ -10,7 +10,7 @@ namespace ERConventionChecker.Cli;
 
 /// <summary>
 /// ercc fix &lt;files or folders&gt;... [--select &lt;rule&gt;] [--checks &lt;id,...&gt;] [--confirm-inconclusive]
-/// [--second-tangent always|copy-where-copy|leave] [--dry-run] [--lang en|zh-CN]. Each file is checked, the results
+/// [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]. Each file is checked, the results
 /// the rule ticks are chosen (<see cref="FixChoice"/>), and the file is fixed with a backup (<see cref="FixRunner"/>),
 /// or, with --dry-run, only previewed. Exit code 2 for a bad argument or a file that couldn't be read, was refused
 /// or failed; otherwise 1 when a result after the fix (in a dry run, before it) is Fail or Inconclusive; otherwise 0.

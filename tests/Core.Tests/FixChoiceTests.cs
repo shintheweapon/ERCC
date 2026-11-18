@@ -87,7 +87,7 @@ public class FixChoiceTests
 
     [Theory]
     [InlineData("always", SecondTangent.AlwaysCopy)]
-    [InlineData("copy-where-copy", SecondTangent.CopyWhereCopy)]
+    [InlineData("copy-where-matched", SecondTangent.CopyWhereMatched)]
     [InlineData("leave", SecondTangent.Leave)]
     public void SecondTangentNamesRoundTrip(string name, SecondTangent value)
     {
@@ -96,5 +96,10 @@ public class FixChoiceTests
     }
 
     [Fact]
-    public void AnUnknownSecondTangentNameIsNull() => Assert.Null(FixOptions.FromName("sideways"));
+    public void AnUnknownSecondTangentNameIsNull()
+    {
+        Assert.Null(FixOptions.FromName("sideways"));
+        // The name before 3d, never released.
+        Assert.Null(FixOptions.FromName("copy-where-copy"));
+    }
 }

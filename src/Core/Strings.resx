@@ -38,7 +38,7 @@
   <data name="cli.usage" xml:space="preserve"><value>Usage: ercc check &lt;files or folders&gt;... [--json] [--lang en|zh-CN]
        ercc fix &lt;files or folders&gt;... [--select all|failing|failing-high|failing-high-medium|low-or-inconclusive]
             [--checks winding,tangent,w_rule,cloth_w,normal_w] [--confirm-inconclusive]
-            [--second-tangent always|copy-where-copy|leave] [--dry-run] [--lang en|zh-CN]</value></data>
+            [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]</value></data>
   <data name="cli.read_error" xml:space="preserve"><value>could not be read: {message}</value></data>
   <data name="cli.no_files" xml:space="preserve"><value>No .flver files found.</value></data>
   <data name="cli.summary" xml:space="preserve"><value>{files} files: {pass} pass, {review} need user review, {fail} fail, {inconclusive} inconclusive, {errors} not read</value></data>
@@ -159,4 +159,9 @@
   <data name="normal_w.fix_no_mesh" xml:space="preserve"><value>the file has no such mesh</value></data>
   <data name="culling.fix_none" xml:space="preserve"><value>this check has no fix</value></data>
   <data name="use_bone_weights.fix_none" xml:space="preserve"><value>this check has no fix</value></data>
+  <data name="gui.settings.second_tangent" xml:space="preserve"><value>Second tangent</value></data>
+  <data name="gui.settings.second_tangent.always" xml:space="preserve"><value>Always copy the first tangent into the second tangent (default)</value></data>
+  <data name="gui.settings.second_tangent.copy_where_matched" xml:space="preserve"><value>On meshes where the second tangent matched the first tangent, copy the first tangent; keep the others</value></data>
+  <data name="gui.settings.second_tangent.leave" xml:space="preserve"><value>Leave the second tangent as it is</value></data>
+  <data name="gui.settings.second_tangent_note" xml:space="preserve"><value>The checks don't read a vertex's second tangent. In most of the game's meshes that store one, it's a copy of the first tangent. Always copy overwrites a second tangent that differs; what such a tangent is for isn't known.</value></data>
 </root>

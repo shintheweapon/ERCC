@@ -30,6 +30,19 @@
     <TextBlock x:Name="TexconvNote" Style="{StaticResource Note}" />
     <TextBlock x:Name="WarningsHeading" Style="{StaticResource Heading}" />
     <CheckBox x:Name="DdsWarning" />
+    <TextBlock x:Name="SecondTangentHeading" Style="{StaticResource Heading}" />
+    <StackPanel x:Name="SecondTangentChoices">
+      <RadioButton x:Name="SecondTangentAlways" GroupName="SecondTangent" Margin="0,0,0,4">
+        <TextBlock TextWrapping="Wrap" MaxWidth="440" />
+      </RadioButton>
+      <RadioButton x:Name="SecondTangentMatched" GroupName="SecondTangent" Margin="0,0,0,4">
+        <TextBlock TextWrapping="Wrap" MaxWidth="440" />
+      </RadioButton>
+      <RadioButton x:Name="SecondTangentLeave" GroupName="SecondTangent">
+        <TextBlock TextWrapping="Wrap" MaxWidth="440" />
+      </RadioButton>
+    </StackPanel>
+    <TextBlock x:Name="SecondTangentNote" Style="{StaticResource Note}" />
     <TextBlock x:Name="BackupsHeading" Style="{StaticResource Heading}" />
     <TextBlock x:Name="BackupNote" Style="{StaticResource Note}" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">

@@ -83,8 +83,8 @@ lower levels of detail and motion blur included.
 game's meshes that store one, it is a copy of the first. `--second-tangent` chooses what happens to it:
 - `always` (the default): wherever a fix changes the first tangent, the second becomes the same, or takes the same W
   for the W fixes;
-- `copy-where-copy`: the same, but only on a mesh whose second tangent was a copy of the first before the fix, which
-  is when the median cosine between the two is at least 0.99;
+- `copy-where-matched`: the same, but only on meshes where the second tangent matched the first tangent before the
+  fix, which is when the median cosine between the two is at least 0.99;
 - `leave`: the second tangent never changes.
 
 With `always`, a second tangent that differs from the first is overwritten; what such a second tangent is for is not

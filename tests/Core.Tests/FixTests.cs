@@ -338,7 +338,7 @@ public class FixTests
         var flver = ToFlver(CheckTests.Quad(tangent: new Vector4(1, 0, 0, -1)));
         foreach (var v in flver.Meshes[0].Vertices)
             v.Tangents.Add(new Vector4(0.25f, 0.5f, 0.75f, 1));
-        FixRegistry.Apply(flver, new[] { (0, "tangent"), (0, "w_rule") }, new FixOptions(SecondTangent.CopyWhereCopy));
+        FixRegistry.Apply(flver, new[] { (0, "tangent"), (0, "w_rule") }, new FixOptions(SecondTangent.CopyWhereMatched));
         Assert.All(flver.Meshes[0].Vertices, v => Assert.Equal(new Vector4(0.25f, 0.5f, 0.75f, 1), v.Tangents[1]));
     }
 
