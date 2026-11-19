@@ -8,6 +8,10 @@
   a fix refuses it and leaves it unchanged), with the advice that a higher limit may help, and the other files go on.
   Before the next file, the memory the failed file held is given back to the system. A limit set in the environment
   (`DOTNET_GCHeapHardLimit`) wins over the setting.
+- README: a Disk space section; backups and crash logs are never deleted by the tool and grow with use.
+- Tests: leak tests run `ercc` (check, dry run and fix) and the window (check, Check again, Settings, Fix selected)
+  20 times; the heap and handles must stay within limits, every closed dialog and a closed main window must be
+  collected, and no temporary file or crash log may be left.
 - A file that takes over a minute is named: in the window's status line, with "Cancel stops after this file", and by
   `ercc` in one line on standard error. Cancel now says that the run stops after the file in hand. `ercc fix` gives
   the out-of-memory advice for a file it couldn't check, as `ercc check` does.

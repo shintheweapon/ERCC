@@ -148,6 +148,14 @@ When something unexpected goes wrong, the window and `ercc` say so briefly and w
 
 The logs stay on your computer; nothing is sent anywhere. You can delete them whenever you like.
 
+## Disk space
+The tool deletes neither backups nor crash logs, so both grow with use:
+- every fix run adds a `_backup\<date and time>\` folder next to the files it changed, holding a full copy of each
+  original;
+- every unexpected error adds a crash log, a small text file.
+
+Delete old backup folders once you no longer need the originals, and crash logs whenever you like.
+
 ## Tests
 
 ```
@@ -163,5 +171,9 @@ part. They run only when `ERCC_PARTS` names a folder of unpacked parts and `ERCC
 `docs/er_conventions` folder; `ERCC_REPORT` can name a file that gets every one of their reports from the run. When
 `ERCC_SCREENSHOTS` names a folder, a screenshot test saves every tab and dialog there in English and Chinese, and with
 `ERCC_PARTS` also the results on the game's parts.
+
+Leak tests run `ercc` and the window's check, Settings and Fix selected 20 times over: afterwards the memory must be
+given back, every closed window collected, and no file left beside the checked files. The window's tests compare the
+handles they keep with what WPF keeps for as many plain windows.
 
 Licence: GPL-3 (see [`LICENSE`](LICENSE)). SoulsFormatsNEXT is also GPL-3.
