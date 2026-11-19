@@ -19,6 +19,11 @@ public enum ReadErrorKind
     Internal,
     /// <summary>The file is larger than <see cref="FlverSource.MaxFileBytes"/>, so it wasn't read.</summary>
     TooLarge,
+    /// <summary>
+    /// Reading or checking the file needed more memory than the memory limit allows
+    /// (<see cref="Diagnostics.MemoryLimit"/>); the other files go on.
+    /// </summary>
+    OutOfMemory,
 }
 
 /// <summary>A FLVER file that could not be read, with why and the reader's message.</summary>
@@ -76,14 +81,16 @@ public static class FlverSource
 
     /// <summary>Parses a .flver file's bytes.</summary>
     /// <exception cref="FlverReadException">When SoulsFormatsNEXT can't read them.</exception>
+    /// <exception cref="OutOfMemoryException">When reading them needs more memory than the limit allows.</exception>
     public static FlverView FromBytes(string fileName, byte[] bytes)
     {
         FLVER2 flver;
         try
         {
+            Diagnostics.Guard.Hook(fileName, "read");
             flver = FLVER2.Read(bytes);
         }
-        catch (Exception e)
+        catch (Exception e) when (e is not OutOfMemoryException)
         {
             throw new FlverReadException(fileName, IsFlver2(bytes) ? ReadErrorKind.Unreadable : ReadErrorKind.NotFlver2, e.Message, e);
         }

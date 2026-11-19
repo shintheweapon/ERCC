@@ -80,14 +80,18 @@ name too.
 ### The command line
 
 ```
-ercc check <files or folders>... [--json] [--lang en|zh-CN]
+ercc check <files or folders>... [--json] [--lang en|zh-CN] [--memory-limit 2|4|8|16|32|unlimited]
 ercc fix <files or folders>... [--select <rule>] [--checks <id,...>] [--confirm-inconclusive] [--confirm-version]
          [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]
+         [--memory-limit 2|4|8|16|32|unlimited]
 ```
 
 - Folders are searched for `.flver` files, including subfolders, except `_backup` folders, where backups go; of files
   with the same name, the first in sorted order is checked. A file named directly is checked wherever it is.
 - A file larger than 512 MiB is not read: it is reported as too large (the game's largest part is about 6 MB).
+- `ercc` uses at most the memory limit (see [Settings](#settings)); `--memory-limit` sets it for one run, in GB or
+  `unlimited`. A file that needs more is reported as needing more memory than the limit, and the other files are
+  still checked; a higher limit may let it through.
 - The text is in English or Simplified Chinese: the language given with `--lang`, or else the saved language setting
   (see [Settings](#settings)), which by default follows the system language. `--json` writes JSON with English keys; a row for the whole file has `mesh` null.
 - The exit code of `check` is 0 when every result is Pass, Need User Review or Info, 1 when any is Fail or
@@ -123,6 +127,11 @@ The window saves the settings, when Settings is closed with OK, in `%APPDATA%\ER
 Without that file, or when it can't be read, the defaults apply: the system language, the system theme, no texconv
 path, and a warning before a DDS is re-encoded. The second-tangent choice is saved as `secondTangent`
 (`always`, `copy-where-matched` or `leave`; `always` by default), which `ercc fix` reads too.
+
+The memory limit is saved as `memoryLimitGb`: 2, 4, 8, 16 or 32 GB, or 0 for no limit; 2 by default. The window and
+`ercc` set it when they start, so one damaged or very large file can't take the computer's memory: a file that needs
+more is that file's error, and the other files go on. With no limit, one file may use all of the computer's memory.
+When the tool is started with a limit in its environment (`DOTNET_GCHeapHardLimit`), that limit is used instead.
 
 ## Crash logs
 When something unexpected goes wrong, the window and `ercc` say so briefly and write the details to a crash log in

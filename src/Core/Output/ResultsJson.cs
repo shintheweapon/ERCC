@@ -25,13 +25,14 @@ public static class ResultsJson
         public Exception? Error { get; init; }
     }
 
-    /// <summary>A read-error kind as a key: not_found, not_flver2, unreadable, internal or too_large.</summary>
+    /// <summary>A read-error kind as a key: not_found, not_flver2, unreadable, internal, too_large or out_of_memory.</summary>
     public static string KindKey(Flver.ReadErrorKind kind) => kind switch
     {
         Flver.ReadErrorKind.NotFound => "not_found",
         Flver.ReadErrorKind.NotFlver2 => "not_flver2",
         Flver.ReadErrorKind.Internal => "internal",
         Flver.ReadErrorKind.TooLarge => "too_large",
+        Flver.ReadErrorKind.OutOfMemory => "out_of_memory",
         _ => "unreadable",
     };
 

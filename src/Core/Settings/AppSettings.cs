@@ -38,6 +38,11 @@ public sealed record AppSettings
     public string SecondTangent { get; init; } = "always";
 
     /// <summary>
+    /// The memory limit in GB (<see cref="Diagnostics.MemoryLimit.Choices"/>: 2, 4, 8, 16 or 32, or 0 for no limit).
+    /// </summary>
+    public int MemoryLimitGb { get; init; } = Diagnostics.MemoryLimit.DefaultGb;
+
+    /// <summary>
     /// Where crash logs go (<see cref="Diagnostics.CrashLog.DefaultFolder"/> unless a test sets its own). Never saved
     /// or read from the settings file.
     /// </summary>
@@ -79,5 +84,6 @@ public sealed record AppSettings
         Theme = Themes.Contains(Theme) ? Theme : SystemTheme,
         TexconvPath = TexconvPath ?? "",
         SecondTangent = Fixes.FixOptions.FromName(SecondTangent ?? "") != null ? SecondTangent! : "always",
+        MemoryLimitGb = Diagnostics.MemoryLimit.Choices.Contains(MemoryLimitGb) ? MemoryLimitGb : Diagnostics.MemoryLimit.DefaultGb,
     };
 }

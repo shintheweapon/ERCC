@@ -35,10 +35,11 @@
   <data name="culling.on" xml:space="preserve"><value>on</value></data>
   <data name="culling.off" xml:space="preserve"><value>off</value></data>
   <data name="culling.mixed" xml:space="preserve"><value>on in some face sets, off in others</value></data>
-  <data name="cli.usage" xml:space="preserve"><value>Usage: ercc check &lt;files or folders&gt;... [--json] [--lang en|zh-CN]
+  <data name="cli.usage" xml:space="preserve"><value>Usage: ercc check &lt;files or folders&gt;... [--json] [--lang en|zh-CN] [--memory-limit 2|4|8|16|32|unlimited]
        ercc fix &lt;files or folders&gt;... [--select all|failing|failing-high|failing-high-medium|low-or-inconclusive]
             [--checks winding,tangent,w_rule,cloth_w,normal_w] [--confirm-inconclusive] [--confirm-version]
-            [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]</value></data>
+            [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]
+            [--memory-limit 2|4|8|16|32|unlimited]</value></data>
   <data name="cli.read_error" xml:space="preserve"><value>could not be read: {message}</value></data>
   <data name="cli.internal" xml:space="preserve"><value>{reason} ({message})</value></data>
   <data name="cli.log" xml:space="preserve"><value>details: {log}</value></data>
@@ -197,5 +198,7 @@
   <data name="cli.file" xml:space="preserve"><value>file</value></data>
   <data name="read.too_large" xml:space="preserve"><value>could not be read: the file is too large</value></data>
   <data name="fix.kind.too_large" xml:space="preserve"><value>the file is too large</value></data>
+  <data name="read.out_of_memory" xml:space="preserve"><value>could not be checked: it needs more memory than the memory limit; a higher limit (Settings, or ercc --memory-limit) may help</value></data>
+  <data name="fix.kind.out_of_memory" xml:space="preserve"><value>it needs more memory than the memory limit; the file is unchanged; a higher limit may help</value></data>
   <data name="fix.kind.verify_failed" xml:space="preserve"><value>the fixed file didn't read back the same; the file is unchanged</value></data>
 </root>

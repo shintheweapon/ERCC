@@ -17,6 +17,16 @@ public static class Guard
     /// </summary>
     internal static readonly AsyncLocal<string?> FaultFile = new();
 
+    /// <summary>
+    /// For tests only: called with the file's name and the stage ("read", "check" or "fix") at <see cref="Hook"/>, in
+    /// the same flow-local way as <see cref="FaultFile"/>, so a test can run out of memory in one file or hold it while
+    /// a test clock moves. Nothing else sets it.
+    /// </summary>
+    internal static readonly AsyncLocal<Action<string, string>?> TestHook = new();
+
+    /// <summary>Calls the <see cref="TestHook"/>, when a test has set one, with the file's name and the stage.</summary>
+    internal static void Hook(string fileName, string stage) => TestHook.Value?.Invoke(Path.GetFileName(fileName), stage);
+
     /// <summary>Throws <see cref="InvalidOperationException"/> when <paramref name="fileName"/> names the test fault's file.</summary>
     internal static void ThrowIfFault(string fileName)
     {

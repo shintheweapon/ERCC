@@ -3,12 +3,19 @@ using System.Globalization;
 using System.Text;
 using ERConventionChecker.Cli;
 using ERConventionChecker.Core.Diagnostics;
+using ERConventionChecker.Core.Output;
 using ERConventionChecker.Core.Settings;
 
 Console.OutputEncoding = Encoding.UTF8;
 try
 {
-    return CliApp.Run(args, Console.Out, Console.Error, CultureInfo.CurrentUICulture, AppSettings.Load(AppSettings.DefaultPath));
+    var settings = AppSettings.Load(AppSettings.DefaultPath);
+    // The memory limit first, before any file is read: --memory-limit, or else the saved setting.
+    var (others, gb, bad) = CliApp.TakeMemoryLimit(args);
+    if (bad)
+        return CliApp.Usage(Console.Error, Text.ForSetting(settings.Language, CultureInfo.CurrentUICulture));
+    MemoryLimit.Apply(gb ?? settings.MemoryLimitGb);
+    return CliApp.Run(others, Console.Out, Console.Error, CultureInfo.CurrentUICulture, settings);
 }
 catch (Exception e) when (Guard.IsUnexpected(e))
 {

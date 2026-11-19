@@ -35,10 +35,11 @@
   <data name="culling.on" xml:space="preserve"><value>开启</value></data>
   <data name="culling.off" xml:space="preserve"><value>关闭</value></data>
   <data name="culling.mixed" xml:space="preserve"><value>部分面集开启，部分关闭</value></data>
-  <data name="cli.usage" xml:space="preserve"><value>用法：ercc check &lt;文件或文件夹&gt;... [--json] [--lang en|zh-CN]
+  <data name="cli.usage" xml:space="preserve"><value>用法：ercc check &lt;文件或文件夹&gt;... [--json] [--lang en|zh-CN] [--memory-limit 2|4|8|16|32|unlimited]
       ercc fix &lt;文件或文件夹&gt;... [--select all|failing|failing-high|failing-high-medium|low-or-inconclusive]
            [--checks winding,tangent,w_rule,cloth_w,normal_w] [--confirm-inconclusive] [--confirm-version]
-           [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]</value></data>
+           [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]
+            [--memory-limit 2|4|8|16|32|unlimited]</value></data>
   <data name="cli.read_error" xml:space="preserve"><value>无法读取：{message}</value></data>
   <data name="cli.internal" xml:space="preserve"><value>{reason}（{message}）</value></data>
   <data name="cli.log" xml:space="preserve"><value>详情：{log}</value></data>
@@ -197,5 +198,7 @@
   <data name="cli.file" xml:space="preserve"><value>文件</value></data>
   <data name="read.too_large" xml:space="preserve"><value>无法读取：文件过大</value></data>
   <data name="fix.kind.too_large" xml:space="preserve"><value>文件过大</value></data>
+  <data name="read.out_of_memory" xml:space="preserve"><value>无法检查：所需内存超出内存上限；调高上限（在设置中，或用 ercc --memory-limit）可能有帮助</value></data>
+  <data name="fix.kind.out_of_memory" xml:space="preserve"><value>所需内存超出内存上限；文件未改动；调高上限可能有帮助</value></data>
   <data name="fix.kind.verify_failed" xml:space="preserve"><value>修复后的文件读回后不一致；文件未改动</value></data>
 </root>

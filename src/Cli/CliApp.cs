@@ -45,6 +45,33 @@ public static class CliApp
         }
     }
 
+    /// <summary>
+    /// Takes <c>--memory-limit 2|4|8|16|32|unlimited</c> out of the arguments, wherever it stands, for Program.cs to
+    /// apply before the command runs (so <see cref="Run"/> never changes the process's limit). <c>Gb</c> is null without
+    /// the option and 0 for unlimited; <c>Bad</c> is true for a missing or unknown value.
+    /// </summary>
+    internal static (string[] Others, int? Gb, bool Bad) TakeMemoryLimit(string[] args)
+    {
+        var others = new List<string>(args.Length);
+        int? gb = null;
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (args[i] != "--memory-limit")
+            {
+                others.Add(args[i]);
+                continue;
+            }
+            string? value = i + 1 < args.Length ? args[++i] : null;
+            int? chosen = value == "unlimited" ? 0
+                : int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n > 0 && MemoryLimit.Choices.Contains(n) ? n
+                : null;
+            if (chosen is null)
+                return (args, null, true);
+            gb = chosen;
+        }
+        return (others.ToArray(), gb, false);
+    }
+
     /// <summary>"could not be checked: something went wrong (&lt;message&gt;)", in the culture's brackets.</summary>
     internal static string Internal(string? message, CultureInfo culture) =>
         Text.Fill(Text.Get("cli.internal", culture), new Dictionary<string, object>
@@ -119,6 +146,12 @@ public static class CliApp
             {
                 output.WriteLine("  " + Internal(o.ReadError, culture));
                 output.WriteLine("  " + Details(written, culture));
+                continue;
+            }
+            if (o.ReadErrorKind == Core.Flver.ReadErrorKind.OutOfMemory)
+            {
+                // The runtime's own message says nothing useful; the text says what may help.
+                output.WriteLine("  " + Text.Get("read.out_of_memory", culture));
                 continue;
             }
             if (o.ReadError != null)

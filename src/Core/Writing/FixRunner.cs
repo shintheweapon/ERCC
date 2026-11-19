@@ -38,6 +38,8 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
     /// <summary>
     /// Fixes one file, for <c>ercc fix</c>. An unexpected error is Refused (<see cref="FixKinds.Internal"/>) before the
     /// backup is made and Failed (<see cref="FixKinds.InternalAfterBackup"/>) after it, with the exception on the report.
+    /// Running out of memory before the backup is Refused (<see cref="FixKinds.OutOfMemory"/>); after it, it is Failed
+    /// like an unexpected error.
     /// </summary>
     public FileFixReport FixFile(FixRequest request, FixOptions options)
     {
@@ -63,7 +65,7 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
                 ? new(path, FileFixStatus.Written, null, null, prepared.Outcomes, backup, CheckAgain(path), leftovers)
                 : new(path, FileFixStatus.Failed, result.Kind, result.Message, prepared.Outcomes, backup, CheckAgain(path), leftovers);
         }
-        catch (Exception e) when (Guard.IsUnexpected(e))
+        catch (Exception e) when (Guard.IsUnexpected(e) || e is OutOfMemoryException)
         {
             return backup == null
                 ? new(path, FileFixStatus.Refused, FixKinds.Internal, e.Message, prepared.Outcomes, null, null, leftovers) { Error = e }
@@ -115,6 +117,7 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
                 return Stop(FileFixStatus.Refused, FixKinds.UnseenVersion, $"version 0x{flver.Header.Version:X}");
             var outcomes = FixRegistry.Apply(flver, request.Chosen, options);
             Guard.ThrowIfFault(path);
+            Guard.Hook(path, "fix");
             if (outcomes.All(o => o.Status != FixStatus.Changed))
                 return Stop(FileFixStatus.NothingToChange, null, null, outcomes);
             var written = Write(flver);
@@ -126,6 +129,12 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return Stop(FileFixStatus.Refused, FixKinds.Unreadable, e.Message);
+        }
+        catch (OutOfMemoryException e)
+        {
+            // Nothing has been written yet; what the file held is garbage now, reclaimed so the next file gets it back.
+            MemoryLimit.Reclaim();
+            return Stop(FileFixStatus.Refused, FixKinds.OutOfMemory, e.Message);
         }
         catch (Exception e) when (Guard.IsUnexpected(e))
         {

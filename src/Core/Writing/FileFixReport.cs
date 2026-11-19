@@ -77,4 +77,6 @@ public static class FixKinds
     public const string TooLarge = "too_large";
     /// <summary>The fixed bytes didn't read back as the fixed FLVER (<see cref="FlverWriter.ReadsBack"/>); nothing was written.</summary>
     public const string VerifyFailed = "verify_failed";
+    /// <summary>Reading or fixing the file needed more memory than the memory limit allows; the file is unchanged.</summary>
+    public const string OutOfMemory = "out_of_memory";
 }

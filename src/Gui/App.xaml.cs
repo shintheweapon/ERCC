@@ -17,6 +17,8 @@ internal partial class App : Application
         base.OnStartup(e);
         string path = AppSettings.DefaultPath;
         var settings = AppSettings.Load(path);
+        // Before any file is read, so one file can't take the computer's memory.
+        MemoryLimit.Apply(settings.MemoryLimitGb);
         var log = new CrashLog(settings.CrashLogFolder);
         MainWindow? window = null;
         CultureInfo Culture() => window?.Culture ?? Text.ForSetting(settings.Language, CultureInfo.CurrentUICulture);

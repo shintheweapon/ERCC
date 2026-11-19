@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- A memory limit: the window and `ercc` cap the memory they use at 2 GB by default (setting `memoryLimitGb`: 2, 4,
+  8, 16 or 32, or 0 for no limit; `ercc --memory-limit 2|4|8|16|32|unlimited` for one run). A file that needs more
+  is that file's error, "it needs more memory than the memory limit" (`read_error_kind` `out_of_memory` in the JSON;
+  a fix refuses it and leaves it unchanged), with the advice that a higher limit may help, and the other files go on.
+  Before the next file, the memory the failed file held is given back to the system. A limit set in the environment
+  (`DOTNET_GCHeapHardLimit`) wins over the setting.
 - A damaged count in a file (for example a vertex or face count far larger than the file) no longer makes the FLVER
   reader set aside gigabytes of memory before it finds the file too short; the file is reported unreadable at once.
   The fix is a check in SoulsFormatsNEXT, which the submodule now takes from a fork (branch `ercc/count-guards`).

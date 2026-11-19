@@ -39,43 +39,53 @@ public static class FileDiscovery
 
     /// <summary>
     /// Every check's results for one file, or the message when the file can't be read, with the hash of the bytes
-    /// checked (null when they couldn't be read). It never throws for the file: an unexpected error becomes a
-    /// <see cref="ReadErrorKind.Internal"/> outcome carrying the exception, for the caller to log.
+    /// checked (null when they couldn't be read). It never throws for the file (<see cref="Guarded"/>).
     /// </summary>
     public static ResultsJson.FileOutcome Check(string path)
     {
-        byte[] bytes;
-        try
+        byte[]? bytes = null;
+        var read = Guarded(Path.GetFileName(path), null, () =>
         {
             bytes = FlverSource.ReadBytes(path);
-        }
-        catch (FlverReadException e)
-        {
-            return Unread(e, null);
-        }
-        catch (Exception e) when (Guard.IsUnexpected(e))
-        {
-            return Internal(Path.GetFileName(path), null, e);
-        }
-        return Check(Path.GetFileName(path), bytes);
+            return null;
+        });
+        return read ?? Check(Path.GetFileName(path), bytes!);
     }
 
     /// <summary>Every check's results for a file's bytes already read, with their hash; never throws for the file.</summary>
-    public static ResultsJson.FileOutcome Check(string fileName, byte[] bytes)
+    public static ResultsJson.FileOutcome Check(string fileName, byte[] bytes) => Guarded(fileName, bytes, () =>
+    {
+        Guard.ThrowIfFault(fileName);
+        Guard.Hook(fileName, "check");
+        var flver = FlverSource.FromBytes(fileName, bytes);
+        return new(flver.FileName, flver.Version, CheckRegistry.Run(flver).ToList(), null) { ContentHash = ContentHash.Of(bytes) };
+    })!;
+
+    /// <summary>
+    /// Runs <paramref name="body"/> for one file, so that nothing it throws stops the run: a file that can't be read
+    /// gives its reason; running out of memory gives <see cref="ReadErrorKind.OutOfMemory"/>, after
+    /// <see cref="MemoryLimit.Reclaim"/> so the next file gets the memory back; any other unexpected error gives a <see cref="ReadErrorKind.Internal"/>
+    /// outcome carrying the exception, for the caller to log.
+    /// </summary>
+    static ResultsJson.FileOutcome? Guarded(string fileName, byte[]? bytes, Func<ResultsJson.FileOutcome?> body)
     {
         try
         {
-            Guard.ThrowIfFault(fileName);
-            var flver = FlverSource.FromBytes(fileName, bytes);
-            return new(flver.FileName, flver.Version, CheckRegistry.Run(flver).ToList(), null) { ContentHash = ContentHash.Of(bytes) };
+            return body();
         }
         catch (FlverReadException e)
         {
             return Unread(e, bytes);
         }
+        catch (OutOfMemoryException e)
+        {
+            // What the file held is garbage now; without reclaiming it, the next file can run out as well.
+            MemoryLimit.Reclaim();
+            return Failed(fileName, bytes, ReadErrorKind.OutOfMemory, e.Message);
+        }
         catch (Exception e) when (Guard.IsUnexpected(e))
         {
-            return Internal(fileName, bytes, e);
+            return Failed(fileName, bytes, ReadErrorKind.Internal, e.Message) with { Error = e };
         }
     }
 
@@ -86,11 +96,10 @@ public static class FileDiscovery
             ContentHash = bytes is null ? null : ContentHash.Of(bytes),
         };
 
-    static ResultsJson.FileOutcome Internal(string fileName, byte[]? bytes, Exception e) =>
-        new(fileName, null, Array.Empty<CheckResult>(), e.Message)
+    static ResultsJson.FileOutcome Failed(string fileName, byte[]? bytes, ReadErrorKind kind, string message) =>
+        new(fileName, null, Array.Empty<CheckResult>(), message)
         {
-            ReadErrorKind = ReadErrorKind.Internal,
+            ReadErrorKind = kind,
             ContentHash = bytes is null ? null : ContentHash.Of(bytes),
-            Error = e,
         };
 }
