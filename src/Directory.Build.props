@@ -1,0 +1,9 @@
+<Project>
+  <!-- The app's own projects (Core, ercc, the window): the shared settings of the repo's root file, then the version.
+       The version is set here, not in the root file, because the root file also applies to the SoulsFormatsNEXT
+       submodule. Raise it by hand at each release. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+</Project>

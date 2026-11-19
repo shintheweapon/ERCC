@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Reflection;
 using System.Text;
 
 namespace ERConventionChecker.Core.Diagnostics;
@@ -62,12 +61,10 @@ public sealed class CrashLog(string folder, Func<DateTime>? clock = null) : ICra
 
     static string Content(DateTime now, string action, string? file, Exception error)
     {
-        string version = typeof(CrashLog).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
-            ?? typeof(CrashLog).Assembly.GetName().Version?.ToString() ?? "unknown";
         var text = new StringBuilder();
         text.AppendLine("ER Convention Checker crash log");
         text.AppendLine($"Time: {now.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture)} (UTC {now.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture)})");
-        text.AppendLine($"Version: {version}");
+        text.AppendLine($"Version: {AppVersion.Full}");
         text.AppendLine($"Action: {action}");
         text.AppendLine($"File: {file ?? "(none)"}");
         text.AppendLine();

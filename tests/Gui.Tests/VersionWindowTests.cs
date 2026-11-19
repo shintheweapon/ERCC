@@ -62,6 +62,16 @@ public sealed class VersionWindowTests : IDisposable
     }
 
     [Fact]
+    public void TheTitleShowsTheAppVersionInEitherLanguage() => Sta.Run(() =>
+    {
+        var window = Window(new FixedSource(Samples.Outcomes()));
+        Assert.Equal($"{Strings.Get("gui.title", Strings.English)} {Core.Diagnostics.AppVersion.Short}", window.Title);
+        Assert.NotEqual("", Core.Diagnostics.AppVersion.Short);
+        window.ApplySettings(new AppSettings { Language = "zh-CN" });
+        Assert.Equal($"{Strings.Get("gui.title", Strings.Chinese)} {Core.Diagnostics.AppVersion.Short}", window.Title);
+    });
+
+    [Fact]
     public void AnUnseenVersionShowsAFileRowWithoutATickAndAFileWithNoMeshesKeepsItsNote() => Sta.Run(async () =>
     {
         var outcomes = Samples.Hashed(Samples.WithUnseenVersions());

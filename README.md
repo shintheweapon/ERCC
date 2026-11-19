@@ -39,7 +39,8 @@ Start `ERConventionChecker.exe` (built in `src/Gui/bin`). Drop `.flver` files or
 files: they are checked as soon as they are added. Folders are searched the same way as by `ercc`, and other files are
 left out. Check again checks every listed file again, for example after editing them in another tool; files that no
 longer exist are taken off the list. The window uses the Fluent theme of WPF and follows Windows' light or dark mode
-unless Settings sets a theme.
+unless Settings sets a theme. Its title bar shows the version (set in `src/Directory.Build.props`), which crash logs
+name too.
 - The FLVER tab lists the results file by file: each file has a header row with its name and its counts by result
   (click it, or use Expand all and Collapse all, to show or hide its rows), and the files are shaded by turns. Under
   it, one row per mesh and check: a tick box, the mesh index with the mesh's material name, the check, the result, the

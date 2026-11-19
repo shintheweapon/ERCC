@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using ERConventionChecker.Core.Checks;
+using ERConventionChecker.Core.Diagnostics;
 using ERConventionChecker.Core.Settings;
 using Microsoft.Win32;
 using Strings = ERConventionChecker.Core.Output.Text;
@@ -46,7 +47,8 @@ internal partial class MainWindow : Window
             selectButtons.Add((rule, button));
             SelectRow.Children.Add(button);
         }
-        Localized("gui.title", s => Title = s);
+        // The version after the name, so screenshots and reports say which build they come from.
+        Localized("gui.title", s => Title = $"{s} {AppVersion.Short}");
         Localized("gui.add_files", s => AddButton.Content = s);
         Localized("gui.check_again", s => CheckAgainButton.Content = s);
         Localized("gui.settings", s => SettingsButton.Content = s);

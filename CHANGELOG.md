@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The window's title shows the app version, 0.1.0, set once in `src/Directory.Build.props` for Core, `ercc` and the
+  window; crash logs name it with the commit the build came from.
 - A file over 512 MiB is not read; it is reported as too large (`read_error_kind` `too_large` in the JSON), and a fix
   refuses it. Before a fixed file replaces the original, its bytes are read back in memory and must hold the fixed
   file (same meshes, vertex counts, face sets and face indices, and the same bytes when written again); otherwise
