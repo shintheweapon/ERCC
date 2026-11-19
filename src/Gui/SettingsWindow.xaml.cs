@@ -1,5 +1,8 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using ERConventionChecker.Core.Diagnostics;
 using ERConventionChecker.Core.Settings;
 using Microsoft.Win32;
 using Strings = ERConventionChecker.Core.Output.Text;
@@ -7,7 +10,7 @@ using Strings = ERConventionChecker.Core.Output.Text;
 namespace ERConventionChecker.Gui;
 
 /// <summary>
-/// Settings: language, theme, texconv path, warnings, the second tangent and the backup note. A language or theme change shows in this
+/// Settings: language, theme, texconv path, warnings, the second tangent, the memory limit and the backup note. A language or theme change shows in this
 /// window at once, and in the main window on OK. <see cref="Result"/> holds the settings chosen.
 /// </summary>
 internal partial class SettingsWindow : Window
@@ -45,6 +48,9 @@ internal partial class SettingsWindow : Window
         var choices = SecondTangentButtons;
         foreach (var (key, button) in new[] { "always", "copy_where_matched", "leave" }.Zip(choices))
             Localized($"gui.settings.second_tangent.{key}", s => ((System.Windows.Controls.TextBlock)button.Content).Text = s);
+        Localized("gui.settings.memory", s => MemoryHeading.Text = s);
+        Localized("gui.settings.memory_note", _ => MemoryNote.Text = Note());
+        Localized("gui.settings.memory.gb", _ => ShowMemoryLimit());
         Localized("gui.settings.backups", s => BackupsHeading.Text = s);
         Localized("gui.settings.backup_note", s => BackupNote.Text = s);
         Localized("gui.ok", s => OkButton.Content = s);
@@ -53,6 +59,10 @@ internal partial class SettingsWindow : Window
         TexconvBox.Text = settings.TexconvPath;
         DdsWarning.IsChecked = settings.WarnBeforeDdsReencode;
         choices[Math.Max(0, Array.IndexOf(SecondTangentValues, settings.SecondTangent))].IsChecked = true;
+        // An unknown saved value shows the default, as AppSettings reads it.
+        MemoryLimitSlider.Value = Math.Max(0, MemoryLimit.Choices.ToList().IndexOf(settings.MemoryLimitGb));
+        MemoryLimitSlider.ValueChanged += (_, _) => ShowMemoryLimit();
+        MemoryLimitSlider.SizeChanged += (_, _) => PlaceMemoryLabels();
         Localize(Math.Max(0, Array.IndexOf(LanguageValues, settings.Language)), Math.Max(0, Array.IndexOf(ThemeValues, settings.Theme)));
         LanguageBox.SelectionChanged += (_, _) =>
         {
@@ -78,7 +88,82 @@ internal partial class SettingsWindow : Window
         TexconvPath = TexconvBox.Text.Trim(),
         WarnBeforeDdsReencode = DdsWarning.IsChecked == true,
         SecondTangent = SecondTangentValues[Math.Max(0, Array.FindIndex(SecondTangentButtons, b => b.IsChecked == true))],
+        MemoryLimitGb = MemoryLimit.Choices[(int)Math.Round(MemoryLimitSlider.Value)],
     };
+
+    /// <summary>The memory limit slider: one stop per <see cref="MemoryLimit.Choices"/>, in their order.</summary>
+    internal Slider MemoryLimitChoice => MemoryLimitSlider;
+
+    /// <summary>The labels under the slider's stops, in their order.</summary>
+    internal IReadOnlyList<string> MemoryLimitLabels => MemoryLabels.Children.OfType<TextBlock>().Select(t => t.Text).ToList();
+
+    /// <summary>Where each label sits along the slider: its left and right edges, from the slider's left edge.</summary>
+    internal IReadOnlyList<(double Left, double Right)> MemoryLabelPositions => MemoryLabels.Children.OfType<TextBlock>()
+        .Select(t => MemoryLabels.TranslatePoint(new Point(Canvas.GetLeft(t), 0), MemoryLimitSlider).X)
+        .Zip(MemoryLabels.Children.OfType<TextBlock>(), (left, t) => (left, left + t.ActualWidth)).ToList();
+
+    /// <summary>The text beside the heading: the limit chosen.</summary>
+    internal string MemoryLimitShown => MemoryValue.Text;
+
+    /// <summary>The note under the slider.</summary>
+    internal string MemoryLimitNote => MemoryNote.Text;
+
+    /// <summary>A limit's name: "2 GB" and so on, or "No limit" for 0.</summary>
+    string LimitName(int gb) => gb == 0
+        ? Strings.Get("gui.settings.memory.unlimited", culture)
+        : Strings.Fill(Strings.Get("gui.settings.memory.gb", culture), new Dictionary<string, object> { ["gb"] = Gb(gb * (1L << 30)) });
+
+    /// <summary>A size in GB to one decimal place, as the note shows it ("2", "31.9").</summary>
+    static string Gb(long bytes) => (bytes / (double)(1L << 30)).ToString("0.#", CultureInfo.InvariantCulture);
+
+    /// <summary>The note: this computer's memory, the limit in force now, and what the limit does.</summary>
+    string Note()
+    {
+        long total = ComputerMemory.Total, now = MemoryLimit.InForce;
+        string GbName(long bytes) => Strings.Fill(Strings.Get("gui.settings.memory.gb", culture), new Dictionary<string, object> { ["gb"] = Gb(bytes) });
+        return Strings.Fill(Strings.Get("gui.settings.memory_note", culture), new Dictionary<string, object>
+        {
+            ["total"] = GbName(total),
+            // With no limit, the runtime gives the computer's memory as the limit.
+            ["now"] = total > 0 && now >= total ? Strings.Get("gui.settings.memory.unlimited", culture) : GbName(now),
+        });
+    }
+
+    /// <summary>The chosen limit beside the heading, and the labels under the stops.</summary>
+    void ShowMemoryLimit()
+    {
+        MemoryValue.Text = LimitName(MemoryLimit.Choices[(int)Math.Round(MemoryLimitSlider.Value)]);
+        MemoryLabels.Children.Clear();
+        foreach (int gb in MemoryLimit.Choices)
+        {
+            var label = new TextBlock { Text = LimitName(gb) };
+            label.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
+            MemoryLabels.Children.Add(label);
+        }
+        PlaceMemoryLabels();
+    }
+
+    /// <summary>
+    /// Centres each label under its tick. The ticks run across the track from half a thumb in from each end, so the
+    /// labels are placed from the track's thumb once the slider has its size.
+    /// </summary>
+    void PlaceMemoryLabels()
+    {
+        if (MemoryLimitSlider.Template?.FindName("PART_Track", MemoryLimitSlider) is not Track { ActualWidth: > 0 } track)
+            return;
+        double thumb = track.Thumb?.ActualWidth ?? 0;
+        double start = track.TranslatePoint(new Point(thumb / 2, 0), MemoryLabels).X;
+        double step = (track.ActualWidth - thumb) / (MemoryLimit.Choices.Count - 1);
+        var labels = MemoryLabels.Children.OfType<TextBlock>().ToList();
+        for (int i = 0; i < labels.Count; i++)
+        {
+            labels[i].Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            double width = labels[i].DesiredSize.Width;
+            // The end labels stay inside the canvas.
+            double left = Math.Clamp(start + i * step - width / 2, 0, Math.Max(0, MemoryLabels.Width - width));
+            Canvas.SetLeft(labels[i], left);
+        }
+    }
 
     /// <summary>The second-tangent choices, in <see cref="SecondTangentValues"/>' order. Only their text follows the language.</summary>
     internal System.Windows.Controls.RadioButton[] SecondTangentButtons => new[] { SecondTangentAlways, SecondTangentMatched, SecondTangentLeave };

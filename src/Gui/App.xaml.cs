@@ -23,7 +23,7 @@ internal partial class App : Application
         MainWindow? window = null;
         CultureInfo Culture() => window?.Culture ?? Text.ForSetting(settings.Language, CultureInfo.CurrentUICulture);
         CrashHandler.AttachProcess(log, Culture);
-        window = new MainWindow(new FlverResultSource(), settings, path, CultureInfo.CurrentUICulture, SystemLook.Read) { CrashLog = log };
+        window = new MainWindow(new FlverResultSource(), settings, path, CultureInfo.CurrentUICulture, SystemLook.Read) { CrashLog = log, ApplyMemoryLimit = MemoryLimit.Apply };
         CrashHandler.AttachDispatcher(Dispatcher, log, Culture, text => window.ShowMessage(text));
         MainWindow = window;
         window.Show();

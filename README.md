@@ -132,6 +132,8 @@ The memory limit is saved as `memoryLimitGb`: 2, 4, 8, 16 or 32 GB, or 0 for no 
 `ercc` set it when they start, so one damaged or very large file can't take the computer's memory: a file that needs
 more is that file's error, and the other files go on. With no limit, one file may use all of the computer's memory.
 When the tool is started with a limit in its environment (`DOTNET_GCHeapHardLimit`), that limit is used instead.
+In the window, Settings has a slider for it, with a note giving the computer's memory and the limit in force. A
+higher limit, or no limit, applies on OK; a lower one may need the tool to start again, and then Settings says so.
 
 ## Crash logs
 When something unexpected goes wrong, the window and `ercc` say so briefly and write the details to a crash log in

@@ -198,6 +198,11 @@
   <data name="cli.file" xml:space="preserve"><value>文件</value></data>
   <data name="read.too_large" xml:space="preserve"><value>无法读取：文件过大</value></data>
   <data name="fix.kind.too_large" xml:space="preserve"><value>文件过大</value></data>
+  <data name="gui.settings.memory" xml:space="preserve"><value>内存上限</value></data>
+  <data name="gui.settings.memory.gb" xml:space="preserve"><value>{gb} GB</value></data>
+  <data name="gui.settings.memory.unlimited" xml:space="preserve"><value>不限</value></data>
+  <data name="gui.settings.memory_note" xml:space="preserve"><value>本机内存 {total}，当前生效的上限为 {now}。所需内存超出上限的文件会单独报告，其他文件照常处理；调高上限可能让它通过。不限时，单个文件可能占满本机内存。</value></data>
+  <data name="gui.settings.memory_later" xml:space="preserve"><value>调低的内存上限将在下次启动时生效。</value></data>
   <data name="read.out_of_memory" xml:space="preserve"><value>无法检查：所需内存超出内存上限；调高上限（在设置中，或用 ercc --memory-limit）可能有帮助</value></data>
   <data name="fix.kind.out_of_memory" xml:space="preserve"><value>所需内存超出内存上限；文件未改动；调高上限可能有帮助</value></data>
   <data name="fix.kind.verify_failed" xml:space="preserve"><value>修复后的文件读回后不一致；文件未改动</value></data>

@@ -8,6 +8,9 @@
   a fix refuses it and leaves it unchanged), with the advice that a higher limit may help, and the other files go on.
   Before the next file, the memory the failed file held is given back to the system. A limit set in the environment
   (`DOTNET_GCHeapHardLimit`) wins over the setting.
+- Settings has a memory limit slider (2, 4, 8, 16, 32 GB, No limit) with a note giving the computer's memory and the
+  limit in force. A higher limit applies on OK; a lower one that the runtime refuses while the window holds a lot of
+  memory is saved and applies at the next start, and a message says so.
 - A damaged count in a file (for example a vertex or face count far larger than the file) no longer makes the FLVER
   reader set aside gigabytes of memory before it finds the file too short; the file is reported unreadable at once.
   The fix is a check in SoulsFormatsNEXT, which the submodule now takes from a fork (branch `ercc/count-guards`).
