@@ -203,6 +203,9 @@
   <data name="gui.settings.memory.unlimited" xml:space="preserve"><value>No limit</value></data>
   <data name="gui.settings.memory_note" xml:space="preserve"><value>This computer has {total} of memory; the limit in force now is {now}. A file that needs more than the limit is reported and the other files go on; a higher limit may let it through. With no limit, one file may use all of this computer's memory.</value></data>
   <data name="gui.settings.memory_later" xml:space="preserve"><value>The lower memory limit applies the next time the tool starts.</value></data>
+  <data name="gui.status.slow" xml:space="preserve"><value>{file} has taken over {seconds} s; it may be very large or damaged. Cancel stops after this file.</value></data>
+  <data name="gui.status.stopping" xml:space="preserve"><value>Stopping after the current file.</value></data>
+  <data name="cli.slow" xml:space="preserve"><value>{file}: still in progress after {seconds} s; it may be very large or damaged</value></data>
   <data name="read.out_of_memory" xml:space="preserve"><value>could not be checked: it needs more memory than the memory limit; a higher limit (Settings, or ercc --memory-limit) may help</value></data>
   <data name="fix.kind.out_of_memory" xml:space="preserve"><value>it needs more memory than the memory limit; the file is unchanged; a higher limit may help</value></data>
   <data name="fix.kind.verify_failed" xml:space="preserve"><value>the fixed file didn't read back the same; the file is unchanged</value></data>

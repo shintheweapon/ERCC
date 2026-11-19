@@ -157,13 +157,17 @@ internal partial class MainWindow
         RunProgress.Visibility = Visibility.Visible;
         string Status(System.Globalization.CultureInfo c, int done) => Strings.Fill(Strings.Get(statusKey, c),
             new Dictionary<string, object> { ["done"] = (double)done, ["files"] = (double)requests.Count });
-        SetStatus(c => Status(c, 0));
+        if (requests.Count > 0)
+            Slow.Next(requests[0].Path);
+        SetStatus(c => Status(c, 0) + Slow.Suffix(c));
         var progress = new Progress<int>(done =>
         {
             if (running == null || token.IsCancellationRequested)
                 return;
             RunProgress.Value = done;
-            SetStatus(c => Status(c, done));
+            if (done < requests.Count)
+                Slow.Next(requests[done].Path);
+            SetStatus(c => Status(c, done) + Slow.Suffix(c));
         });
         try
         {
@@ -175,6 +179,7 @@ internal partial class MainWindow
         }
         finally
         {
+            Slow.Stop();
             running.Dispose();
             running = null;
             CancelButton.Visibility = Visibility.Collapsed;

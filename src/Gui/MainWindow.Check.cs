@@ -15,8 +15,18 @@ internal partial class MainWindow
     // One outcome per checked file, by full path; checking a file again replaces its outcome.
     readonly List<(string Path, ResultsJson.FileOutcome Outcome)> checkedFiles = new();
     CancellationTokenSource? running;
+    SlowFileStatus? slow;
     Func<CultureInfo, string>? statusText;
     bool busy;
+
+    /// <summary>The clock the slow-file notice times files with. Tests give one they move by hand.</summary>
+    internal TimeProvider Clock { get; init; } = TimeProvider.System;
+
+    /// <summary>The slow-file notice, made on first use (after <see cref="Clock"/> is set).</summary>
+    SlowFileStatus Slow => slow ??= new SlowFileStatus(Clock, Dispatcher, ShowStatus);
+
+    /// <summary>Whether the slow-file timer runs; it runs only while a check or fix runs.</summary>
+    internal bool SlowFileTimerRunning => slow?.Running ?? false;
 
     /// <summary>Whether a check is running (from finding the files to the last result).</summary>
     internal bool IsChecking => busy;
@@ -90,13 +100,17 @@ internal partial class MainWindow
         RunProgress.Minimum = 0;
         RunProgress.Maximum = files.Count;
         RunProgress.Value = 0;
-        SetStatus(c => Checked(c, 0, files.Count));
+        // The source checks the files in order, so the file in hand is the one after the last done.
+        Slow.Next(files[0]);
+        SetStatus(c => Checked(c, 0, files.Count) + Slow.Suffix(c));
         var progress = new Progress<int>(done =>
         {
             if (running == null || token.IsCancellationRequested)
                 return;
             RunProgress.Value = done;
-            SetStatus(c => Checked(c, done, files.Count));
+            if (done < files.Count)
+                Slow.Next(files[done]);
+            SetStatus(c => Checked(c, done, files.Count) + Slow.Suffix(c));
         });
         try
         {
@@ -117,14 +131,24 @@ internal partial class MainWindow
         }
         finally
         {
+            Slow.Stop();
             running.Dispose();
             running = null;
             CancelButton.Visibility = Visibility.Collapsed;
         }
     }
 
-    /// <summary>Stops the running check; the list keeps what it showed before.</summary>
-    internal void CancelCheck() => running?.Cancel();
+    /// <summary>
+    /// Stops the running check or fix after the file in hand (a file is never stopped halfway); the status line says
+    /// so until the run ends. A check's list keeps what it showed before.
+    /// </summary>
+    internal void CancelCheck()
+    {
+        if (running == null || running.IsCancellationRequested)
+            return;
+        running.Cancel();
+        SetStatus(c => Strings.Get("gui.status.stopping", c));
+    }
 
     void ShowRows()
     {

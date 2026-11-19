@@ -71,7 +71,9 @@ name too.
   names its crash log; the other files are checked as usual. If a whole check or fix fails unexpectedly, a message
   says so and names the log, and the window stays usable.
 - A check runs in the background; the status line and a progress bar show how far it is (the bar runs without an
-  end while the files are being found), and Cancel stops it and keeps the list as it was.
+  end while the files are being found), and Cancel stops it and keeps the list as it was. Cancel stops a check or
+  fix after the file in hand, never halfway through a file. A file that has taken over a minute is named in the
+  status line: it may be very large or damaged.
 - The Normal maps tab asks for the path to texconv, which is not included; its checks come in a later build.
 - Settings has the language (System, English or 中文) and the theme (System, Light or Dark), both shown at once, the
   texconv path, the DDS warning, what fixes do with the second tangent (the three choices of `--second-tangent`,
@@ -92,6 +94,7 @@ ercc fix <files or folders>... [--select <rule>] [--checks <id,...>] [--confirm-
 - `ercc` uses at most the memory limit (see [Settings](#settings)); `--memory-limit` sets it for one run, in GB or
   `unlimited`. A file that needs more is reported as needing more memory than the limit, and the other files are
   still checked; a higher limit may let it through.
+- A file that has taken over a minute is named on standard error, once: it may be very large or damaged.
 - The text is in English or Simplified Chinese: the language given with `--lang`, or else the saved language setting
   (see [Settings](#settings)), which by default follows the system language. `--json` writes JSON with English keys; a row for the whole file has `mesh` null.
 - The exit code of `check` is 0 when every result is Pass, Need User Review or Info, 1 when any is Fail or

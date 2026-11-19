@@ -8,6 +8,9 @@
   a fix refuses it and leaves it unchanged), with the advice that a higher limit may help, and the other files go on.
   Before the next file, the memory the failed file held is given back to the system. A limit set in the environment
   (`DOTNET_GCHeapHardLimit`) wins over the setting.
+- A file that takes over a minute is named: in the window's status line, with "Cancel stops after this file", and by
+  `ercc` in one line on standard error. Cancel now says that the run stops after the file in hand. `ercc fix` gives
+  the out-of-memory advice for a file it couldn't check, as `ercc check` does.
 - Settings has a memory limit slider (2, 4, 8, 16, 32 GB, No limit) with a note giving the computer's memory and the
   limit in force. A higher limit applies on OK; a lower one that the runtime refuses while the window holds a lot of
   memory is saved and applies at the next start, and a message says so.

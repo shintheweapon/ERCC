@@ -78,13 +78,15 @@ static class FixCommand
         var runner = new FixRunner(new DiskFileSystem(), DateTime.Now);
         var log = new CrashLog(settings.CrashLogFolder);
         var report = new Report(output, culture, dryRun);
+        using var slow = new SlowFileNotice(error, culture, CliApp.Clock);
         foreach (var file in files)
         {
+            slow.Begin(file);
             output.WriteLine(Path.GetFileName(file));
             var check = FileDiscovery.Check(file);
             if (check.ReadError != null)
             {
-                report.Unread(check.ReadError, check.Error is { } e ? log.Write("check", check.File, e) : null);
+                report.Unread(check, check.Error is { } e ? log.Write("check", check.File, e) : null);
                 continue;
             }
             var choice = FixChoice.Choose(check.Results, rule, checks, confirm);
@@ -110,11 +112,13 @@ static class FixCommand
 
         public int ExitCode => error ? CliApp.Error : found ? CliApp.Found : CliApp.AllPass;
 
-        public void Unread(string message, LogWrite? crash)
+        public void Unread(ResultsJson.FileOutcome check, LogWrite? crash)
         {
-            output.WriteLine("  " + (crash == null
-                ? Fill("cli.read_error", new() { ["message"] = message })
-                : CliApp.Internal(message, culture)));
+            string message = check.ReadError!;
+            output.WriteLine("  " + (crash != null ? CliApp.Internal(message, culture)
+                // As in ercc check: the runtime's own message says nothing useful, the text says what may help.
+                : check.ReadErrorKind == Core.Flver.ReadErrorKind.OutOfMemory ? T("read.out_of_memory")
+                : Fill("cli.read_error", new() { ["message"] = message })));
             if (crash != null)
                 output.WriteLine("  " + CliApp.Details(crash, culture));
             notFixed++;

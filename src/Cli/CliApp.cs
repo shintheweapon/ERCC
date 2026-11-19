@@ -19,9 +19,19 @@ public static class CliApp
 {
     public const int AllPass = 0, Found = 1, Error = 2;
 
-    public static int Run(string[] args, TextWriter output, TextWriter error, CultureInfo systemCulture, AppSettings settings) =>
-        Guarded(() => RunCommand(args, output, error, systemCulture, settings), error,
+    public static int Run(string[] args, TextWriter output, TextWriter error, CultureInfo systemCulture, AppSettings settings)
+    {
+        // The slow-file notice writes from a timer's thread.
+        error = TextWriter.Synchronized(error);
+        return Guarded(() => RunCommand(args, output, error, systemCulture, settings), error,
             Text.ForSetting(settings.Language, systemCulture), new CrashLog(settings.CrashLogFolder));
+    }
+
+    /// <summary>For tests only: the clock of the slow-file notice in this flow (<see cref="Clock"/>); nothing else sets it.</summary>
+    internal static readonly AsyncLocal<TimeProvider?> TestClock = new();
+
+    /// <summary>The clock the slow-file notice times files with: the system's, or a test's.</summary>
+    internal static TimeProvider Clock => TestClock.Value ?? TimeProvider.System;
 
     /// <summary>
     /// Runs <paramref name="body"/>; an unexpected exception writes a crash log, prints one line to
@@ -119,7 +129,13 @@ public static class CliApp
             error.WriteLine(Text.Get("cli.no_files", culture));
             return Error;
         }
-        var outcomes = files.Select(FileDiscovery.Check).ToList();
+        List<ResultsJson.FileOutcome> outcomes;
+        using (var slow = new SlowFileNotice(error, culture, Clock))
+            outcomes = files.Select(file =>
+            {
+                slow.Begin(file);
+                return FileDiscovery.Check(file);
+            }).ToList();
         var log = new CrashLog(settings.CrashLogFolder);
         var logs = outcomes.Where(o => o.Error != null).ToDictionary(o => o, o => log.Write("check", o.File, o.Error!));
         if (json)
