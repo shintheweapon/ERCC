@@ -40,6 +40,10 @@
             [--checks winding,tangent,w_rule,cloth_w,normal_w] [--confirm-inconclusive]
             [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]</value></data>
   <data name="cli.read_error" xml:space="preserve"><value>could not be read: {message}</value></data>
+  <data name="cli.internal" xml:space="preserve"><value>{reason} ({message})</value></data>
+  <data name="cli.log" xml:space="preserve"><value>details: {log}</value></data>
+  <data name="cli.log_failed" xml:space="preserve"><value>the details couldn't be saved: {message}</value></data>
+  <data name="cli.crash" xml:space="preserve"><value>ercc stopped: something went wrong ({message}). {details}</value></data>
   <data name="cli.no_files" xml:space="preserve"><value>No .flver files found.</value></data>
   <data name="cli.summary" xml:space="preserve"><value>{files} files: {pass} pass, {review} need user review, {fail} fail, {inconclusive} inconclusive, {errors} not read</value></data>
   <data name="cli.mesh" xml:space="preserve"><value>mesh</value></data>
@@ -92,6 +96,7 @@
   <data name="read.not_found" xml:space="preserve"><value>could not be read: the file no longer exists</value></data>
   <data name="read.not_flver2" xml:space="preserve"><value>could not be read: not a FLVER2 file</value></data>
   <data name="read.unreadable" xml:space="preserve"><value>could not be read: a FLVER2 file whose contents could not be read</value></data>
+  <data name="read.internal" xml:space="preserve"><value>could not be checked: something went wrong</value></data>
   <data name="gui.group.expand_all" xml:space="preserve"><value>Expand all</value></data>
   <data name="gui.group.collapse_all" xml:space="preserve"><value>Collapse all</value></data>
   <data name="gui.group.count" xml:space="preserve"><value>{count} {verdict}</value></data>
@@ -131,6 +136,8 @@
   <data name="fix.kind.replace_failed" xml:space="preserve"><value>the file couldn't be replaced; it is unchanged</value></data>
   <data name="fix.kind.restored_from_backup" xml:space="preserve"><value>the file couldn't be replaced; the original was copied back from the backup</value></data>
   <data name="fix.kind.restore_failed" xml:space="preserve"><value>the file couldn't be replaced or put back; the original is in the backup folder</value></data>
+  <data name="fix.kind.internal" xml:space="preserve"><value>something went wrong; the file is unchanged</value></data>
+  <data name="fix.kind.internal_after_backup" xml:space="preserve"><value>something went wrong after the backup was made; the original is in the backup folder</value></data>
   <data name="winding.fix_reversed" xml:space="preserve"><value>reversed the winding order (face sets: {face_sets}, triangles: {triangles})</value></data>
   <data name="winding.fix_already" xml:space="preserve"><value>the winding order already follows the convention</value></data>
   <data name="winding.fix_strip" xml:space="preserve"><value>a face set that needs reversing is a triangle strip</value></data>

@@ -12,6 +12,11 @@ public enum ReadErrorKind
     NotFlver2,
     /// <summary>A FLVER2 header, but the rest couldn't be read.</summary>
     Unreadable,
+    /// <summary>
+    /// Something unexpected went wrong while the file was read or checked (a fault in the tool, or data it doesn't
+    /// guard against yet); the exception is on the outcome, and the caller logs it.
+    /// </summary>
+    Internal,
 }
 
 /// <summary>A FLVER file that could not be read, with why and the reader's message.</summary>

@@ -1,5 +1,6 @@
 using System.Globalization;
 using ERConventionChecker.Core.Checks;
+using ERConventionChecker.Core.Diagnostics;
 using ERConventionChecker.Core.Input;
 using ERConventionChecker.Core.Output;
 using ERConventionChecker.Core.Settings;
@@ -10,13 +11,54 @@ namespace ERConventionChecker.Cli;
 /// ercc check &lt;files or folders&gt;... [--json] [--lang en|zh-CN], and ercc fix (<see cref="FixCommand"/>).
 /// check: exit code 0 when every result is Pass or Info,
 /// 1 when any is Fail or Inconclusive (Need User Review alone gives 0), 2 on a read error or a bad argument. Without --lang, the text follows the
-/// saved language setting, which by default follows the system language.
+/// saved language setting, which by default follows the system language. An unexpected error in one file is that
+/// file's error, with a crash log; one anywhere else stops the run with exit code 2 and a log
+/// (<see cref="Guarded"/>).
 /// </summary>
 public static class CliApp
 {
     public const int AllPass = 0, Found = 1, Error = 2;
 
-    public static int Run(string[] args, TextWriter output, TextWriter error, CultureInfo systemCulture, AppSettings settings)
+    public static int Run(string[] args, TextWriter output, TextWriter error, CultureInfo systemCulture, AppSettings settings) =>
+        Guarded(() => RunCommand(args, output, error, systemCulture, settings), error,
+            Text.ForSetting(settings.Language, systemCulture), new CrashLog(settings.CrashLogFolder));
+
+    /// <summary>
+    /// Runs <paramref name="body"/>; an unexpected exception writes a crash log, prints one line to
+    /// <paramref name="error"/> and gives <see cref="Error"/>.
+    /// </summary>
+    internal static int Guarded(Func<int> body, TextWriter error, CultureInfo culture, ICrashLog log)
+    {
+        try
+        {
+            return body();
+        }
+        catch (Exception e) when (Guard.IsUnexpected(e))
+        {
+            var written = log.Write("ercc", null, e);
+            error.WriteLine(Text.Fill(Text.Get("cli.crash", culture), new Dictionary<string, object>
+            {
+                ["message"] = e.Message,
+                ["details"] = Details(written, culture),
+            }));
+            return Error;
+        }
+    }
+
+    /// <summary>"could not be checked: something went wrong (&lt;message&gt;)", in the culture's brackets.</summary>
+    internal static string Internal(string? message, CultureInfo culture) =>
+        Text.Fill(Text.Get("cli.internal", culture), new Dictionary<string, object>
+        {
+            ["reason"] = Text.Get("read.internal", culture),
+            ["message"] = message ?? "",
+        });
+
+    /// <summary>"details: &lt;log&gt;", or why the log couldn't be written.</summary>
+    internal static string Details(LogWrite written, CultureInfo culture) => written.Path != null
+        ? Text.Fill(Text.Get("cli.log", culture), new Dictionary<string, object> { ["log"] = written.Path })
+        : Text.Fill(Text.Get("cli.log_failed", culture), new Dictionary<string, object> { ["message"] = written.Failure ?? "" });
+
+    static int RunCommand(string[] args, TextWriter output, TextWriter error, CultureInfo systemCulture, AppSettings settings)
     {
         var culture = Text.ForSetting(settings.Language, systemCulture);
         bool json = false;
@@ -53,21 +95,34 @@ public static class CliApp
             return Error;
         }
         var outcomes = files.Select(FileDiscovery.Check).ToList();
+        var log = new CrashLog(settings.CrashLogFolder);
+        var logs = outcomes.Where(o => o.Error != null).ToDictionary(o => o, o => log.Write("check", o.File, o.Error!));
         if (json)
+        {
             output.WriteLine(ResultsJson.Write(outcomes));
+            foreach (var (o, written) in logs)
+                error.WriteLine($"{o.File}: {Details(written, culture)}");
+        }
         else
-            WriteText(outcomes, output, culture);
+            WriteText(outcomes, logs, output, culture);
         if (outcomes.Any(o => o.ReadError != null))
             return Error;
         return outcomes.SelectMany(o => o.Results).Any(r => r.Verdict is Verdict.Fail or Verdict.Inconclusive) ? Found : AllPass;
     }
 
-    static void WriteText(List<ResultsJson.FileOutcome> outcomes, TextWriter output, CultureInfo culture)
+    static void WriteText(List<ResultsJson.FileOutcome> outcomes, Dictionary<ResultsJson.FileOutcome, LogWrite> logs,
+        TextWriter output, CultureInfo culture)
     {
         string mesh = Text.Get("cli.mesh", culture);
         foreach (var o in outcomes)
         {
             output.WriteLine(o.File);
+            if (logs.TryGetValue(o, out var written))
+            {
+                output.WriteLine("  " + Internal(o.ReadError, culture));
+                output.WriteLine("  " + Details(written, culture));
+                continue;
+            }
             if (o.ReadError != null)
             {
                 output.WriteLine("  " + Text.Fill(Text.Get("cli.read_error", culture), new Dictionary<string, object> { ["message"] = o.ReadError }));

@@ -1,4 +1,5 @@
 using ERConventionChecker.Core.Checks;
+using ERConventionChecker.Core.Diagnostics;
 using ERConventionChecker.Core.Flver;
 using ERConventionChecker.Core.Output;
 using ERConventionChecker.Core.Writing;
@@ -38,7 +39,8 @@ public static class FileDiscovery
 
     /// <summary>
     /// Every check's results for one file, or the message when the file can't be read, with the hash of the bytes
-    /// checked (null when they couldn't be read).
+    /// checked (null when they couldn't be read). It never throws for the file: an unexpected error becomes a
+    /// <see cref="ReadErrorKind.Internal"/> outcome carrying the exception, for the caller to log.
     /// </summary>
     public static ResultsJson.FileOutcome Check(string path)
     {
@@ -51,10 +53,14 @@ public static class FileDiscovery
         {
             return Unread(e, null);
         }
+        catch (Exception e) when (Guard.IsUnexpected(e))
+        {
+            return Internal(Path.GetFileName(path), null, e);
+        }
         return Check(Path.GetFileName(path), bytes);
     }
 
-    /// <summary>Every check's results for a file's bytes already read, with their hash.</summary>
+    /// <summary>Every check's results for a file's bytes already read, with their hash; never throws for the file.</summary>
     public static ResultsJson.FileOutcome Check(string fileName, byte[] bytes)
     {
         try
@@ -66,6 +72,10 @@ public static class FileDiscovery
         {
             return Unread(e, bytes);
         }
+        catch (Exception e) when (Guard.IsUnexpected(e))
+        {
+            return Internal(fileName, bytes, e);
+        }
     }
 
     static ResultsJson.FileOutcome Unread(FlverReadException e, byte[]? bytes) =>
@@ -73,5 +83,13 @@ public static class FileDiscovery
         {
             ReadErrorKind = e.Kind,
             ContentHash = bytes is null ? null : ContentHash.Of(bytes),
+        };
+
+    static ResultsJson.FileOutcome Internal(string fileName, byte[]? bytes, Exception e) =>
+        new(fileName, null, Array.Empty<CheckResult>(), e.Message)
+        {
+            ReadErrorKind = ReadErrorKind.Internal,
+            ContentHash = bytes is null ? null : ContentHash.Of(bytes),
+            Error = e,
         };
 }

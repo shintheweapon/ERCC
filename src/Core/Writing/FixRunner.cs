@@ -1,3 +1,4 @@
+using ERConventionChecker.Core.Diagnostics;
 using ERConventionChecker.Core.Fixes;
 using ERConventionChecker.Core.Input;
 using ERConventionChecker.Core.Output;
@@ -24,7 +25,10 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
     /// <summary>The first two steps' result: a report to stop with, or the bytes to write.</summary>
     sealed record Prepared(FileFixReport? Stop, byte[] Original, byte[] Fixed, IReadOnlyList<MeshFixOutcome> Outcomes);
 
-    /// <summary>Fixes one file, for <c>ercc fix</c>.</summary>
+    /// <summary>
+    /// Fixes one file, for <c>ercc fix</c>. An unexpected error is Refused (<see cref="FixKinds.Internal"/>) before the
+    /// backup is made and Failed (<see cref="FixKinds.InternalAfterBackup"/>) after it, with the exception on the report.
+    /// </summary>
     public FileFixReport FixFile(FixRequest request, FixOptions options)
     {
         var leftovers = Leftovers(request.Path);
@@ -32,20 +36,29 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
         if (prepared.Stop != null)
             return prepared.Stop;
         string path = request.Path;
-        string backup;
+        string? backup = null;
         try
         {
-            backup = backups.Save(path, prepared.Original);
+            try
+            {
+                backup = backups.Save(path, prepared.Original);
+            }
+            catch (BackupException e)
+            {
+                var status = e.Kind == FixKinds.BackupBlocked ? FileFixStatus.Refused : FileFixStatus.Failed;
+                return new(path, status, e.Kind, e.Message, prepared.Outcomes, null, null, leftovers);
+            }
+            var result = SafeReplace.Run(files, path, prepared.Fixed, prepared.Original, backup);
+            return result.Written
+                ? new(path, FileFixStatus.Written, null, null, prepared.Outcomes, backup, CheckAgain(path), leftovers)
+                : new(path, FileFixStatus.Failed, result.Kind, result.Message, prepared.Outcomes, backup, CheckAgain(path), leftovers);
         }
-        catch (BackupException e)
+        catch (Exception e) when (Guard.IsUnexpected(e))
         {
-            var status = e.Kind == FixKinds.BackupBlocked ? FileFixStatus.Refused : FileFixStatus.Failed;
-            return new(path, status, e.Kind, e.Message, prepared.Outcomes, null, null, leftovers);
+            return backup == null
+                ? new(path, FileFixStatus.Refused, FixKinds.Internal, e.Message, prepared.Outcomes, null, null, leftovers) { Error = e }
+                : new(path, FileFixStatus.Failed, FixKinds.InternalAfterBackup, e.Message, prepared.Outcomes, backup, CheckAgain(path), leftovers) { Error = e };
         }
-        var result = SafeReplace.Run(files, path, prepared.Fixed, prepared.Original, backup);
-        return result.Written
-            ? new(path, FileFixStatus.Written, null, null, prepared.Outcomes, backup, CheckAgain(path), leftovers)
-            : new(path, FileFixStatus.Failed, result.Kind, result.Message, prepared.Outcomes, backup, CheckAgain(path), leftovers);
     }
 
     /// <summary>
@@ -93,6 +106,12 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
         {
             return Stop(FileFixStatus.Refused, FixKinds.Unreadable, e.Message);
         }
+        catch (Exception e) when (Guard.IsUnexpected(e))
+        {
+            // Nothing has been written yet: a fix or the writer met data it doesn't guard against.
+            var stop = Stop(FileFixStatus.Refused, FixKinds.Internal, e.Message);
+            return stop with { Stop = stop.Stop! with { Error = e } };
+        }
     }
 
     /// <summary>
@@ -119,7 +138,7 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
         {
             return FileDiscovery.Check(Path.GetFileName(path), files.ReadAllBytes(path));
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (Guard.IsUnexpected(e))
         {
             return null;
         }
@@ -136,7 +155,7 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
             string name = Path.GetFileName(path);
             return files.EnumerateFiles(folder, name + ".*.ercc-tmp").Concat(files.EnumerateFiles(folder, name + ".*.ercc-old")).ToList();
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (Guard.IsUnexpected(e))
         {
             return Array.Empty<string>();
         }

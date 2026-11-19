@@ -37,6 +37,13 @@ public sealed record AppSettings
     /// </summary>
     public string SecondTangent { get; init; } = "always";
 
+    /// <summary>
+    /// Where crash logs go (<see cref="Diagnostics.CrashLog.DefaultFolder"/> unless a test sets its own). Never saved
+    /// or read from the settings file.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string CrashLogFolder { get; init; } = Diagnostics.CrashLog.DefaultFolder;
+
     /// <summary>The settings file: ERConventionChecker\settings.json in the user's roaming application data folder.</summary>
     public static string DefaultPath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ERConventionChecker", "settings.json");

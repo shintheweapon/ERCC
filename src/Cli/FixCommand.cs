@@ -1,5 +1,6 @@
 using System.Globalization;
 using ERConventionChecker.Core.Checks;
+using ERConventionChecker.Core.Diagnostics;
 using ERConventionChecker.Core.Fixes;
 using ERConventionChecker.Core.Input;
 using ERConventionChecker.Core.Output;
@@ -72,6 +73,7 @@ static class FixCommand
         }
 
         var runner = new FixRunner(new DiskFileSystem(), DateTime.Now);
+        var log = new CrashLog(settings.CrashLogFolder);
         var report = new Report(output, culture, dryRun);
         foreach (var file in files)
         {
@@ -79,12 +81,13 @@ static class FixCommand
             var check = FileDiscovery.Check(file);
             if (check.ReadError != null)
             {
-                report.Unread(check.ReadError);
+                report.Unread(check.ReadError, check.Error is { } e ? log.Write("check", check.File, e) : null);
                 continue;
             }
             var choice = FixChoice.Choose(check.Results, rule, checks, confirm);
             var request = new FixRequest(file, check.ContentHash!, choice.Chosen);
-            report.File(file, check, choice, dryRun ? runner.Preview(request, options) : runner.FixFile(request, options));
+            var fix = dryRun ? runner.Preview(request, options) : runner.FixFile(request, options);
+            report.File(file, check, choice, fix, fix.Error is { } error2 ? log.Write(dryRun ? "preview" : "fix", Path.GetFileName(file), error2) : null);
         }
         report.Summary(files.Count);
         return report.ExitCode;
@@ -104,14 +107,18 @@ static class FixCommand
 
         public int ExitCode => error ? CliApp.Error : found ? CliApp.Found : CliApp.AllPass;
 
-        public void Unread(string message)
+        public void Unread(string message, LogWrite? crash)
         {
-            output.WriteLine("  " + Fill("cli.read_error", new() { ["message"] = message }));
+            output.WriteLine("  " + (crash == null
+                ? Fill("cli.read_error", new() { ["message"] = message })
+                : CliApp.Internal(message, culture)));
+            if (crash != null)
+                output.WriteLine("  " + CliApp.Details(crash, culture));
             notFixed++;
             error = true;
         }
 
-        public void File(string path, ResultsJson.FileOutcome check, FixChoiceResult choice, FileFixReport fix)
+        public void File(string path, ResultsJson.FileOutcome check, FixChoiceResult choice, FileFixReport fix, LogWrite? crash)
         {
             foreach (var skipped in choice.SkippedInconclusive)
                 output.WriteLine(Mesh(skipped.Mesh, skipped.CheckId) + T("cli.fix.skipped"));
@@ -148,6 +155,8 @@ static class FixCommand
                     notFixed++;
                     error = true;
                     output.WriteLine("  " + Fill("cli.fix.not_fixed", new() { ["reason"] = T($"fix.kind.{fix.Kind}"), ["message"] = fix.Message ?? "" }));
+                    if (crash != null)
+                        output.WriteLine("  " + CliApp.Details(crash, culture));
                     if (fix.BackupPath != null && System.IO.File.Exists(fix.BackupPath))
                         output.WriteLine("  " + Fill("cli.fix.backup", new() { ["path"] = Path.GetRelativePath(Path.GetDirectoryName(Path.GetFullPath(path))!, fix.BackupPath) }));
                     break;

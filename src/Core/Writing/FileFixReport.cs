@@ -38,7 +38,14 @@ public sealed record FileFixReport(
     IReadOnlyList<MeshFixOutcome> Outcomes,
     string? BackupPath,
     ResultsJson.FileOutcome? After,
-    IReadOnlyList<string> Leftovers);
+    IReadOnlyList<string> Leftovers)
+{
+    /// <summary>
+    /// The unexpected exception behind an <see cref="FixKinds.Internal"/> or <see cref="FixKinds.InternalAfterBackup"/>
+    /// report, for the caller's crash log; null otherwise.
+    /// </summary>
+    public Exception? Error { get; init; }
+}
 
 /// <summary>The kinds of <see cref="FileFixReport.Kind"/>.</summary>
 public static class FixKinds
@@ -53,4 +60,8 @@ public static class FixKinds
     public const string ReplaceFailed = "replace_failed";
     public const string RestoredFromBackup = "restored_from_backup";
     public const string RestoreFailed = "restore_failed";
+    /// <summary>Something unexpected went wrong before the backup was made; the file is unchanged.</summary>
+    public const string Internal = "internal";
+    /// <summary>Something unexpected went wrong after the backup was made; the original is in the backup folder.</summary>
+    public const string InternalAfterBackup = "internal_after_backup";
 }

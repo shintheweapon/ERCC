@@ -40,6 +40,10 @@
            [--checks winding,tangent,w_rule,cloth_w,normal_w] [--confirm-inconclusive]
            [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]</value></data>
   <data name="cli.read_error" xml:space="preserve"><value>无法读取：{message}</value></data>
+  <data name="cli.internal" xml:space="preserve"><value>{reason}（{message}）</value></data>
+  <data name="cli.log" xml:space="preserve"><value>详情：{log}</value></data>
+  <data name="cli.log_failed" xml:space="preserve"><value>无法保存详情：{message}</value></data>
+  <data name="cli.crash" xml:space="preserve"><value>ercc 已停止：出现意外错误（{message}）。{details}</value></data>
   <data name="cli.no_files" xml:space="preserve"><value>未找到 .flver 文件。</value></data>
   <data name="cli.summary" xml:space="preserve"><value>{files} 个文件：通过 {pass} 项，需用户复核 {review} 项，未通过 {fail} 项，无法判定 {inconclusive} 项，{errors} 个文件无法读取</value></data>
   <data name="cli.mesh" xml:space="preserve"><value>网格</value></data>
@@ -92,6 +96,7 @@
   <data name="read.not_found" xml:space="preserve"><value>无法读取：文件已不存在</value></data>
   <data name="read.not_flver2" xml:space="preserve"><value>无法读取：不是 FLVER2 文件</value></data>
   <data name="read.unreadable" xml:space="preserve"><value>无法读取：FLVER2 文件的内容无法读取</value></data>
+  <data name="read.internal" xml:space="preserve"><value>无法检查：出现意外错误</value></data>
   <data name="gui.group.expand_all" xml:space="preserve"><value>全部展开</value></data>
   <data name="gui.group.collapse_all" xml:space="preserve"><value>全部折叠</value></data>
   <data name="gui.group.count" xml:space="preserve"><value>{verdict} {count} 项</value></data>
@@ -131,6 +136,8 @@
   <data name="fix.kind.replace_failed" xml:space="preserve"><value>无法替换文件；文件未改动</value></data>
   <data name="fix.kind.restored_from_backup" xml:space="preserve"><value>无法替换文件；已从备份复制回原文件</value></data>
   <data name="fix.kind.restore_failed" xml:space="preserve"><value>无法替换或复原文件；原文件在备份文件夹中</value></data>
+  <data name="fix.kind.internal" xml:space="preserve"><value>出现意外错误；文件未改动</value></data>
+  <data name="fix.kind.internal_after_backup" xml:space="preserve"><value>备份后出现意外错误；原文件在备份文件夹中</value></data>
   <data name="winding.fix_reversed" xml:space="preserve"><value>反转了 {face_sets} 个面组的环绕顺序（{triangles} 个三角形）</value></data>
   <data name="winding.fix_already" xml:space="preserve"><value>环绕顺序已符合约定</value></data>
   <data name="winding.fix_strip" xml:space="preserve"><value>需要反转的面组是三角形条带</value></data>

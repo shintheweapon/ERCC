@@ -78,7 +78,9 @@ ercc fix <files or folders>... [--select <rule>] [--checks <id,...>] [--confirm-
 - The text is in English or Simplified Chinese: the language given with `--lang`, or else the saved language setting
   (see [Settings](#settings)), which by default follows the system language. `--json` writes JSON with English keys.
 - The exit code of `check` is 0 when every result is Pass, Need User Review or Info, 1 when any is Fail or
-  Inconclusive, and 2 when a file can't be read or an argument is wrong.
+  Inconclusive, and 2 when a file can't be read, a file hits an unexpected error, or an argument is wrong.
+- A file that hits an unexpected error is reported as "could not be checked", with the path of its crash log (see
+  [Crash logs](#crash-logs)), and the other files are still checked.
 
 `fix` checks each file, then fixes the results that a rule picks
 ([`docs/CHECKS.md`](docs/CHECKS.md#fixes) says what each fix changes):
@@ -96,6 +98,8 @@ ercc fix <files or folders>... [--select <rule>] [--checks <id,...>] [--confirm-
   first tangent, and `leave` never changes it. Without the option the saved setting applies, which is `always`.
 - **`--dry-run`** checks and fixes in memory only, and reports what would change; nothing is written. To fix the
   files, run the same command without `--dry-run`.
+- **An unexpected error** while a file is fixed leaves it unchanged (or, when it comes after the backup, with the
+  original in the backup folder), and the report names its crash log.
 - **The exit code** is 2 when an argument is wrong, or a file can't be read, was refused or failed. Otherwise it is 1
   when a result after the fix is Fail or Inconclusive (in a dry run, a result before the fix), and otherwise 0.
 
@@ -104,6 +108,16 @@ The window saves the settings, when Settings is closed with OK, in `%APPDATA%\ER
 Without that file, or when it can't be read, the defaults apply: the system language, the system theme, no texconv
 path, and a warning before a DDS is re-encoded. The second-tangent choice is saved as `secondTangent`
 (`always`, `copy-where-matched` or `leave`; `always` by default), which `ercc fix` reads too.
+
+## Crash logs
+When something unexpected goes wrong, `ercc` says so briefly and writes the details to a crash log in
+`%LOCALAPPDATA%\ERConventionChecker\logs\`:
+- one file per incident, named by its date and time (`yyyyMMdd-HHmmss-fff.log`);
+- every log is kept; the tool never deletes one;
+- a log holds the time, the tool's version, what was being done, the file's name, and the error with its stack
+  trace.
+
+The logs stay on your computer; nothing is sent anywhere. You can delete them whenever you like.
 
 ## Tests
 

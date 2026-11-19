@@ -17,13 +17,20 @@ public static class ResultsJson
         /// read. A fix compares it with the file's bytes, to refuse a file changed since its check. JSON leaves it out.
         /// </summary>
         public string? ContentHash { get; init; }
+
+        /// <summary>
+        /// The unexpected exception behind a <see cref="Flver.ReadErrorKind.Internal"/> outcome, for the caller's crash
+        /// log; null otherwise. JSON leaves it out.
+        /// </summary>
+        public Exception? Error { get; init; }
     }
 
-    /// <summary>A read-error kind as a key: not_found, not_flver2 or unreadable.</summary>
+    /// <summary>A read-error kind as a key: not_found, not_flver2, unreadable or internal.</summary>
     public static string KindKey(Flver.ReadErrorKind kind) => kind switch
     {
         Flver.ReadErrorKind.NotFound => "not_found",
         Flver.ReadErrorKind.NotFlver2 => "not_flver2",
+        Flver.ReadErrorKind.Internal => "internal",
         _ => "unreadable",
     };
 

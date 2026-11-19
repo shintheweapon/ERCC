@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- An unexpected error in one file no longer stops a run: `ercc check` and `ercc fix` report that file as "could not
+  be checked" or not fixed, name its crash log, go on with the other files, and exit with 2. A fix that fails this
+  way leaves the file unchanged, or, after the backup, with the original in the backup folder. Crash logs go to
+  `%LOCALAPPDATA%\ERConventionChecker\logs\`, one per incident, all kept (see the README). The JSON's
+  `read_error_kind` gains `internal`.
 - Fix selected works: it previews the ticked rows' fixes, then shows them in one dialog in three parts (will be
   fixed; Inconclusive items, each fixed only when ticked there; won't be fixed, with the reason). Fix writes them with
   backups, as `ercc fix` does, and the fixed files' rows show the check after the fix; Cancel changes nothing. The
