@@ -4,6 +4,13 @@ using System.Windows.Threading;
 using ERConventionChecker.Core.Checks;
 using ERConventionChecker.Core.Output;
 
+// The test classes run one at a time. WPF's window loading isn't safe when several threads build windows at once
+// (two races, seen in this repo's runs): its cache of a type's XAML members is filled with no lock (a
+// KeyNotFoundException inside the BAML reader), and the app's resource package that every window's XAML is read
+// from isn't thread-safe (an ArgumentOutOfRangeException in PackagePart.GetStream). The app itself has one UI
+// thread, so only the tests met them.
+[assembly: Xunit.CollectionBehavior(DisableTestParallelization = true)]
+
 namespace ERConventionChecker.Gui.Tests;
 
 /// <summary>
@@ -58,8 +65,7 @@ static class Sta
 
 /// <summary>
 /// Tests that show windows on the screen and drive the real mouse. They run alone, after the other tests: run in
-/// parallel with other test classes, a click could land on another test's window, and the window's XAML failed to
-/// load once when two threads built windows at the same time.
+/// parallel with other test classes, a click could land on another test's window.
 /// </summary>
 [Xunit.CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class Desktop
