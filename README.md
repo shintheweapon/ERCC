@@ -140,13 +140,14 @@ The logs stay on your computer; nothing is sent anywhere. You can delete them wh
 dotnet test -c Release
 ```
 
-The tests use meshes built in code and need no game files; the window's tests open it off the screen. Damaged copies
-of those meshes (cut short, bytes changed, the header zeroed, huge counts, bad indices and values that aren't finite
-numbers) go through the checks, `ercc check` and `ercc fix`: each must give a result or a reason it can't be read,
-and a fix must leave the file as it was or back up its original. More tests run on the game's parts: one compares the
-results with er_conventions' CSV files, and one checks three damaged copies of every part. They run only when
-`ERCC_PARTS` names a folder of unpacked parts and `ERCC_CONVENTIONS` names er_conventions' `docs/er_conventions`
-folder; `ERCC_REPORT` can name a file for their reports. When `ERCC_SCREENSHOTS` names a folder, a screenshot test saves every tab and dialog there in
-English and Chinese, and with `ERCC_PARTS` also the results on the game's parts.
+The tests use meshes built in code and need no game files; the window's tests open it off the screen. Damaged copies of
+those meshes (cut short, bytes changed, the header zeroed, huge counts, bad indices and values that aren't finite
+numbers) go through the checks, `ercc check`, `ercc fix` and the window's check and Fix selected: each must give a
+result or a reason it can't be read, and a fix must leave the file as it was or back up its original. More tests run on
+the game's parts: one compares the results with er_conventions' CSV files, and one checks three damaged copies of every
+part. They run only when `ERCC_PARTS` names a folder of unpacked parts and `ERCC_CONVENTIONS` names er_conventions'
+`docs/er_conventions` folder; `ERCC_REPORT` can name a file for their reports. When `ERCC_SCREENSHOTS` names a folder, a
+screenshot test saves every tab and dialog there in English and Chinese, and with `ERCC_PARTS` also the results on the
+game's parts.
 
 Licence: GPL-3 (see [`LICENSE`](LICENSE)). SoulsFormatsNEXT is also GPL-3.
