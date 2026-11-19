@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Data the game's own files never have is left out of the checks and counted: a face set with an index past the
+  vertex list, and triangles on a vertex with a value that isn't a finite number (NaN or infinite). Such a mesh gets a
+  Data left out row (Info) with the counts, and the fixes skip it, so a broken mesh no longer gets a Pass, Need User
+  Review or Fail from values that mean nothing, and a bad face index no longer makes the file "could not be checked".
 - An unexpected error in one file no longer stops a run: `ercc check` and `ercc fix` report that file as "could not
   be checked" or not fixed, name its crash log, go on with the other files, and exit with 2. A fix that fails this
   way leaves the file unchanged, or, after the backup, with the original in the backup folder. Crash logs go to

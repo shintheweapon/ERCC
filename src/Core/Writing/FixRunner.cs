@@ -98,6 +98,7 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
                 return Stop(FileFixStatus.Refused, FixKinds.Unreadable, e.Message);
             }
             var outcomes = FixRegistry.Apply(flver, request.Chosen, options);
+            Guard.ThrowIfFault(path);
             if (outcomes.All(o => o.Status != FixStatus.Changed))
                 return Stop(FileFixStatus.NothingToChange, null, null, outcomes);
             return new(null, original, FlverWriter.Write(flver), outcomes);

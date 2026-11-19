@@ -11,10 +11,19 @@ er_conventions' table of conventions. The code is in `src/Core/Checks`.
 - **Winding** counts every such face set.
 - **Skipped:** a triangle with a repeated corner or no UV area. A corner whose tangent or normal has no length is
   skipped too.
+- **Left out** before any check (`MeshGuard` in `src/Core/Flver`), as data the game's own files never have:
+  - a face set with an index below 0 or at or past the vertex count: none of its triangles is counted, and when it is
+    the face set the frame checks use, they have nothing to count;
+  - a triangle on a vertex with a value that isn't a finite number (NaN or infinite) in its first position, normal,
+    tangent or UV.
+
+  A mesh with anything left out gets a Data left out row (Info) with the counts, and the fixes skip it. No share or
+  cosine is computed from a left-out value, so such values give Inconclusive at worst, never Pass or Fail.
 
 ## Checks and thresholds
-Results are listed mesh by mesh, and for each mesh in the order of these rows, which is the order of er_conventions'
-table of conventions. A result between the Pass limit and the Fail limit is Need User Review.
+Results are listed mesh by mesh. For each mesh, the Data left out row comes first when there is one, then the rows of
+this table, in the order of er_conventions' table of conventions. A result between the Pass limit and the Fail limit
+is Need User Review.
 
 | Check | Passes when | Fails when | Source in er_conventions |
 | --- | --- | --- | --- |
@@ -77,7 +86,8 @@ fix (`src/Core/Fixes`), and on each mesh they run in this order:
 
 The tangent and W fixes count the same corners as their checks
 ([Which triangles are counted](#which-triangles-are-counted)). The winding fix judges every face set on its own,
-lower levels of detail and motion blur included.
+lower levels of detail and motion blur included. A mesh with data left out of its checks is not fixable ("the mesh
+has data left out of the checks"); the file's other meshes are fixed as chosen.
 
 **The second tangent.** Some meshes store a second tangent per vertex, which the checks don't read. In most of the
 game's meshes that store one, it is a copy of the first. `--second-tangent` chooses what happens to it:

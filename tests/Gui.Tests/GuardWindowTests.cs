@@ -96,9 +96,9 @@ public sealed class GuardWindowTests : IDisposable
         string good = Path.Combine(samples.Folder, "good.flver"), bad = Path.Combine(samples.Folder, "bad.flver");
         FixWindowTests.WriteFlver(good);
         FixWindowTests.WriteFlver(bad);
-        var flver = FLVER2.Read(bad);
-        flver.Meshes[0].FaceSets[0].Indices[0] = 99;
-        flver.Write(bad);
+        // The test fault makes bad.flver's check throw, as a fault in the tool would (the data guards leave no real data
+        // that does); it flows into the window's background run.
+        Guard.FaultFile.Value = "bad.flver";
         var log = new RecordingLog();
         var messages = new List<string>();
         var window = Window(new FlverResultSource(), log, messages);

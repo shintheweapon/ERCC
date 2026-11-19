@@ -169,6 +169,20 @@ public sealed class NormalWCheck : MeshCheck
     }
 }
 
+/// <summary>
+/// The data <see cref="MeshGuard"/> left out of a mesh's checks, listed as Info; only for a mesh where something was
+/// left out. The fixes skip such a mesh.
+/// </summary>
+public sealed class DataLeftOutInfo : MeshCheck
+{
+    public override string Id => "data_left_out";
+
+    protected override CheckResult? Check(string file, MeshView mesh) => mesh.LeftOut.Any
+        ? Result(file, mesh, Verdict.Info, null, "counts", ("face_sets", mesh.LeftOut.FaceSets),
+            ("triangles", mesh.LeftOut.Triangles), ("vertices", mesh.LeftOut.Vertices))
+        : null;
+}
+
 /// <summary>UseBoneWeights, listed as Info.</summary>
 public sealed class UseBoneWeightsInfo : MeshCheck
 {
@@ -196,13 +210,13 @@ public sealed class CullingInfo : MeshCheck
 public static class CheckRegistry
 {
     /// <summary>
-    /// The checks in the order of the rows of er_conventions' table of conventions (docs/er_conventions/README.md):
-    /// tangent direction, W rule, W on _cloth meshes, winding order (front face), backface culling, UseBoneWeights,
-    /// NormalW.
+    /// The data left out of the checks first, then the checks in the order of the rows of er_conventions' table of
+    /// conventions (docs/er_conventions/README.md): tangent direction, W rule, W on _cloth meshes, winding order
+    /// (front face), backface culling, UseBoneWeights, NormalW.
     /// </summary>
     public static IReadOnlyList<ICheck> All { get; } = new ICheck[]
     {
-        new TangentDirectionCheck(), new WRuleCheck(), new ClothWCheck(), new WindingCheck(), new CullingInfo(),
+        new DataLeftOutInfo(), new TangentDirectionCheck(), new WRuleCheck(), new ClothWCheck(), new WindingCheck(), new CullingInfo(),
         new UseBoneWeightsInfo(), new NormalWCheck(),
     };
 

@@ -13,6 +13,9 @@ Per mesh, for every `.flver` given:
 - backface culling and UseBoneWeights, listed for information;
 - **NormalW:** 0 when UseBoneWeights is on.
 
+Data the game's own files never have (a face index past the vertex list, a value that isn't a finite number) is left
+out of the checks and counted in a Data left out row, and the fixes skip that mesh.
+
 Each mesh and check gets Pass, Need User Review (unusual, but seen in the game's own files) or Fail (a real
 deviation), with a confidence of High, Medium or Low. [`docs/CHECKS.md`](docs/CHECKS.md) gives each check's limits,
 the confidence rules and their sources in er_conventions.

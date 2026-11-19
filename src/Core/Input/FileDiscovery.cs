@@ -65,6 +65,7 @@ public static class FileDiscovery
     {
         try
         {
+            Guard.ThrowIfFault(fileName);
             var flver = FlverSource.FromBytes(fileName, bytes);
             return new(flver.FileName, flver.Version, CheckRegistry.Run(flver).ToList(), null) { ContentHash = ContentHash.Of(bytes) };
         }

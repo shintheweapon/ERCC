@@ -12,12 +12,14 @@ namespace ERConventionChecker.Tests;
 
 /// <summary>
 /// Phase 4a: an unexpected error in one file becomes that file's error, with a crash log, and the run goes on. The
-/// bad file is the small FLVER2 with a face index past its three vertices, which made the check and the winding and
-/// tangent fixes throw before the guards.
+/// bad file is the small FLVER2 under the test fault's name (<see cref="Guard.FaultFile"/>), whose check and fix throw:
+/// since phase 4b the data guards leave no real data that does (it was a face index past the vertex list).
 /// </summary>
 public sealed class GuardTests : IDisposable
 {
     readonly string folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"ercc_guard_{Guid.NewGuid():N}")).FullName;
+
+    const string BadName = "Bad.flver";
 
     string Logs => Path.Combine(folder, "logs");
 
@@ -28,15 +30,13 @@ public sealed class GuardTests : IDisposable
         Directory.Delete(folder, true);
     }
 
-    /// <summary>The small FLVER2 with its first face index set past the vertex list.</summary>
-    static byte[] BadBytes()
-    {
-        var flver = ReadingTests.SmallFlver();
-        flver.Meshes[0].FaceSets[0].Indices[0] = 99;
-        return flver.Write();
-    }
+    /// <summary>The small FLVER2's bytes; under <see cref="BadName"/> with the fault set, its check and fix throw.</summary>
+    static byte[] BadBytes() => ReadingTests.SmallFlver().Write();
 
-    string WriteBad(string name = "Bad.flver")
+    /// <summary>Sets the test fault for <see cref="BadName"/> in this test's flow.</summary>
+    static void Fault() => Guard.FaultFile.Value = BadName;
+
+    string WriteBad(string name = BadName)
     {
         var path = Path.Combine(folder, name);
         File.WriteAllBytes(path, BadBytes());
@@ -63,20 +63,22 @@ public sealed class GuardTests : IDisposable
     // ---- Reading and checking ----
 
     [Fact]
-    public void ABadFaceIndexIsThatFilesErrorNotAnException()
+    public void AnUnexpectedErrorIsThatFilesErrorNotAnException()
     {
+        Fault();
         var bytes = BadBytes();
-        var outcome = FileDiscovery.Check("Bad.flver", bytes);
+        var outcome = FileDiscovery.Check(BadName, bytes);
         Assert.Equal(ReadErrorKind.Internal, outcome.ReadErrorKind);
         Assert.Empty(outcome.Results);
         Assert.NotNull(outcome.ReadError);
-        Assert.IsType<ArgumentOutOfRangeException>(outcome.Error);
+        Assert.IsType<InvalidOperationException>(outcome.Error);
         Assert.Equal(ContentHash.Of(bytes), outcome.ContentHash);
     }
 
     [Fact]
     public void CheckGoesOnAfterABadFileAndNamesItsLog()
     {
+        Fault();
         var bad = WriteBad();
         var good = WriteGood();
         var (code, output, _) = Run("check", folder);
@@ -86,7 +88,7 @@ public sealed class GuardTests : IDisposable
         Assert.Contains("Winding order", output);
         var log = Assert.Single(LogFiles());
         Assert.Contains(log, output);
-        Assert.Contains("ArgumentOutOfRangeException", File.ReadAllText(log));
+        Assert.Contains("InvalidOperationException", File.ReadAllText(log));
         Assert.True(File.Exists(bad) && File.Exists(good));
     }
 
@@ -97,6 +99,7 @@ public sealed class GuardTests : IDisposable
     [InlineData("tangent")]
     public void AFixThatThrowsIsRefusedAndTheFileIsUnchanged(string check)
     {
+        Fault();
         var path = WriteBad();
         var before = File.ReadAllBytes(path);
         var request = new FixRequest(path, ContentHash.Of(before), new[] { (0, check) });
@@ -105,7 +108,7 @@ public sealed class GuardTests : IDisposable
         {
             Assert.Equal(FileFixStatus.Refused, report.Status);
             Assert.Equal(FixKinds.Internal, report.Kind);
-            Assert.IsType<ArgumentOutOfRangeException>(report.Error);
+            Assert.IsType<InvalidOperationException>(report.Error);
             Assert.Null(report.BackupPath);
         }
         Assert.Equal(before, File.ReadAllBytes(path));
@@ -133,6 +136,7 @@ public sealed class GuardTests : IDisposable
     [Fact]
     public void FixReportsABadFileWithItsLogAndLeavesItUnchanged()
     {
+        Fault();
         var path = WriteBad();
         var before = File.ReadAllBytes(path);
         var (code, output, _) = Run("fix", path);

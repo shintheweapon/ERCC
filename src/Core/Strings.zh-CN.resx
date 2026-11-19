@@ -187,4 +187,7 @@
   <data name="gui.crash.files" xml:space="preserve"><value>以下文件因出现意外错误而无法检查，其他文件已检查：
 {list}</value></data>
   <data name="gui.status.crash" xml:space="preserve"><value>已停止：出现意外错误。</value></data>
+  <data name="check.data_left_out" xml:space="preserve"><value>未计入的数据</value></data>
+  <data name="data_left_out.counts" xml:space="preserve"><value>未计入检查：{face_sets} 个面组含超出顶点列表的索引；{triangles} 个三角形属于这些面组，或用到 {vertices} 个含非有限数值的顶点之一；修复会跳过此网格</value></data>
+  <data name="fix.data_left_out" xml:space="preserve"><value>此网格有未计入检查的数据</value></data>
 </root>

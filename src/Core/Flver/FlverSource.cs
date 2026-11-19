@@ -103,19 +103,27 @@ public static class FlverSource
         // A mesh's vertices share one layout, so the first vertex tells (as er_conventions' mesh_corners reads it).
         bool hasTangents = vertices.Count > 0 && vertices[0].Tangents.Count > 0;
         bool hasUvs = vertices.Count > 0 && vertices[0].UVs.Count > 0;
+        // Position, Normal and NormalW read the first entry of a list, which a layout without that field leaves
+        // empty; such a vertex gets zero rather than an exception.
+        var positions = vertices.Select(v => v.Positions.Count > 0 ? v.Positions[0] : Vector3.Zero).ToList();
+        var normals = vertices.Select(v => v.Normals.Count > 0 ? v.Normals[0] : Vector3.Zero).ToList();
+        var tangents = hasTangents ? vertices.Select(v => v.Tangents[0]).ToList() : new List<Vector4>();
+        var uvs = hasUvs ? vertices.Select(v => new Vector2(v.UVs[0].X, v.UVs[0].Y)).ToList() : new List<Vector2>();
+        var (guarded, leftOut) = MeshGuard.Apply(faceSets, positions, normals, tangents, uvs);
         return new MeshView(
             m,
             material?.Name ?? "",
             MaterialFileName(material?.MTD ?? ""),
             mesh.UseBoneWeights,
-            // Position, Normal and NormalW read the first entry of a list, which a layout without that field
-            // leaves empty; such a vertex gets zero rather than an exception.
-            vertices.Select(v => v.Positions.Count > 0 ? v.Positions[0] : Vector3.Zero).ToList(),
-            vertices.Select(v => v.Normals.Count > 0 ? v.Normals[0] : Vector3.Zero).ToList(),
+            positions,
+            normals,
             vertices.Select(v => v.NormalWs.Count > 0 ? v.NormalWs[0] : 0).ToList(),
-            hasTangents ? vertices.Select(v => v.Tangents[0]).ToList() : new List<Vector4>(),
-            hasUvs ? vertices.Select(v => new Vector2(v.UVs[0].X, v.UVs[0].Y)).ToList() : new List<Vector2>(),
-            faceSets);
+            tangents,
+            uvs,
+            guarded)
+        {
+            LeftOut = leftOut,
+        };
     }
 
     /// <summary>The file name at the end of a material path: the text after the last backslash or slash.</summary>

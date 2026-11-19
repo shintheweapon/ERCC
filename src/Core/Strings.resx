@@ -187,4 +187,7 @@
   <data name="gui.crash.files" xml:space="preserve"><value>These files could not be checked because something went wrong; the other files were checked:
 {list}</value></data>
   <data name="gui.status.crash" xml:space="preserve"><value>Stopped: something went wrong.</value></data>
+  <data name="check.data_left_out" xml:space="preserve"><value>Data left out</value></data>
+  <data name="data_left_out.counts" xml:space="preserve"><value>left out of the checks: {face_sets} face sets with an index past the vertex list; {triangles} triangles in them or on one of {vertices} vertices with a value that isn't a finite number; fixes skip this mesh</value></data>
+  <data name="fix.data_left_out" xml:space="preserve"><value>the mesh has data left out of the checks</value></data>
 </root>
