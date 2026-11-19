@@ -120,8 +120,10 @@ known.
 3. The original is copied to `_backup\<yyyyMMdd-HHmmss>\` next to the file, named by the time the run started
    (`-2`, `-3` and so on when that folder exists already), and the copy is compared byte for byte.
 4. The new file is written next to the original as `<name>.<random>.ercc-tmp` and read back. Windows' ReplaceFile
-   then puts it in place and keeps the original as `<name>.<random>.ercc-old` until the new file has been read back.
-   Whichever step fails, the original is put back under its own name, with the backup copied back as the last resort.
+   then puts it in place and keeps the original as `<name>.<random>.ercc-old` until the new file has been read back;
+   then the old file is deleted, tried up to three times a tenth of a second apart, since another program (a virus
+   scan, for example) can hold a file that was just renamed. Whichever step fails, the original is put back under its
+   own name, with the backup copied back as the last resort.
 5. The file is checked again.
 
 Temp and old files that an earlier run left are reported and never deleted.

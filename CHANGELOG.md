@@ -5,6 +5,9 @@
 - A damaged count in a file (for example a vertex or face count far larger than the file) no longer makes the FLVER
   reader set aside gigabytes of memory before it finds the file too short; the file is reported unreadable at once.
   The fix is a check in SoulsFormatsNEXT, which the submodule now takes from a fork (branch `ercc/count-guards`).
+- After a fix, the original's temporary `.ercc-old` copy is deleted with up to three tries a tenth of a second
+  apart, so another program holding it for a moment (likely a virus scan or the search indexer) no longer leaves it
+  beside the file. One held for longer is still left and reported by the next fix run.
 - Tests: damaged copies of small FLVER files go through the checks, `ercc check`, `ercc fix` and the window's check and
   Fix selected, and, with `ERCC_PARTS`, three damaged copies of every game part go through the checks; nothing may
   escape, run into an unexpected error or allocate out of proportion to the file, and a fix leaves each file as it was
