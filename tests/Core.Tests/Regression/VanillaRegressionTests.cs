@@ -20,8 +20,8 @@ public sealed class RegressionFactAttribute : FactAttribute
 
 /// <summary>
 /// The Core numbers on every vanilla part against er_conventions' CSVs, mesh for mesh, and a report of the verdicts.
-/// Paths come from environment variables only, so none is in the repo. ERCC_REPORT, when set, names a file for the
-/// report as well.
+/// Paths come from environment variables only, so none is in the repo. ERCC_REPORT, when set, names the run's report
+/// file, which gets this report too (<see cref="RegressionReport"/>).
 /// </summary>
 public class VanillaRegressionTests(ITestOutputHelper log)
 {
@@ -69,8 +69,7 @@ public class VanillaRegressionTests(ITestOutputHelper log)
         }
         var report = Report(files.Count, results);
         log.WriteLine(report);
-        if (Environment.GetEnvironmentVariable("ERCC_REPORT") is { Length: > 0 } reportPath)
-            File.WriteAllText(reportPath, report, new UTF8Encoding(false));
+        RegressionReport.Write(report);
         Assert.Equal(winding.Count, windingRows);
         Assert.Equal(frames.Count, frameRows);
         Assert.True(mismatches.Count == 0,
@@ -87,6 +86,7 @@ public class VanillaRegressionTests(ITestOutputHelper log)
     static string Report(int files, List<CheckResult> results)
     {
         var sb = new StringBuilder();
+        sb.AppendLine($"Vanilla regression: {files} parts.");
         sb.AppendLine($"files {files}, results {results.Count}");
         foreach (var check in results.GroupBy(r => r.CheckId))
         {

@@ -10,7 +10,8 @@ namespace ERConventionChecker.Tests.Regression;
 
 /// <summary>
 /// Phase 4c on every vanilla part (paths from ERCC_PARTS, none in the repo): three damaged copies of each, different
-/// on each part, checked and previewed in memory, one at a time. ERCC_REPORT, when set, gets the report.
+/// on each part, checked and previewed in memory, one at a time. ERCC_REPORT, when set, names the run's report file,
+/// which gets this report too (<see cref="RegressionReport"/>).
 /// </summary>
 public class MalformedPartsTests(ITestOutputHelper log)
 {
@@ -46,8 +47,7 @@ public class MalformedPartsTests(ITestOutputHelper log)
         foreach (var p in problems.Take(30))
             report.AppendLine("  " + p);
         log.WriteLine(report.ToString());
-        if (Environment.GetEnvironmentVariable("ERCC_REPORT") is { Length: > 0 } reportPath)
-            File.AppendAllText(reportPath, report.ToString(), new UTF8Encoding(false));
+        RegressionReport.Write(report.ToString());
         Assert.True(problems.Count == 0, string.Join("\n", problems.Take(30)));
     }
 }

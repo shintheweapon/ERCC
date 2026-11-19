@@ -12,7 +12,8 @@ namespace ERConventionChecker.Tests.Regression;
 
 /// <summary>
 /// The write path on every vanilla part (paths from ERCC_PARTS, none in the repo): what the writer gives with no fix,
-/// and each part fixed on disk, in a temp copy, through <see cref="FixRunner"/>.
+/// and each part fixed on disk, in a temp copy, through <see cref="FixRunner"/>. ERCC_REPORT, when set, names the run's
+/// report file, which gets this report too (<see cref="RegressionReport"/>).
 /// </summary>
 public class WriteRegressionTests(ITestOutputHelper log)
 {
@@ -107,8 +108,7 @@ public class WriteRegressionTests(ITestOutputHelper log)
         foreach (var f in failures.Take(30))
             report2.AppendLine("  " + f);
         log.WriteLine(report2.ToString());
-        if (Environment.GetEnvironmentVariable("ERCC_REPORT") is { Length: > 0 } reportPath)
-            File.AppendAllText(reportPath, report2.ToString(), new UTF8Encoding(false));
+        RegressionReport.Write(report2.ToString());
         Assert.True(failures.Count == 0, string.Join("\n", failures.Take(30)));
         Assert.Equal(files, identical + sharedTail);
     }

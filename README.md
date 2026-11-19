@@ -146,8 +146,8 @@ numbers) go through the checks, `ercc check`, `ercc fix` and the window's check 
 result or a reason it can't be read, and a fix must leave the file as it was or back up its original. More tests run on
 the game's parts: one compares the results with er_conventions' CSV files, and one checks three damaged copies of every
 part. They run only when `ERCC_PARTS` names a folder of unpacked parts and `ERCC_CONVENTIONS` names er_conventions'
-`docs/er_conventions` folder; `ERCC_REPORT` can name a file for their reports. When `ERCC_SCREENSHOTS` names a folder, a
-screenshot test saves every tab and dialog there in English and Chinese, and with `ERCC_PARTS` also the results on the
-game's parts.
+`docs/er_conventions` folder; `ERCC_REPORT` can name a file that gets every one of their reports from the run. When
+`ERCC_SCREENSHOTS` names a folder, a screenshot test saves every tab and dialog there in English and Chinese, and with
+`ERCC_PARTS` also the results on the game's parts.
 
 Licence: GPL-3 (see [`LICENSE`](LICENSE)). SoulsFormatsNEXT is also GPL-3.

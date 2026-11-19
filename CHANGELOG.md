@@ -15,6 +15,8 @@
 - Tests: the screenshot harness tells a blank capture (one colour below the title bar), which a busy machine can
   give before a window has drawn; it captures again up to five times, and fails the test if the picture stays
   blank, so no blank picture is saved.
+- Tests: the regression reports no longer overwrite each other in the `ERCC_REPORT` file: the first report of a run
+  replaces the file, and every later one is added after it.
 - Tests: the window tests run one class at a time. When several test classes built windows at once on their own
   threads, a window's XAML sometimes failed to load, from two races inside WPF's window loading; the app itself has
   one UI thread.
