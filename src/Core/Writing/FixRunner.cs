@@ -1,5 +1,6 @@
 using ERConventionChecker.Core.Checks;
 using ERConventionChecker.Core.Diagnostics;
+using ERConventionChecker.Core.Flver;
 using ERConventionChecker.Core.Fixes;
 using ERConventionChecker.Core.Input;
 using ERConventionChecker.Core.Output;
@@ -10,9 +11,10 @@ namespace ERConventionChecker.Core.Writing;
 /// <summary>
 /// Fixes files on disk, one at a time, so that the original or the fixed file is always complete:
 /// <list type="number">
-/// <item>refuse a missing or read-only file, or one whose bytes no longer match its check's hash, and a FLVER version
+/// <item>refuse a missing, read-only or too large file, or one whose bytes no longer match its check's hash, and a FLVER version
 /// that isn't the game's own unless the request confirms it;</item>
-/// <item>parse and apply the chosen fixes; when none changed anything, stop with no backup and no write;</item>
+/// <item>parse and apply the chosen fixes; when none changed anything, stop with no backup and no write; check that the
+/// new bytes read back as the fixed FLVER (<see cref="FlverWriter.ReadsBack"/>), or stop;</item>
 /// <item>back up the original (<see cref="BackupRun"/>), write the new bytes (<see cref="FlverWriter"/>), and replace
 /// the file (<see cref="SafeReplace"/>);</item>
 /// <item>check the file again.</item>
@@ -23,6 +25,12 @@ namespace ERConventionChecker.Core.Writing;
 public sealed class FixRunner(IFileSystem files, DateTime started)
 {
     readonly BackupRun backups = new(files, started);
+
+    /// <summary>
+    /// What writes the fixed FLVER to bytes: <see cref="FlverWriter.Write"/>. Tests give one whose bytes don't read back,
+    /// which no real data gives.
+    /// </summary>
+    internal Func<FLVER2, byte[]> Write { get; init; } = FlverWriter.Write;
 
     /// <summary>The first two steps' result: a report to stop with, or the bytes to write.</summary>
     sealed record Prepared(FileFixReport? Stop, byte[] Original, byte[] Fixed, IReadOnlyList<MeshFixOutcome> Outcomes);
@@ -87,6 +95,10 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
                 return Stop(FileFixStatus.Refused, FixKinds.Missing, "file not found");
             if ((files.GetAttributes(path) & FileAttributes.ReadOnly) != 0)
                 return Stop(FileFixStatus.Refused, FixKinds.ReadOnly, "the file is read-only");
+            // A file grown past the limit since its check: refused before it is read.
+            long length = files.Length(path);
+            if (length > FlverSource.MaxFileBytes)
+                return Stop(FileFixStatus.Refused, FixKinds.TooLarge, FlverSource.TooLargeMessage(length));
             var original = files.ReadAllBytes(path);
             if (ContentHash.Of(original) != request.ContentHash)
                 return Stop(FileFixStatus.Refused, FixKinds.Changed, "the file changed since it was checked");
@@ -105,7 +117,11 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
             Guard.ThrowIfFault(path);
             if (outcomes.All(o => o.Status != FixStatus.Changed))
                 return Stop(FileFixStatus.NothingToChange, null, null, outcomes);
-            return new(null, original, FlverWriter.Write(flver), outcomes);
+            var written = Write(flver);
+            // Verify before replace: the bytes must read back as the fixed FLVER, or nothing is written.
+            if (FlverWriter.ReadsBack(flver, written) is { } why)
+                return Stop(FileFixStatus.Refused, FixKinds.VerifyFailed, why, outcomes);
+            return new(null, original, written, outcomes);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

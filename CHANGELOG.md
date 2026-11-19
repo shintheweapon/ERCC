@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A file over 512 MiB is not read; it is reported as too large (`read_error_kind` `too_large` in the JSON), and a fix
+  refuses it. Before a fixed file replaces the original, its bytes are read back in memory and must hold the fixed
+  file (same meshes, vertex counts, face sets and face indices, and the same bytes when written again); otherwise
+  nothing is written.
 - A FLVER version other than the game's own (0x2001A, 0x20014) gets a Need User Review row for the whole file
   ("FLVER version", listed first, no mesh index, can't be ticked). Its checks run as usual; its fixes ask first:
   `ercc fix` refuses such a file unless `--confirm-version` is given, and the window's Fix selected dialog lists it in

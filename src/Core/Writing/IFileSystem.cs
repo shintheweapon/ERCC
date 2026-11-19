@@ -14,6 +14,9 @@ public interface IFileSystem
 
     FileAttributes GetAttributes(string path);
 
+    /// <summary>The file's length in bytes.</summary>
+    long Length(string path);
+
     void CreateDirectory(string path);
 
     /// <summary>The files in <paramref name="folder"/> (not its subfolders) whose names match the pattern.</summary>
@@ -47,6 +50,8 @@ public sealed class DiskFileSystem : IFileSystem
     public byte[] ReadAllBytes(string path) => File.ReadAllBytes(path);
 
     public FileAttributes GetAttributes(string path) => File.GetAttributes(path);
+
+    public long Length(string path) => new FileInfo(path).Length;
 
     public void CreateDirectory(string path) => Directory.CreateDirectory(path);
 

@@ -73,4 +73,8 @@ public static class FixKinds
     public const string InternalAfterBackup = "internal_after_backup";
     /// <summary>The file's FLVER version isn't one of the game's own, and the fix wasn't confirmed.</summary>
     public const string UnseenVersion = "unseen_version";
+    /// <summary>The file is larger than <see cref="Flver.FlverSource.MaxFileBytes"/>, so it wasn't read.</summary>
+    public const string TooLarge = "too_large";
+    /// <summary>The fixed bytes didn't read back as the fixed FLVER (<see cref="FlverWriter.ReadsBack"/>); nothing was written.</summary>
+    public const string VerifyFailed = "verify_failed";
 }

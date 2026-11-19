@@ -17,6 +17,8 @@ public enum ReadErrorKind
     /// guard against yet); the exception is on the outcome, and the caller logs it.
     /// </summary>
     Internal,
+    /// <summary>The file is larger than <see cref="FlverSource.MaxFileBytes"/>, so it wasn't read.</summary>
+    TooLarge,
 }
 
 /// <summary>A FLVER file that could not be read, with why and the reader's message.</summary>
@@ -34,12 +36,21 @@ public sealed class FlverReadException(string fileName, ReadErrorKind kind, stri
 /// <summary>Reads a FLVER2 file into a <see cref="FlverView"/>.</summary>
 public static class FlverSource
 {
+    /// <summary>
+    /// The largest file read: 512 MiB. The game's largest part is about 6 MB; the limit keeps a mistaken or damaged
+    /// file from filling memory.
+    /// </summary>
+    public const long MaxFileBytes = 512L * 1024 * 1024;
+
     /// <summary>Reads a .flver file.</summary>
     /// <exception cref="FlverReadException">When the file is missing or SoulsFormatsNEXT can't read it.</exception>
     public static FlverView Load(string path) => FromBytes(Path.GetFileName(path), ReadBytes(path));
 
     /// <summary>A file's bytes, read once, for <see cref="FromBytes"/> and for its content hash.</summary>
-    /// <exception cref="FlverReadException">When the file is missing (not found) or can't be opened (not a FLVER2).</exception>
+    /// <exception cref="FlverReadException">
+    /// When the file is missing (not found), larger than <see cref="MaxFileBytes"/> (too large, not read) or can't be
+    /// opened (not a FLVER2).
+    /// </exception>
     public static byte[] ReadBytes(string path)
     {
         string name = Path.GetFileName(path);
@@ -47,6 +58,9 @@ public static class FlverSource
             throw new FlverReadException(name, ReadErrorKind.NotFound, "file not found", null);
         try
         {
+            long length = new FileInfo(path).Length;
+            if (length > MaxFileBytes)
+                throw new FlverReadException(name, ReadErrorKind.TooLarge, TooLargeMessage(length), null);
             return File.ReadAllBytes(path);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -55,6 +69,10 @@ public static class FlverSource
             throw new FlverReadException(name, ReadErrorKind.NotFlver2, e.Message, e);
         }
     }
+
+    /// <summary>The reader's message for a file over the limit, with both sizes.</summary>
+    public static string TooLargeMessage(long length) => string.Create(System.Globalization.CultureInfo.InvariantCulture,
+        $"the file is {length:#,0} bytes, over the limit of {MaxFileBytes:#,0} bytes");
 
     /// <summary>Parses a .flver file's bytes.</summary>
     /// <exception cref="FlverReadException">When SoulsFormatsNEXT can't read them.</exception>

@@ -84,6 +84,7 @@ ercc fix <files or folders>... [--select <rule>] [--checks <id,...>] [--confirm-
 
 - Folders are searched for `.flver` files, including subfolders, except `_backup` folders, where backups go; of files
   with the same name, the first in sorted order is checked. A file named directly is checked wherever it is.
+- A file larger than 512 MiB is not read: it is reported as too large (the game's largest part is about 6 MB).
 - The text is in English or Simplified Chinese: the language given with `--lang`, or else the saved language setting
   (see [Settings](#settings)), which by default follows the system language. `--json` writes JSON with English keys; a row for the whole file has `mesh` null.
 - The exit code of `check` is 0 when every result is Pass, Need User Review or Info, 1 when any is Fail or
@@ -100,8 +101,9 @@ ercc fix <files or folders>... [--select <rule>] [--checks <id,...>] [--confirm-
 - **Inconclusive results** are skipped unless `--confirm-inconclusive` is given. A Need User Review result is fixed
   like a Fail when the rule picks it.
 - **A FLVER version not seen in the game's own files** makes the file refused unless `--confirm-version` is given.
-- **Backups:** before a file changes, the original is copied to `_backup\<date and time>\` next to it, and the file is
-  replaced so that the original or the fixed file is always complete. A file that changed since its check, or is
+- **Backups:** before a file changes, the new bytes are read back and must hold the fixed file, or nothing is written.
+  Then the original is copied to `_backup\<date and time>\` next to it, and the file is replaced so that the original
+  or the fixed file is always complete. A file that changed since its check, or is
   read-only, is left alone.
 - **`--second-tangent`** says what happens to a vertex's second tangent, which the checks don't read: `always` copies
   the fixed first tangent into it, `copy-where-matched` does so only on meshes where the second tangent matched the

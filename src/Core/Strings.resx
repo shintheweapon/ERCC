@@ -195,4 +195,7 @@
   <data name="fix.kind.unseen_version" xml:space="preserve"><value>the version isn't one seen in Elden Ring's own files; add --confirm-version to fix it</value></data>
   <data name="gui.fix.version" xml:space="preserve"><value>Version not seen in the game's own files: fixed only if you tick it ({files})</value></data>
   <data name="cli.file" xml:space="preserve"><value>file</value></data>
+  <data name="read.too_large" xml:space="preserve"><value>could not be read: the file is too large</value></data>
+  <data name="fix.kind.too_large" xml:space="preserve"><value>the file is too large</value></data>
+  <data name="fix.kind.verify_failed" xml:space="preserve"><value>the fixed file didn't read back the same; the file is unchanged</value></data>
 </root>

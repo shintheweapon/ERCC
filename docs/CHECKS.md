@@ -111,9 +111,12 @@ With `always`, a second tangent that differs from the first is overwritten; what
 known.
 
 **Backups and the replace.** For each file:
-1. A file whose bytes are not the ones its check read (compared by SHA-256), a read-only file, and a file that can't
-   be read are left alone.
-2. When no chosen fix changes anything, nothing is written.
+1. A file whose bytes are not the ones its check read (compared by SHA-256), a read-only file, a file over 512 MiB, a
+   file that can't be read, and a file at a FLVER version not seen in the game's own files that wasn't confirmed are
+   left alone.
+2. When no chosen fix changes anything, nothing is written. Otherwise the new bytes are read back in memory: they must
+   read with the same meshes, vertex counts, face sets and face indices as the fixed file, and write back to the same
+   bytes, or the file is left alone ("the fixed file didn't read back the same").
 3. The original is copied to `_backup\<yyyyMMdd-HHmmss>\` next to the file, named by the time the run started
    (`-2`, `-3` and so on when that folder exists already), and the copy is compared byte for byte.
 4. The new file is written next to the original as `<name>.<random>.ercc-tmp` and read back. Windows' ReplaceFile
