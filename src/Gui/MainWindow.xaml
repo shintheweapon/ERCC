@@ -100,7 +100,7 @@
           <StackPanel Orientation="Horizontal">
             <TextBlock x:Name="Arrow" Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="10"
                        VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-            <TextBlock Text="{Binding Group.File}" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding Group.Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
             <Border Style="{StaticResource GroupTag}" Background="{DynamicResource Tag.Fail.Back}"
                     Visibility="{Binding Group.FailText, Converter={StaticResource NonEmpty}}">
               <TextBlock Text="{Binding Group.FailText}" Foreground="{DynamicResource Tag.Fail.Fore}" />

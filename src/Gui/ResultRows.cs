@@ -60,8 +60,10 @@ sealed class RowView : INotifyPropertyChanged
 
     public string File => Row.File;
 
-    /// <summary>The mesh index, and the mesh's material name after a middle dot when it has one.</summary>
-    public string Mesh => Row.Result is not { } r ? ""
+    /// <summary>
+    /// The mesh index, and the mesh's material name after a middle dot when it has one; empty for a file row.
+    /// </summary>
+    public string Mesh => Row.Result is not { } r || r.Mesh == VersionCheck.FileRow ? ""
         : r.Material.Length == 0 ? r.Mesh.ToString(CultureInfo.InvariantCulture)
         : $"{r.Mesh.ToString(CultureInfo.InvariantCulture)} · {r.Material}";
 
@@ -114,8 +116,9 @@ sealed class FileGroup : INotifyPropertyChanged
     bool expanded = true;
     int shade;
 
-    public FileGroup(string file, IEnumerable<CheckResult> results, ResultRows owner)
+    public FileGroup(string path, string file, IEnumerable<CheckResult> results, ResultRows owner)
     {
+        Path = path;
         File = file;
         this.owner = owner;
         counts = results.GroupBy(r => r.Verdict).ToDictionary(g => g.Key, g => g.Count());
@@ -124,6 +127,12 @@ sealed class FileGroup : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public string File { get; }
+
+    /// <summary>The file's full path: what the window knows the file by.</summary>
+    public string Path { get; }
+
+    /// <summary>The file's name, with its folder when another listed file has the same name (<see cref="FileLabels"/>).</summary>
+    public string Label => owner.LabelOf(Path);
 
     /// <summary>The file's result rows (not its header).</summary>
     internal List<RowView> Rows { get; set; } = new();
@@ -194,6 +203,7 @@ sealed class ResultRows
     List<RowView> items = new();
     List<RowView> entries = new();
     List<FileGroup> groups = new();
+    IReadOnlyDictionary<string, string> labels = new Dictionary<string, string>();
 
     /// <summary>Raised when the ticks change, from a select button or a tick box.</summary>
     public event EventHandler? TicksChanged;
@@ -265,26 +275,40 @@ sealed class ResultRows
     /// <summary>The ticked results.</summary>
     public IEnumerable<CheckResult> TickedResults => items.Where(r => r.IsTicked).Select(r => r.Row.Result!);
 
+    /// <summary>The ticked results file by file, each with its file's group (and so its full path), in list order.</summary>
+    public IEnumerable<(FileGroup Group, IReadOnlyList<CheckResult> Results)> TickedByFile => groups
+        .Select(g => (g, (IReadOnlyList<CheckResult>)g.Rows.Where(r => r.IsTicked).Select(r => r.Row.Result!).ToList()))
+        .Where(f => f.Item2.Count > 0);
+
+    /// <summary>The labels of the listed files, by full path (<see cref="FileLabels"/>).</summary>
+    public IReadOnlyDictionary<string, string> Labels => labels;
+
+    /// <summary>A listed file's label.</summary>
+    public string LabelOf(string path) => FileLabels.Of(labels, path);
+
     /// <summary>
     /// The outcomes as rows, with nothing ticked: file by file, and in a file in <see cref="CheckRegistry.Order"/>
     /// (mesh by mesh, the checks in the order of the convention table).
     /// </summary>
-    public void Show(IEnumerable<ResultsJson.FileOutcome> outcomes)
+    public void Show(IEnumerable<(string Path, ResultsJson.FileOutcome Outcome)> listed)
     {
         var rows = new List<RowView>();
         var all = new List<RowView>();
         var files = new List<FileGroup>();
-        foreach (var o in outcomes)
+        var pairs = listed.ToList();
+        labels = FileLabels.For(pairs.Select(f => f.Path), Culture);
+        foreach (var (path, o) in pairs)
         {
-            var group = new FileGroup(o.File, o.Results, this);
+            var group = new FileGroup(path, o.File, o.Results, this);
             files.Add(group);
             all.Add(new RowView(new ResultRow(o.File, null, null), this, group, isHeader: true));
-            // A file read fine with no results has no meshes (every mesh gets a UseBoneWeights row); it gets a note row,
-            // as an unreadable file gets its error, so it shows and the filters treat both alike.
+            // A file read fine with no mesh's result has no meshes (every mesh gets a UseBoneWeights row); it gets a note
+            // row after its file rows, as an unreadable file gets its error, so it shows and the filters treat both alike.
             var fileRows = o.ReadError != null
                 ? new List<RowView> { new(new ResultRow(o.File, null, o.ReadError, o.ReadErrorKind), this, group) }
-                : o.Results.Count == 0 ? new List<RowView> { new(new ResultRow(o.File, null, null), this, group) }
                 : CheckRegistry.Order(o.Results).Select(r => new RowView(new ResultRow(o.File, r, null), this, group)).ToList();
+            if (o.ReadError == null && o.Results.All(r => r.Mesh == VersionCheck.FileRow))
+                fileRows.Add(new(new ResultRow(o.File, null, null), this, group));
             group.Rows = fileRows;
             rows.AddRange(fileRows);
             all.AddRange(fileRows);
@@ -312,6 +336,8 @@ sealed class ResultRows
     public void Localize(CultureInfo culture)
     {
         Culture = culture;
+        // The folder's brackets follow the language.
+        labels = FileLabels.For(groups.Select(g => g.Path), culture);
         foreach (var row in items)
             row.Relocalize();
         foreach (var group in groups)

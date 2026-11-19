@@ -122,8 +122,16 @@ public sealed class FixWindowTests : IDisposable
     FixDialog Dialog(string secondTangent = "always")
     {
         var (preview, inconclusive) = EveryPart();
-        return new FixDialog(preview, inconclusive, new AppSettings { SecondTangent = secondTangent }, Strings.English, LightWindows);
+        return new FixDialog(Preview(preview, inconclusive), new AppSettings { SecondTangent = secondTangent }, Strings.English, LightWindows);
     }
+
+    /// <summary>
+    /// The dialog's input from preview reports and Inconclusive results, each result with the path of the report of its
+    /// file; no labels, so files show their names.
+    /// </summary>
+    internal static FixPreview Preview(IReadOnlyList<FileFixReport> reports, IEnumerable<CheckResult> inconclusive, IReadOnlyDictionary<string, int>? unseen = null) =>
+        new(reports, inconclusive.Select(r => (reports.First(p => string.Equals(Path.GetFileName(p.Path), r.File, StringComparison.OrdinalIgnoreCase)).Path, r)).ToList(),
+            unseen ?? new Dictionary<string, int>(), new Dictionary<string, string>());
 
     [Fact]
     public void TheDialogListsEachPart() => Sta.Run(() =>
@@ -161,7 +169,7 @@ public sealed class FixWindowTests : IDisposable
             Outcome("winding", 0, FixStatus.Changed, "reversed", ("face_sets", 1), ("triangles", 4)),
         }, null, null, Array.Empty<string>());
         var inconclusive = new[] { new CheckResult("cape.flver", 0, "winding", Verdict.Inconclusive, null, "winding.none", new Dictionary<string, double>()) };
-        var dialog = new FixDialog(new[] { cape }, inconclusive, new AppSettings(), Strings.English, LightWindows);
+        var dialog = new FixDialog(Preview(new[] { cape }, inconclusive), new AppSettings(), Strings.English, LightWindows);
         dialog.Show();
         Sta.Settle();
         Assert.Empty(dialog.WillBeFixedLines);
@@ -170,7 +178,7 @@ public sealed class FixWindowTests : IDisposable
         Toggle(Assert.Single(dialog.InconclusiveBoxes));
         Assert.Equal("Fix 1 files", dialog.FixButtonControl.Content);
         Assert.True(dialog.FixButtonControl.IsEnabled);
-        Assert.Equal(new[] { ("cape.flver", 0, "winding") }, dialog.ConfirmedInconclusive);
+        Assert.Equal(new[] { (@"samples\cape.flver", 0, "winding") }, dialog.ConfirmedInconclusive);
         dialog.Close();
     });
 
@@ -180,9 +188,9 @@ public sealed class FixWindowTests : IDisposable
     /// A small FLVER2 on disk: one triangle, its winding reversed so the winding check fails. Without UVs, the tangent
     /// check can't count anything, so it is Inconclusive.
     /// </summary>
-    internal static void WriteFlver(string path, bool reverse = true, bool uvs = true)
+    internal static void WriteFlver(string path, bool reverse = true, bool uvs = true, int version = 0x2001A)
     {
-        var flver = new FLVER2 { Header = { Version = 0x2001A }, Skeletons = new FLVER2.SkeletonSet() };
+        var flver = new FLVER2 { Header = { Version = version }, Skeletons = new FLVER2.SkeletonSet() };
         flver.Materials.Add(new FLVER2.Material("Fabric", @"data\Material\P[X]_Fabric.matxml", 0));
         flver.BufferLayouts.Add(new FLVER2.BufferLayout
         {
@@ -322,20 +330,24 @@ public sealed class FixWindowTests : IDisposable
     [Fact]
     public void ALongPreviewScrollsInTheDialogAndTheListKeepsEveryFileOpenAfter() => Sta.Run(async () =>
     {
-        var outcomes = Samples.Hashed(Samples.ManyOutcomes(30));
+        // Every third file at a FLVER version the game's own files don't have, so the dialog's version part is long too.
+        var outcomes = Samples.Hashed(Samples.ManyOutcomes(30)).Select((o, i) => i % 3 == 1 ? o with { Version = 0x20010 } : o).ToList();
         var fixes = new RecordingFixSource();
         var window = Window(new FixedSource(outcomes), fixes);
         await window.CheckAsync(samples.Files(outcomes));
         Invoke(window.SelectButtons.Single(b => b.Rule.Id == "failing").Button);
         double? scrollable = null, height = null;
+        int versionBoxes = 0;
         Answer(window, dialog =>
         {
+            versionBoxes = dialog.VersionBoxes.Count;
             scrollable = dialog.Scroller.ScrollableHeight;
             height = dialog.ActualHeight;
             Invoke(dialog.FixButtonControl);
         });
         await window.FixSelectedAsync();
         Assert.True(scrollable > 0, "the dialog's list scrolls");
+        Assert.Equal(30, versionBoxes);
         Assert.True(height <= SystemParameters.WorkArea.Height * 0.8 + 1, $"dialog {height} high");
         Assert.All(window.Rows.Groups, g => Assert.True(g.IsExpanded, g.File));
     });

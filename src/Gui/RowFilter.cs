@@ -96,7 +96,7 @@ sealed class RowFilter
             return false;
         if (confidences != null && (result is null || !confidences.Contains(row.Confidence)))
             return false;
-        return Contains(row.Group.File, texts[TextColumn.File]) && Contains(row.Mesh, texts[TextColumn.Mesh])
+        return Contains(row.Group.Label, texts[TextColumn.File]) && Contains(row.Mesh, texts[TextColumn.Mesh])
             && Contains(row.Detail, texts[TextColumn.Detail]);
     }
 

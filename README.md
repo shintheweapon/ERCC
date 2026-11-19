@@ -13,6 +13,10 @@ Per mesh, for every `.flver` given:
 - backface culling and UseBoneWeights, listed for information;
 - **NormalW:** 0 when UseBoneWeights is on.
 
+Data the game's own files never have (a face index past the vertex list, a value that isn't a finite number) is left
+out of the checks and counted in a Data left out row, and the fixes skip that mesh. A file whose FLVER version is not
+one of the game's own (0x2001A and 0x20014) gets a Need User Review row for the whole file, and its fixes ask first.
+
 Each mesh and check gets Pass, Need User Review (unusual, but seen in the game's own files) or Fail (a real
 deviation), with a confidence of High, Medium or Low. [`docs/CHECKS.md`](docs/CHECKS.md) gives each check's limits,
 the confidence rules and their sources in er_conventions.
@@ -26,7 +30,9 @@ dotnet build -c Release
 ```
 
 In a clone made without `--recurse-submodules`, run `git submodule update --init` first. SoulsFormatsNEXT, which reads
-the FLVER files, is included as a submodule at a fixed commit.
+the FLVER files, is included as a submodule at a fixed commit of a fork, on its branch `ercc/count-guards`. That
+commit adds one check to the reader: a count in a file that its data can't hold makes the file unreadable before any
+list is sized by it, so a damaged file can't make the reader set aside gigabytes of memory.
 
 ## Use
 
@@ -35,31 +41,41 @@ Start `ERConventionChecker.exe` (built in `src/Gui/bin`). Drop `.flver` files or
 files: they are checked as soon as they are added. Folders are searched the same way as by `ercc`, and other files are
 left out. Check again checks every listed file again, for example after editing them in another tool; files that no
 longer exist are taken off the list. The window uses the Fluent theme of WPF and follows Windows' light or dark mode
-unless Settings sets a theme.
+unless Settings sets a theme. Its title bar shows the version (set in `src/Directory.Build.props`), which crash logs
+name too.
 - The FLVER tab lists the results file by file: each file has a header row with its name and its counts by result
   (click it, or use Expand all and Collapse all, to show or hide its rows), and the files are shaded by turns. Under
   it, one row per mesh and check: a tick box, the mesh index with the mesh's material name, the check, the result, the
-  confidence and the detail. Info rows, files that can't be read and files with no meshes have no tick box; a file that
+  confidence and the detail. Info rows, rows for the whole file (FLVER version, with no mesh index), files that can't
+  be read and files with no meshes have no tick box; a file that
   can't be read says why in the window's language, with the reader's own message on hover, and a file with no meshes
   (only bones) says "no meshes, nothing to check". A mesh index or detail too long for its column
   shows in full when the pointer rests on it.
 - Filters work like Excel's: the funnel in a column header opens a tick list (the tick boxes' column, Check, Result,
   Confidence) or a search (Mesh index, Detail; matched as shown, in the window's language), and Filter files above
-  the list searches the file names. The tick boxes' column filters by Selected, Not selected and Can't be selected; a
-  row ticked or unticked while it is on stays in view until the list next refreshes (a filter change, Expand all or
-  Collapse all, a file opened or closed). Files without a matching row are hidden, "N of M rows shown" counts the
-  rest, and Clear filters turns them all off.
+  the list searches the file names as shown (with the folder for files listed with the same name). The tick boxes'
+  column filters by Selected, Not selected and Can't be selected; a row ticked or unticked while it is on stays in view
+  until the list next refreshes (a filter change, Expand all or Collapse all, a file opened or closed). Files without
+  a matching row are hidden, "N of M rows shown" counts the rest, and Clear filters turns them all off.
 - The buttons under the list tick rows by result and confidence, among the rows the filters show
   ([`docs/CHECKS.md`](docs/CHECKS.md#select-buttons)).
-- Fix selected fixes the ticked rows. It first shows what would change, in three parts:
+- Files with the same name from different folders (from two drops or two Add files) are both listed, each with its
+  folder after its name, for example `part.flver (<folder>)`.
+- Fix selected fixes the ticked rows, in the files they belong to. It first shows what would change, in parts:
   - will be fixed;
+  - files at a FLVER version not seen in the game's own files, each fixed only if you tick it there;
   - Inconclusive items, each fixed only if you tick it there;
   - won't be fixed, with the reason.
 
   Nothing is written until you click Fix. Then each original is backed up to `_backup\<date and time>\` next to it,
   the file is replaced, and its rows show the check after the fix ([`docs/CHECKS.md`](docs/CHECKS.md#fixes)).
+- A file that hits an unexpected error shows one row, "could not be checked: something went wrong", and a message
+  names its crash log; the other files are checked as usual. If a whole check or fix fails unexpectedly, a message
+  says so and names the log, and the window stays usable.
 - A check runs in the background; the status line and a progress bar show how far it is (the bar runs without an
-  end while the files are being found), and Cancel stops it and keeps the list as it was.
+  end while the files are being found), and Cancel stops it and keeps the list as it was. Cancel stops a check or
+  fix after the file in hand, never halfway through a file. A file that has taken over a minute is named in the
+  status line: it may be very large or damaged.
 - The Normal maps tab asks for the path to texconv, which is not included; its checks come in a later build.
 - Settings has the language (System, English or 中文) and the theme (System, Light or Dark), both shown at once, the
   texconv path, the DDS warning, what fixes do with the second tangent (the three choices of `--second-tangent`,
@@ -68,17 +84,25 @@ unless Settings sets a theme.
 ### The command line
 
 ```
-ercc check <files or folders>... [--json] [--lang en|zh-CN]
-ercc fix <files or folders>... [--select <rule>] [--checks <id,...>] [--confirm-inconclusive]
+ercc check <files or folders>... [--json] [--lang en|zh-CN] [--memory-limit 2|4|8|16|32|unlimited]
+ercc fix <files or folders>... [--select <rule>] [--checks <id,...>] [--confirm-inconclusive] [--confirm-version]
          [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]
+         [--memory-limit 2|4|8|16|32|unlimited]
 ```
 
 - Folders are searched for `.flver` files, including subfolders, except `_backup` folders, where backups go; of files
   with the same name, the first in sorted order is checked. A file named directly is checked wherever it is.
+- A file larger than 512 MiB is not read: it is reported as too large (the game's largest part is about 6 MB).
+- `ercc` uses at most the memory limit (see [Settings](#settings)); `--memory-limit` sets it for one run, in GB or
+  `unlimited`. A file that needs more is reported as needing more memory than the limit, and the other files are
+  still checked; a higher limit may let it through.
+- A file that has taken over a minute is named on standard error, once: it may be very large or damaged.
 - The text is in English or Simplified Chinese: the language given with `--lang`, or else the saved language setting
-  (see [Settings](#settings)), which by default follows the system language. `--json` writes JSON with English keys.
+  (see [Settings](#settings)), which by default follows the system language. `--json` writes JSON with English keys; a row for the whole file has `mesh` null.
 - The exit code of `check` is 0 when every result is Pass, Need User Review or Info, 1 when any is Fail or
-  Inconclusive, and 2 when a file can't be read or an argument is wrong.
+  Inconclusive, and 2 when a file can't be read, a file hits an unexpected error, or an argument is wrong.
+- A file that hits an unexpected error is reported as "could not be checked", with the path of its crash log (see
+  [Crash logs](#crash-logs)), and the other files are still checked.
 
 `fix` checks each file, then fixes the results that a rule picks
 ([`docs/CHECKS.md`](docs/CHECKS.md#fixes) says what each fix changes):
@@ -88,14 +112,18 @@ ercc fix <files or folders>... [--select <rule>] [--checks <id,...>] [--confirm-
 - **`--checks`** keeps only the checks named: `winding`, `tangent`, `w_rule`, `cloth_w` and `normal_w`.
 - **Inconclusive results** are skipped unless `--confirm-inconclusive` is given. A Need User Review result is fixed
   like a Fail when the rule picks it.
-- **Backups:** before a file changes, the original is copied to `_backup\<date and time>\` next to it, and the file is
-  replaced so that the original or the fixed file is always complete. A file that changed since its check, or is
+- **A FLVER version not seen in the game's own files** makes the file refused unless `--confirm-version` is given.
+- **Backups:** before a file changes, the new bytes are read back and must hold the fixed file, or nothing is written.
+  Then the original is copied to `_backup\<date and time>\` next to it, and the file is replaced so that the original
+  or the fixed file is always complete. A file that changed since its check, or is
   read-only, is left alone.
 - **`--second-tangent`** says what happens to a vertex's second tangent, which the checks don't read: `always` copies
   the fixed first tangent into it, `copy-where-matched` does so only on meshes where the second tangent matched the
   first tangent, and `leave` never changes it. Without the option the saved setting applies, which is `always`.
 - **`--dry-run`** checks and fixes in memory only, and reports what would change; nothing is written. To fix the
   files, run the same command without `--dry-run`.
+- **An unexpected error** while a file is fixed leaves it unchanged (or, when it comes after the backup, with the
+  original in the backup folder), and the report names its crash log.
 - **The exit code** is 2 when an argument is wrong, or a file can't be read, was refused or failed. Otherwise it is 1
   when a result after the fix is Fail or Inconclusive (in a dry run, a result before the fix), and otherwise 0.
 
@@ -105,16 +133,49 @@ Without that file, or when it can't be read, the defaults apply: the system lang
 path, and a warning before a DDS is re-encoded. The second-tangent choice is saved as `secondTangent`
 (`always`, `copy-where-matched` or `leave`; `always` by default), which `ercc fix` reads too.
 
+The memory limit is saved as `memoryLimitGb`: 2, 4, 8, 16 or 32 GB, or 0 for no limit; 2 by default. The window and
+`ercc` set it when they start, so one damaged or very large file can't take the computer's memory: a file that needs
+more is that file's error, and the other files go on. With no limit, one file may use all of the computer's memory.
+When the tool is started with a limit in its environment (`DOTNET_GCHeapHardLimit`), that limit is used instead.
+In the window, Settings has a slider for it, with a note giving the computer's memory and the limit in force. A
+higher limit, or no limit, applies on OK; a lower one may need the tool to start again, and then Settings says so.
+
+## Crash logs
+When something unexpected goes wrong, the window and `ercc` say so briefly and write the details to a crash log in
+`%LOCALAPPDATA%\ERConventionChecker\logs\`:
+- one file per incident, named by its date and time (`yyyyMMdd-HHmmss-fff.log`);
+- every log is kept; the tool never deletes one;
+- a log holds the time, the tool's version, what was being done, the file's name, and the error with its stack
+  trace.
+
+The logs stay on your computer; nothing is sent anywhere. You can delete them whenever you like.
+
+## Disk space
+The tool deletes neither backups nor crash logs, so both grow with use:
+- every fix run adds a `_backup\<date and time>\` folder next to the files it changed, holding a full copy of each
+  original;
+- every unexpected error adds a crash log, a small text file.
+
+Delete old backup folders once you no longer need the originals, and crash logs whenever you like.
+
 ## Tests
 
 ```
 dotnet test -c Release
 ```
 
-The tests use meshes built in code and need no game files; the window's tests open it off the screen. One more test
-compares the results on the game's parts with er_conventions' CSV files. It runs only when `ERCC_PARTS` names a folder
-of unpacked parts and `ERCC_CONVENTIONS` names er_conventions' `docs/er_conventions` folder; `ERCC_REPORT` can name a
-file for its report. When `ERCC_SCREENSHOTS` names a folder, a screenshot test saves every tab and dialog there in
-English and Chinese, and with `ERCC_PARTS` also the results on the game's parts.
+The tests use meshes built in code and need no game files; the window's tests open it off the screen. Damaged copies of
+those meshes (cut short, bytes changed, the header zeroed, huge counts, bad indices and values that aren't finite
+numbers) go through the checks, `ercc check`, `ercc fix` and the window's check and Fix selected: each must give a
+result or a reason it can't be read, and a fix must leave the file as it was or back up its original. More tests run on
+the game's parts: one compares the results with er_conventions' CSV files, and one checks three damaged copies of every
+part. They run only when `ERCC_PARTS` names a folder of unpacked parts and `ERCC_CONVENTIONS` names er_conventions'
+`docs/er_conventions` folder; `ERCC_REPORT` can name a file that gets every one of their reports from the run. When
+`ERCC_SCREENSHOTS` names a folder, a screenshot test saves every tab and dialog there in English and Chinese, and with
+`ERCC_PARTS` also the results on the game's parts.
+
+Leak tests run `ercc` and the window's check, Settings and Fix selected 20 times over: afterwards the memory must be
+given back, every closed window collected, and no file left beside the checked files. The window's tests compare the
+handles they keep with what WPF keeps for as many plain windows.
 
 Licence: GPL-3 (see [`LICENSE`](LICENSE)). SoulsFormatsNEXT is also GPL-3.

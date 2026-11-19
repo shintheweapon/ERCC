@@ -22,6 +22,9 @@ sealed class FailingFileSystem : IFileSystem
     /// <summary>Replaces the Replace call: given (replacement, target, old), it does what it likes and may throw.</summary>
     public Action<string, string, string>? ReplaceInstead { get; set; }
 
+    /// <summary>Replaces the Length call's answer.</summary>
+    public Func<string, long>? LengthInstead { get; set; }
+
     public List<string> Calls { get; } = new();
 
     void Hook(string call, string path)
@@ -37,6 +40,8 @@ sealed class FailingFileSystem : IFileSystem
     public byte[] ReadAllBytes(string path) { Hook(nameof(ReadAllBytes), path); return disk.ReadAllBytes(path); }
 
     public FileAttributes GetAttributes(string path) { Hook(nameof(GetAttributes), path); return disk.GetAttributes(path); }
+
+    public long Length(string path) { Hook(nameof(Length), path); return LengthInstead?.Invoke(path) ?? disk.Length(path); }
 
     public void CreateDirectory(string path) { Hook(nameof(CreateDirectory), path); disk.CreateDirectory(path); }
 

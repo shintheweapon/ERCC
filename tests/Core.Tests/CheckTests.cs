@@ -224,10 +224,12 @@ public class CheckTests
     [Fact]
     public void TheChecksFollowTheConventionTable()
     {
-        // The rows of er_conventions' table (docs/er_conventions/README.md) that the tool checks, in the table's order.
+        // The guard rails' row first (phase 4b), then the rows of er_conventions' table (docs/er_conventions/README.md)
+        // that the tool checks, in the table's order.
+        string[] guardRows = { "FLVER version", "Data left out" };
         string[] tableRows = { "Tangent direction", "W rule", "W on _cloth meshes", "Winding order (front face)",
             "Backface culling", "UseBoneWeights", "NormalW" };
-        Assert.Equal(tableRows, CheckRegistry.All.Select(c => ERConventionChecker.Core.Output.Text.CheckName(c.Id,
+        Assert.Equal(guardRows.Concat(tableRows), CheckRegistry.All.Select(c => ERConventionChecker.Core.Output.Text.CheckName(c.Id,
             ERConventionChecker.Core.Output.Text.English)));
     }
 

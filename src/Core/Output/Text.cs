@@ -7,7 +7,8 @@ namespace ERConventionChecker.Core.Output;
 
 /// <summary>
 /// The user-facing text, from Strings.resx (English) and Strings.zh-CN.resx (Simplified Chinese).
-/// Templates name their values in braces: {name} for a number or text, {name%} for a share shown as a percentage.
+/// Templates name their values in braces: {name} for a number or text, {name%} for a share shown as a percentage,
+/// {name:X} for a whole number in upper-case hex.
 /// </summary>
 public static partial class Text
 {
@@ -37,11 +38,12 @@ public static partial class Text
         Placeholder().Replace(template, m =>
         {
             string name = m.Groups[1].Value;
-            bool percent = m.Groups[2].Success;
+            bool percent = m.Groups[2].Value == "%", hex = m.Groups[2].Value == ":X";
             if (!values.TryGetValue(name, out var value))
                 return m.Value;
             return value switch
             {
+                double d when hex => ((long)d).ToString("X", CultureInfo.InvariantCulture),
                 double d when percent => (d * 100).ToString("0.0", CultureInfo.InvariantCulture) + "%",
                 double d when d == Math.Floor(d) && Math.Abs(d) < 1e15 => d.ToString("#,0", CultureInfo.InvariantCulture),
                 double d => d.ToString("0.###", CultureInfo.InvariantCulture),
@@ -61,6 +63,11 @@ public static partial class Text
     public static string ConfidenceName(Confidence? confidence, CultureInfo culture) =>
         confidence is { } c ? Get($"confidence.{c.ToString().ToLowerInvariant()}", culture) : "";
 
-    [GeneratedRegex(@"\{([a-z_]+)(%)?\}")]
+    /// <summary>"details: &lt;log&gt;" for a crash log, or why it couldn't be written.</summary>
+    public static string LogDetails(Diagnostics.LogWrite written, CultureInfo culture) => written.Path != null
+        ? Fill(Get("cli.log", culture), new Dictionary<string, object> { ["log"] = written.Path })
+        : Fill(Get("cli.log_failed", culture), new Dictionary<string, object> { ["message"] = written.Failure ?? "" });
+
+    [GeneratedRegex(@"\{([a-z_]+)(%|:X)?\}")]
     private static partial Regex Placeholder();
 }

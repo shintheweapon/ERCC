@@ -28,6 +28,40 @@ public static class FlverWriter
         return bytes;
     }
 
+    /// <summary>
+    /// Whether <paramref name="written"/> holds <paramref name="fixedFlver"/>: they read with SoulsFormatsNEXT, with the
+    /// same meshes, vertex counts, face sets and face indices, and writing what was read gives the same bytes. Null
+    /// when they do; otherwise the first difference, in English.
+    /// </summary>
+    public static string? ReadsBack(FLVER2 fixedFlver, byte[] written)
+    {
+        FLVER2 read;
+        try
+        {
+            read = FLVER2.Read(written);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            return $"the written bytes can't be read: {e.Message}";
+        }
+        if (read.Meshes.Count != fixedFlver.Meshes.Count)
+            return $"{read.Meshes.Count} meshes read back, {fixedFlver.Meshes.Count} written";
+        for (int m = 0; m < read.Meshes.Count; m++)
+        {
+            FLVER2.Mesh got = read.Meshes[m], want = fixedFlver.Meshes[m];
+            if (got.Vertices.Count != want.Vertices.Count)
+                return $"mesh {m}: {got.Vertices.Count} vertices read back, {want.Vertices.Count} written";
+            if (got.FaceSets.Count != want.FaceSets.Count)
+                return $"mesh {m}: {got.FaceSets.Count} face sets read back, {want.FaceSets.Count} written";
+            for (int f = 0; f < got.FaceSets.Count; f++)
+            {
+                if (!got.FaceSets[f].Indices.SequenceEqual(want.FaceSets[f].Indices))
+                    return $"mesh {m}, face set {f}: the face indices read back differ";
+            }
+        }
+        return Write(read).AsSpan().SequenceEqual(written) ? null : "the bytes read back don't write back the same";
+    }
+
     /// <summary>The faces outside motion-blur face sets, without degenerate ones, as the game's files count them.</summary>
     internal static int TrueFaceCount(FLVER2 flver)
     {

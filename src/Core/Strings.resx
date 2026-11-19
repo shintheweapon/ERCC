@@ -35,11 +35,16 @@
   <data name="culling.on" xml:space="preserve"><value>on</value></data>
   <data name="culling.off" xml:space="preserve"><value>off</value></data>
   <data name="culling.mixed" xml:space="preserve"><value>on in some face sets, off in others</value></data>
-  <data name="cli.usage" xml:space="preserve"><value>Usage: ercc check &lt;files or folders&gt;... [--json] [--lang en|zh-CN]
+  <data name="cli.usage" xml:space="preserve"><value>Usage: ercc check &lt;files or folders&gt;... [--json] [--lang en|zh-CN] [--memory-limit 2|4|8|16|32|unlimited]
        ercc fix &lt;files or folders&gt;... [--select all|failing|failing-high|failing-high-medium|low-or-inconclusive]
-            [--checks winding,tangent,w_rule,cloth_w,normal_w] [--confirm-inconclusive]
-            [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]</value></data>
+            [--checks winding,tangent,w_rule,cloth_w,normal_w] [--confirm-inconclusive] [--confirm-version]
+            [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]
+            [--memory-limit 2|4|8|16|32|unlimited]</value></data>
   <data name="cli.read_error" xml:space="preserve"><value>could not be read: {message}</value></data>
+  <data name="cli.internal" xml:space="preserve"><value>{reason} ({message})</value></data>
+  <data name="cli.log" xml:space="preserve"><value>details: {log}</value></data>
+  <data name="cli.log_failed" xml:space="preserve"><value>the details couldn't be saved: {message}</value></data>
+  <data name="cli.crash" xml:space="preserve"><value>ercc stopped: something went wrong ({message}). {details}</value></data>
   <data name="cli.no_files" xml:space="preserve"><value>No .flver files found.</value></data>
   <data name="cli.summary" xml:space="preserve"><value>{files} files: {pass} pass, {review} need user review, {fail} fail, {inconclusive} inconclusive, {errors} not read</value></data>
   <data name="cli.mesh" xml:space="preserve"><value>mesh</value></data>
@@ -92,6 +97,7 @@
   <data name="read.not_found" xml:space="preserve"><value>could not be read: the file no longer exists</value></data>
   <data name="read.not_flver2" xml:space="preserve"><value>could not be read: not a FLVER2 file</value></data>
   <data name="read.unreadable" xml:space="preserve"><value>could not be read: a FLVER2 file whose contents could not be read</value></data>
+  <data name="read.internal" xml:space="preserve"><value>could not be checked: something went wrong</value></data>
   <data name="gui.group.expand_all" xml:space="preserve"><value>Expand all</value></data>
   <data name="gui.group.collapse_all" xml:space="preserve"><value>Collapse all</value></data>
   <data name="gui.group.count" xml:space="preserve"><value>{count} {verdict}</value></data>
@@ -131,6 +137,8 @@
   <data name="fix.kind.replace_failed" xml:space="preserve"><value>the file couldn't be replaced; it is unchanged</value></data>
   <data name="fix.kind.restored_from_backup" xml:space="preserve"><value>the file couldn't be replaced; the original was copied back from the backup</value></data>
   <data name="fix.kind.restore_failed" xml:space="preserve"><value>the file couldn't be replaced or put back; the original is in the backup folder</value></data>
+  <data name="fix.kind.internal" xml:space="preserve"><value>something went wrong; the file is unchanged</value></data>
+  <data name="fix.kind.internal_after_backup" xml:space="preserve"><value>something went wrong after the backup was made; the original is in the backup folder</value></data>
   <data name="winding.fix_reversed" xml:space="preserve"><value>reversed the winding order (face sets: {face_sets}, triangles: {triangles})</value></data>
   <data name="winding.fix_already" xml:space="preserve"><value>the winding order already follows the convention</value></data>
   <data name="winding.fix_strip" xml:space="preserve"><value>a face set that needs reversing is a triangle strip</value></data>
@@ -176,4 +184,30 @@
   <data name="gui.status.fix_cancelled" xml:space="preserve"><value>Fix cancelled; nothing was changed.</value></data>
   <data name="gui.status.fixed" xml:space="preserve"><value>{fixed} files fixed, {not_fixed} not fixed; originals in _backup next to each file</value></data>
   <data name="gui.fix.item" xml:space="preserve"><value>{check}: {text}</value></data>
+  <data name="gui.crash.window" xml:space="preserve"><value>Something went wrong ({message}). The window is still usable; {details}</value></data>
+  <data name="gui.crash.files" xml:space="preserve"><value>These files could not be checked because something went wrong; the other files were checked:
+{list}</value></data>
+  <data name="gui.status.crash" xml:space="preserve"><value>Stopped: something went wrong.</value></data>
+  <data name="check.data_left_out" xml:space="preserve"><value>Data left out</value></data>
+  <data name="data_left_out.counts" xml:space="preserve"><value>left out of the checks: {face_sets} face sets with an index past the vertex list; {triangles} triangles in them or on one of {vertices} vertices with a value that isn't a finite number; fixes skip this mesh</value></data>
+  <data name="fix.data_left_out" xml:space="preserve"><value>the mesh has data left out of the checks</value></data>
+  <data name="check.version" xml:space="preserve"><value>FLVER version</value></data>
+  <data name="version.unseen" xml:space="preserve"><value>0x{version:X}: not a version seen in Elden Ring's own files (0x2001A, 0x20014); fixes ask first</value></data>
+  <data name="fix.kind.unseen_version" xml:space="preserve"><value>the version isn't one seen in Elden Ring's own files; add --confirm-version to fix it</value></data>
+  <data name="gui.fix.version" xml:space="preserve"><value>Version not seen in the game's own files: fixed only if you tick it ({files})</value></data>
+  <data name="cli.file" xml:space="preserve"><value>file</value></data>
+  <data name="read.too_large" xml:space="preserve"><value>could not be read: the file is too large</value></data>
+  <data name="fix.kind.too_large" xml:space="preserve"><value>the file is too large</value></data>
+  <data name="gui.settings.memory" xml:space="preserve"><value>Memory limit</value></data>
+  <data name="gui.settings.memory.gb" xml:space="preserve"><value>{gb} GB</value></data>
+  <data name="gui.settings.memory.unlimited" xml:space="preserve"><value>No limit</value></data>
+  <data name="gui.settings.memory_note" xml:space="preserve"><value>This computer has {total} of memory; the limit in force now is {now}. A file that needs more than the limit is reported and the other files go on; a higher limit may let it through. With no limit, one file may use all of this computer's memory.</value></data>
+  <data name="gui.settings.memory_later" xml:space="preserve"><value>The lower memory limit applies the next time the tool starts.</value></data>
+  <data name="gui.file_in_folder" xml:space="preserve"><value>{name} ({folder})</value></data>
+  <data name="gui.status.slow" xml:space="preserve"><value>{file} has taken over {seconds} s; it may be very large or damaged. Cancel stops after this file.</value></data>
+  <data name="gui.status.stopping" xml:space="preserve"><value>Stopping after the current file.</value></data>
+  <data name="cli.slow" xml:space="preserve"><value>{file}: still in progress after {seconds} s; it may be very large or damaged</value></data>
+  <data name="read.out_of_memory" xml:space="preserve"><value>could not be checked: it needs more memory than the memory limit; a higher limit (Settings, or ercc --memory-limit) may help</value></data>
+  <data name="fix.kind.out_of_memory" xml:space="preserve"><value>it needs more memory than the memory limit; the file is unchanged; a higher limit may help</value></data>
+  <data name="fix.kind.verify_failed" xml:space="preserve"><value>the fixed file didn't read back the same; the file is unchanged</value></data>
 </root>

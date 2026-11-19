@@ -12,6 +12,18 @@ public enum ReadErrorKind
     NotFlver2,
     /// <summary>A FLVER2 header, but the rest couldn't be read.</summary>
     Unreadable,
+    /// <summary>
+    /// Something unexpected went wrong while the file was read or checked (a fault in the tool, or data it doesn't
+    /// guard against yet); the exception is on the outcome, and the caller logs it.
+    /// </summary>
+    Internal,
+    /// <summary>The file is larger than <see cref="FlverSource.MaxFileBytes"/>, so it wasn't read.</summary>
+    TooLarge,
+    /// <summary>
+    /// Reading or checking the file needed more memory than the memory limit allows
+    /// (<see cref="Diagnostics.MemoryLimit"/>); the other files go on.
+    /// </summary>
+    OutOfMemory,
 }
 
 /// <summary>A FLVER file that could not be read, with why and the reader's message.</summary>
@@ -29,12 +41,21 @@ public sealed class FlverReadException(string fileName, ReadErrorKind kind, stri
 /// <summary>Reads a FLVER2 file into a <see cref="FlverView"/>.</summary>
 public static class FlverSource
 {
+    /// <summary>
+    /// The largest file read: 512 MiB. The game's largest part is about 6 MB; the limit keeps a mistaken or damaged
+    /// file from filling memory.
+    /// </summary>
+    public const long MaxFileBytes = 512L * 1024 * 1024;
+
     /// <summary>Reads a .flver file.</summary>
     /// <exception cref="FlverReadException">When the file is missing or SoulsFormatsNEXT can't read it.</exception>
     public static FlverView Load(string path) => FromBytes(Path.GetFileName(path), ReadBytes(path));
 
     /// <summary>A file's bytes, read once, for <see cref="FromBytes"/> and for its content hash.</summary>
-    /// <exception cref="FlverReadException">When the file is missing (not found) or can't be opened (not a FLVER2).</exception>
+    /// <exception cref="FlverReadException">
+    /// When the file is missing (not found), larger than <see cref="MaxFileBytes"/> (too large, not read) or can't be
+    /// opened (not a FLVER2).
+    /// </exception>
     public static byte[] ReadBytes(string path)
     {
         string name = Path.GetFileName(path);
@@ -42,6 +63,9 @@ public static class FlverSource
             throw new FlverReadException(name, ReadErrorKind.NotFound, "file not found", null);
         try
         {
+            long length = new FileInfo(path).Length;
+            if (length > MaxFileBytes)
+                throw new FlverReadException(name, ReadErrorKind.TooLarge, TooLargeMessage(length), null);
             return File.ReadAllBytes(path);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -51,16 +75,22 @@ public static class FlverSource
         }
     }
 
+    /// <summary>The reader's message for a file over the limit, with both sizes.</summary>
+    public static string TooLargeMessage(long length) => string.Create(System.Globalization.CultureInfo.InvariantCulture,
+        $"the file is {length:#,0} bytes, over the limit of {MaxFileBytes:#,0} bytes");
+
     /// <summary>Parses a .flver file's bytes.</summary>
     /// <exception cref="FlverReadException">When SoulsFormatsNEXT can't read them.</exception>
+    /// <exception cref="OutOfMemoryException">When reading them needs more memory than the limit allows.</exception>
     public static FlverView FromBytes(string fileName, byte[] bytes)
     {
         FLVER2 flver;
         try
         {
+            Diagnostics.Guard.Hook(fileName, "read");
             flver = FLVER2.Read(bytes);
         }
-        catch (Exception e)
+        catch (Exception e) when (e is not OutOfMemoryException)
         {
             throw new FlverReadException(fileName, IsFlver2(bytes) ? ReadErrorKind.Unreadable : ReadErrorKind.NotFlver2, e.Message, e);
         }
@@ -98,19 +128,27 @@ public static class FlverSource
         // A mesh's vertices share one layout, so the first vertex tells (as er_conventions' mesh_corners reads it).
         bool hasTangents = vertices.Count > 0 && vertices[0].Tangents.Count > 0;
         bool hasUvs = vertices.Count > 0 && vertices[0].UVs.Count > 0;
+        // Position, Normal and NormalW read the first entry of a list, which a layout without that field leaves
+        // empty; such a vertex gets zero rather than an exception.
+        var positions = vertices.Select(v => v.Positions.Count > 0 ? v.Positions[0] : Vector3.Zero).ToList();
+        var normals = vertices.Select(v => v.Normals.Count > 0 ? v.Normals[0] : Vector3.Zero).ToList();
+        var tangents = hasTangents ? vertices.Select(v => v.Tangents[0]).ToList() : new List<Vector4>();
+        var uvs = hasUvs ? vertices.Select(v => new Vector2(v.UVs[0].X, v.UVs[0].Y)).ToList() : new List<Vector2>();
+        var (guarded, leftOut) = MeshGuard.Apply(faceSets, positions, normals, tangents, uvs);
         return new MeshView(
             m,
             material?.Name ?? "",
             MaterialFileName(material?.MTD ?? ""),
             mesh.UseBoneWeights,
-            // Position, Normal and NormalW read the first entry of a list, which a layout without that field
-            // leaves empty; such a vertex gets zero rather than an exception.
-            vertices.Select(v => v.Positions.Count > 0 ? v.Positions[0] : Vector3.Zero).ToList(),
-            vertices.Select(v => v.Normals.Count > 0 ? v.Normals[0] : Vector3.Zero).ToList(),
+            positions,
+            normals,
             vertices.Select(v => v.NormalWs.Count > 0 ? v.NormalWs[0] : 0).ToList(),
-            hasTangents ? vertices.Select(v => v.Tangents[0]).ToList() : new List<Vector4>(),
-            hasUvs ? vertices.Select(v => new Vector2(v.UVs[0].X, v.UVs[0].Y)).ToList() : new List<Vector2>(),
-            faceSets);
+            tangents,
+            uvs,
+            guarded)
+        {
+            LeftOut = leftOut,
+        };
     }
 
     /// <summary>The file name at the end of a material path: the text after the last backslash or slash.</summary>

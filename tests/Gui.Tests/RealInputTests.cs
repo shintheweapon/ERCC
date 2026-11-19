@@ -184,6 +184,28 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
     });
 
     [ScreenshotFact]
+    public void RealClicksOnTheMemoryLimitSliderMoveItOneStopAtATime() => Sta.Run(async () =>
+    {
+        // A click on the track moves the thumb one stop towards the click: from 2 GB, the middle of the track is to
+        // the right until the thumb passes it (16 GB), then to the left.
+        var dialog = new SettingsWindow(new AppSettings(), Core.Output.Text.English, English, () => new SystemLook(false, false))
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40,
+        };
+        dialog.Show();
+        Sta.Settle();
+        var limits = new List<int>();
+        for (int i = 0; i < 4; i++)
+        {
+            await RealMouse.Click(dialog.MemoryLimitChoice);
+            limits.Add(dialog.Result.MemoryLimitGb);
+        }
+        Assert.Equal(new[] { 4, 8, 16, 8 }, limits);
+        Assert.Equal("8 GB", dialog.MemoryLimitShown);
+        dialog.Close();
+    });
+
+    [ScreenshotFact]
     public void TheRealWheelScrollsALongListBothWaysAndLeavesEveryFileOpen() => Sta.Run(async () =>
     {
         var window = await Shown(Samples.ManyOutcomes(20));
@@ -351,7 +373,8 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
     [ScreenshotFact]
     public void FixSelectedAndTheDialogsFixWorkWithTheRealMouse() => Sta.Run(async () =>
     {
-        var outcomes = Samples.Hashed(Samples.Outcomes());
+        // sample_cape.flver is at a FLVER version the game's own files don't have: it goes only once its tick is clicked.
+        var outcomes = Samples.Hashed(Samples.WithUnseenVersions());
         var window = await Shown(outcomes);
         var fixes = new RecordingFixSource();
         window.FixSource = fixes;
@@ -362,6 +385,9 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
         await RealMouse.Click(window.Fix);
         var dialog = await opened.Task.WaitAsync(TimeSpan.FromSeconds(10));
         Sta.Settle();
+        var version = Assert.Single(dialog.VersionBoxes);
+        await RealMouse.Click(version);
+        Assert.True(version.IsChecked);
         await RealMouse.Click(dialog.FixButtonControl);
         for (int i = 0; i < 50 && fixes.Fixes.Count == 0; i++)
             await Task.Delay(100);

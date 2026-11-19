@@ -1,5 +1,6 @@
 using System.Globalization;
 using ERConventionChecker.Core.Checks;
+using ERConventionChecker.Core.Diagnostics;
 using ERConventionChecker.Core.Fixes;
 using ERConventionChecker.Core.Input;
 using ERConventionChecker.Core.Output;
@@ -9,7 +10,7 @@ using ERConventionChecker.Core.Writing;
 namespace ERConventionChecker.Cli;
 
 /// <summary>
-/// ercc fix &lt;files or folders&gt;... [--select &lt;rule&gt;] [--checks &lt;id,...&gt;] [--confirm-inconclusive]
+/// ercc fix &lt;files or folders&gt;... [--select &lt;rule&gt;] [--checks &lt;id,...&gt;] [--confirm-inconclusive] [--confirm-version]
 /// [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]. Each file is checked, the results
 /// the rule ticks are chosen (<see cref="FixChoice"/>), and the file is fixed with a backup (<see cref="FixRunner"/>),
 /// or, with --dry-run, only previewed. Exit code 2 for a bad argument or a file that couldn't be read, was refused
@@ -21,7 +22,7 @@ static class FixCommand
     {
         string rule = "failing";
         List<string>? checks = null;
-        bool confirm = false, dryRun = false;
+        bool confirm = false, confirmVersion = false, dryRun = false;
         var options = FixOptions.FromName(settings.SecondTangent) ?? FixOptions.Default;
         var inputs = new List<string>();
         for (int i = 1; i < args.Length; i++)
@@ -41,6 +42,9 @@ static class FixCommand
                     break;
                 case "--confirm-inconclusive":
                     confirm = true;
+                    break;
+                case "--confirm-version":
+                    confirmVersion = true;
                     break;
                 case "--second-tangent":
                     if (Next() is not { } choice || FixOptions.FromName(choice) is not { } chosen)
@@ -72,19 +76,23 @@ static class FixCommand
         }
 
         var runner = new FixRunner(new DiskFileSystem(), DateTime.Now);
+        var log = new CrashLog(settings.CrashLogFolder);
         var report = new Report(output, culture, dryRun);
+        using var slow = new SlowFileNotice(error, culture, CliApp.Clock);
         foreach (var file in files)
         {
+            slow.Begin(file);
             output.WriteLine(Path.GetFileName(file));
             var check = FileDiscovery.Check(file);
             if (check.ReadError != null)
             {
-                report.Unread(check.ReadError);
+                report.Unread(check, check.Error is { } e ? log.Write("check", check.File, e) : null);
                 continue;
             }
             var choice = FixChoice.Choose(check.Results, rule, checks, confirm);
-            var request = new FixRequest(file, check.ContentHash!, choice.Chosen);
-            report.File(file, check, choice, dryRun ? runner.Preview(request, options) : runner.FixFile(request, options));
+            var request = new FixRequest(file, check.ContentHash!, choice.Chosen) { ConfirmVersion = confirmVersion };
+            var fix = dryRun ? runner.Preview(request, options) : runner.FixFile(request, options);
+            report.File(file, check, choice, fix, fix.Error is { } error2 ? log.Write(dryRun ? "preview" : "fix", Path.GetFileName(file), error2) : null);
         }
         report.Summary(files.Count);
         return report.ExitCode;
@@ -104,14 +112,20 @@ static class FixCommand
 
         public int ExitCode => error ? CliApp.Error : found ? CliApp.Found : CliApp.AllPass;
 
-        public void Unread(string message)
+        public void Unread(ResultsJson.FileOutcome check, LogWrite? crash)
         {
-            output.WriteLine("  " + Fill("cli.read_error", new() { ["message"] = message }));
+            string message = check.ReadError!;
+            output.WriteLine("  " + (crash != null ? CliApp.Internal(message, culture)
+                // As in ercc check: the runtime's own message says nothing useful, the text says what may help.
+                : check.ReadErrorKind == Core.Flver.ReadErrorKind.OutOfMemory ? T("read.out_of_memory")
+                : Fill("cli.read_error", new() { ["message"] = message })));
+            if (crash != null)
+                output.WriteLine("  " + CliApp.Details(crash, culture));
             notFixed++;
             error = true;
         }
 
-        public void File(string path, ResultsJson.FileOutcome check, FixChoiceResult choice, FileFixReport fix)
+        public void File(string path, ResultsJson.FileOutcome check, FixChoiceResult choice, FileFixReport fix, LogWrite? crash)
         {
             foreach (var skipped in choice.SkippedInconclusive)
                 output.WriteLine(Mesh(skipped.Mesh, skipped.CheckId) + T("cli.fix.skipped"));
@@ -148,6 +162,8 @@ static class FixCommand
                     notFixed++;
                     error = true;
                     output.WriteLine("  " + Fill("cli.fix.not_fixed", new() { ["reason"] = T($"fix.kind.{fix.Kind}"), ["message"] = fix.Message ?? "" }));
+                    if (crash != null)
+                        output.WriteLine("  " + CliApp.Details(crash, culture));
                     if (fix.BackupPath != null && System.IO.File.Exists(fix.BackupPath))
                         output.WriteLine("  " + Fill("cli.fix.backup", new() { ["path"] = Path.GetRelativePath(Path.GetDirectoryName(Path.GetFullPath(path))!, fix.BackupPath) }));
                     break;

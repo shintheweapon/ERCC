@@ -17,13 +17,22 @@ public static class ResultsJson
         /// read. A fix compares it with the file's bytes, to refuse a file changed since its check. JSON leaves it out.
         /// </summary>
         public string? ContentHash { get; init; }
+
+        /// <summary>
+        /// The unexpected exception behind a <see cref="Flver.ReadErrorKind.Internal"/> outcome, for the caller's crash
+        /// log; null otherwise. JSON leaves it out.
+        /// </summary>
+        public Exception? Error { get; init; }
     }
 
-    /// <summary>A read-error kind as a key: not_found, not_flver2 or unreadable.</summary>
+    /// <summary>A read-error kind as a key: not_found, not_flver2, unreadable, internal, too_large or out_of_memory.</summary>
     public static string KindKey(Flver.ReadErrorKind kind) => kind switch
     {
         Flver.ReadErrorKind.NotFound => "not_found",
         Flver.ReadErrorKind.NotFlver2 => "not_flver2",
+        Flver.ReadErrorKind.Internal => "internal",
+        Flver.ReadErrorKind.TooLarge => "too_large",
+        Flver.ReadErrorKind.OutOfMemory => "out_of_memory",
         _ => "unreadable",
     };
 
@@ -40,7 +49,7 @@ public static class ResultsJson
                 read_error_kind = f.ReadErrorKind is { } k ? KindKey(k) : null,
                 results = f.Results.Select(r => new
                 {
-                    mesh = r.Mesh,
+                    mesh = r.Mesh == Checks.VersionCheck.FileRow ? (int?)null : r.Mesh,
                     check = r.CheckId,
                     verdict = r.Verdict.ToString().ToLowerInvariant(),
                     confidence = r.Confidence?.ToString().ToLowerInvariant(),

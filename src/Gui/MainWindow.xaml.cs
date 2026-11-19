@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using ERConventionChecker.Core.Checks;
+using ERConventionChecker.Core.Diagnostics;
 using ERConventionChecker.Core.Settings;
 using Microsoft.Win32;
 using Strings = ERConventionChecker.Core.Output.Text;
@@ -46,7 +47,8 @@ internal partial class MainWindow : Window
             selectButtons.Add((rule, button));
             SelectRow.Children.Add(button);
         }
-        Localized("gui.title", s => Title = s);
+        // The version after the name, so screenshots and reports say which build they come from.
+        Localized("gui.title", s => Title = $"{s} {AppVersion.Short}");
         Localized("gui.add_files", s => AddButton.Content = s);
         Localized("gui.check_again", s => CheckAgainButton.Content = s);
         Localized("gui.settings", s => SettingsButton.Content = s);
@@ -200,11 +202,25 @@ internal partial class MainWindow : Window
             _ = CheckAsync(dialog.FileNames);
     }
 
+    /// <summary>
+    /// Applies a memory limit chosen in Settings: <see cref="MemoryLimit.Apply(int)"/> in the app (set by
+    /// <see cref="App"/>). The default changes nothing, so tests never change their own process's limit.
+    /// </summary>
+    internal Func<int, MemoryLimit.Outcome> ApplyMemoryLimit { get; init; } = _ => MemoryLimit.Outcome.FromEnvironment;
+
+    /// <summary>Raised when Settings has loaded, so a test can answer it as a user would.</summary>
+    internal event Action<SettingsWindow>? SettingsOpened;
+
     void OnSettings(object sender, RoutedEventArgs e)
     {
-        var dialog = new SettingsWindow(settings, culture, systemCulture, system) { Owner = this };
+        var dialog = new SettingsWindow(settings, culture, systemCulture, system);
+        // A window can own a dialog only once it is shown (tests build windows they never show).
+        if (IsVisible)
+            dialog.Owner = this;
+        dialog.Loaded += (_, _) => SettingsOpened?.Invoke(dialog);
         if (dialog.ShowDialog() != true)
             return;
+        int before = settings.MemoryLimitGb;
         try
         {
             dialog.Result.Save(settingsPath);
@@ -215,6 +231,9 @@ internal partial class MainWindow : Window
                 new Dictionary<string, object> { ["message"] = ex.Message }), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         ApplySettings(dialog.Result);
+        // A higher limit or none applies at once; the runtime may refuse a lower one while the app holds a lot.
+        if (settings.MemoryLimitGb != before && ApplyMemoryLimit(settings.MemoryLimitGb) == MemoryLimit.Outcome.Refused)
+            ShowMessage(Strings.Get("gui.settings.memory_later", culture));
     }
 
     void OnDragOver(object sender, DragEventArgs e)

@@ -1,3 +1,6 @@
+using ERConventionChecker.Core.Checks;
+using ERConventionChecker.Core.Diagnostics;
+using ERConventionChecker.Core.Flver;
 using ERConventionChecker.Core.Fixes;
 using ERConventionChecker.Core.Input;
 using ERConventionChecker.Core.Output;
@@ -8,8 +11,10 @@ namespace ERConventionChecker.Core.Writing;
 /// <summary>
 /// Fixes files on disk, one at a time, so that the original or the fixed file is always complete:
 /// <list type="number">
-/// <item>refuse a missing or read-only file, or one whose bytes no longer match its check's hash;</item>
-/// <item>parse and apply the chosen fixes; when none changed anything, stop with no backup and no write;</item>
+/// <item>refuse a missing, read-only or too large file, or one whose bytes no longer match its check's hash, and a FLVER version
+/// that isn't the game's own unless the request confirms it;</item>
+/// <item>parse and apply the chosen fixes; when none changed anything, stop with no backup and no write; check that the
+/// new bytes read back as the fixed FLVER (<see cref="FlverWriter.ReadsBack"/>), or stop;</item>
 /// <item>back up the original (<see cref="BackupRun"/>), write the new bytes (<see cref="FlverWriter"/>), and replace
 /// the file (<see cref="SafeReplace"/>);</item>
 /// <item>check the file again.</item>
@@ -21,10 +26,21 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
 {
     readonly BackupRun backups = new(files, started);
 
+    /// <summary>
+    /// What writes the fixed FLVER to bytes: <see cref="FlverWriter.Write"/>. Tests give one whose bytes don't read back,
+    /// which no real data gives.
+    /// </summary>
+    internal Func<FLVER2, byte[]> Write { get; init; } = FlverWriter.Write;
+
     /// <summary>The first two steps' result: a report to stop with, or the bytes to write.</summary>
     sealed record Prepared(FileFixReport? Stop, byte[] Original, byte[] Fixed, IReadOnlyList<MeshFixOutcome> Outcomes);
 
-    /// <summary>Fixes one file, for <c>ercc fix</c>.</summary>
+    /// <summary>
+    /// Fixes one file, for <c>ercc fix</c>. An unexpected error is Refused (<see cref="FixKinds.Internal"/>) before the
+    /// backup is made and Failed (<see cref="FixKinds.InternalAfterBackup"/>) after it, with the exception on the report.
+    /// Running out of memory before the backup is Refused (<see cref="FixKinds.OutOfMemory"/>); after it, it is Failed
+    /// like an unexpected error.
+    /// </summary>
     public FileFixReport FixFile(FixRequest request, FixOptions options)
     {
         var leftovers = Leftovers(request.Path);
@@ -32,20 +48,29 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
         if (prepared.Stop != null)
             return prepared.Stop;
         string path = request.Path;
-        string backup;
+        string? backup = null;
         try
         {
-            backup = backups.Save(path, prepared.Original);
+            try
+            {
+                backup = backups.Save(path, prepared.Original);
+            }
+            catch (BackupException e)
+            {
+                var status = e.Kind == FixKinds.BackupBlocked ? FileFixStatus.Refused : FileFixStatus.Failed;
+                return new(path, status, e.Kind, e.Message, prepared.Outcomes, null, null, leftovers);
+            }
+            var result = SafeReplace.Run(files, path, prepared.Fixed, prepared.Original, backup);
+            return result.Written
+                ? new(path, FileFixStatus.Written, null, null, prepared.Outcomes, backup, CheckAgain(path), leftovers)
+                : new(path, FileFixStatus.Failed, result.Kind, result.Message, prepared.Outcomes, backup, CheckAgain(path), leftovers);
         }
-        catch (BackupException e)
+        catch (Exception e) when (Guard.IsUnexpected(e) || e is OutOfMemoryException)
         {
-            var status = e.Kind == FixKinds.BackupBlocked ? FileFixStatus.Refused : FileFixStatus.Failed;
-            return new(path, status, e.Kind, e.Message, prepared.Outcomes, null, null, leftovers);
+            return backup == null
+                ? new(path, FileFixStatus.Refused, FixKinds.Internal, e.Message, prepared.Outcomes, null, null, leftovers) { Error = e }
+                : new(path, FileFixStatus.Failed, FixKinds.InternalAfterBackup, e.Message, prepared.Outcomes, backup, CheckAgain(path), leftovers) { Error = e };
         }
-        var result = SafeReplace.Run(files, path, prepared.Fixed, prepared.Original, backup);
-        return result.Written
-            ? new(path, FileFixStatus.Written, null, null, prepared.Outcomes, backup, CheckAgain(path), leftovers)
-            : new(path, FileFixStatus.Failed, result.Kind, result.Message, prepared.Outcomes, backup, CheckAgain(path), leftovers);
     }
 
     /// <summary>
@@ -72,6 +97,10 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
                 return Stop(FileFixStatus.Refused, FixKinds.Missing, "file not found");
             if ((files.GetAttributes(path) & FileAttributes.ReadOnly) != 0)
                 return Stop(FileFixStatus.Refused, FixKinds.ReadOnly, "the file is read-only");
+            // A file grown past the limit since its check: refused before it is read.
+            long length = files.Length(path);
+            if (length > FlverSource.MaxFileBytes)
+                return Stop(FileFixStatus.Refused, FixKinds.TooLarge, FlverSource.TooLargeMessage(length));
             var original = files.ReadAllBytes(path);
             if (ContentHash.Of(original) != request.ContentHash)
                 return Stop(FileFixStatus.Refused, FixKinds.Changed, "the file changed since it was checked");
@@ -84,14 +113,34 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
             {
                 return Stop(FileFixStatus.Refused, FixKinds.Unreadable, e.Message);
             }
+            if (!VersionCheck.IsSeen(flver.Header.Version) && !request.ConfirmVersion)
+                return Stop(FileFixStatus.Refused, FixKinds.UnseenVersion, $"version 0x{flver.Header.Version:X}");
             var outcomes = FixRegistry.Apply(flver, request.Chosen, options);
+            Guard.ThrowIfFault(path);
+            Guard.Hook(path, "fix");
             if (outcomes.All(o => o.Status != FixStatus.Changed))
                 return Stop(FileFixStatus.NothingToChange, null, null, outcomes);
-            return new(null, original, FlverWriter.Write(flver), outcomes);
+            var written = Write(flver);
+            // Verify before replace: the bytes must read back as the fixed FLVER, or nothing is written.
+            if (FlverWriter.ReadsBack(flver, written) is { } why)
+                return Stop(FileFixStatus.Refused, FixKinds.VerifyFailed, why, outcomes);
+            return new(null, original, written, outcomes);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return Stop(FileFixStatus.Refused, FixKinds.Unreadable, e.Message);
+        }
+        catch (OutOfMemoryException e)
+        {
+            // Nothing has been written yet; what the file held is garbage now, reclaimed so the next file gets it back.
+            MemoryLimit.Reclaim();
+            return Stop(FileFixStatus.Refused, FixKinds.OutOfMemory, e.Message);
+        }
+        catch (Exception e) when (Guard.IsUnexpected(e))
+        {
+            // Nothing has been written yet: a fix or the writer met data it doesn't guard against.
+            var stop = Stop(FileFixStatus.Refused, FixKinds.Internal, e.Message);
+            return stop with { Stop = stop.Stop! with { Error = e } };
         }
     }
 
@@ -119,7 +168,7 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
         {
             return FileDiscovery.Check(Path.GetFileName(path), files.ReadAllBytes(path));
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (Guard.IsUnexpected(e))
         {
             return null;
         }
@@ -136,7 +185,7 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
             string name = Path.GetFileName(path);
             return files.EnumerateFiles(folder, name + ".*.ercc-tmp").Concat(files.EnumerateFiles(folder, name + ".*.ercc-old")).ToList();
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (Guard.IsUnexpected(e))
         {
             return Array.Empty<string>();
         }

@@ -2,6 +2,67 @@
 
 ## Unreleased
 
+- A memory limit: the window and `ercc` cap the memory they use at 2 GB by default (setting `memoryLimitGb`: 2, 4,
+  8, 16 or 32, or 0 for no limit; `ercc --memory-limit 2|4|8|16|32|unlimited` for one run). A file that needs more
+  is that file's error, "it needs more memory than the memory limit" (`read_error_kind` `out_of_memory` in the JSON;
+  a fix refuses it and leaves it unchanged), with the advice that a higher limit may help, and the other files go on.
+  Before the next file, the memory the failed file held is given back to the system. A limit set in the environment
+  (`DOTNET_GCHeapHardLimit`) wins over the setting.
+- Fix selected fixed the wrong file when two listed files had the same name: with `a\part.flver` and `b\part.flver`
+  listed (from two drops or two Add files) and only b's rows ticked, it fixed and backed up a and left b unchanged,
+  because it found a ticked file by its name. The window now knows each file by its full path (Fix selected, its
+  dialog, and the version and Inconclusive ticks), and a name listed twice shows its folder after it, in the list's
+  headers, the Filter files search, the dialog and the messages. Found by the window's leak test.
+- README: a Disk space section; backups and crash logs are never deleted by the tool and grow with use.
+- Tests: leak tests run `ercc` (check, dry run and fix) and the window (check, Check again, Settings, Fix selected)
+  20 times; the heap and handles must stay within limits, every closed dialog and a closed main window must be
+  collected, and no temporary file or crash log may be left.
+- A file that takes over a minute is named: in the window's status line, with "Cancel stops after this file", and by
+  `ercc` in one line on standard error. Cancel now says that the run stops after the file in hand. `ercc fix` gives
+  the out-of-memory advice for a file it couldn't check, as `ercc check` does.
+- Settings has a memory limit slider (2, 4, 8, 16, 32 GB, No limit) with a note giving the computer's memory and the
+  limit in force. A higher limit applies on OK; a lower one that the runtime refuses while the window holds a lot of
+  memory is saved and applies at the next start, and a message says so.
+- A damaged count in a file (for example a vertex or face count far larger than the file) no longer makes the FLVER
+  reader set aside gigabytes of memory before it finds the file too short; the file is reported unreadable at once.
+  The fix is a check in SoulsFormatsNEXT, which the submodule now takes from a fork (branch `ercc/count-guards`).
+- After a fix, the original's temporary `.ercc-old` copy is deleted with up to three tries a tenth of a second
+  apart, so another program holding it for a moment (likely a virus scan or the search indexer) no longer leaves it
+  beside the file. One held for longer is still left and reported by the next fix run.
+- Tests: damaged copies of small FLVER files go through the checks, `ercc check`, `ercc fix` and the window's check and
+  Fix selected, and, with `ERCC_PARTS`, three damaged copies of every game part go through the checks; nothing may
+  escape, run into an unexpected error or allocate out of proportion to the file, and a fix leaves each file as it was
+  or backs it up.
+- Tests: the screenshot harness tells a blank capture (one colour below the title bar), which a busy machine can
+  give before a window has drawn; it captures again up to five times, and fails the test if the picture stays
+  blank, so no blank picture is saved.
+- Tests: the regression reports no longer overwrite each other in the `ERCC_REPORT` file: the first report of a run
+  replaces the file, and every later one is added after it.
+- Tests: the window tests run one class at a time. When several test classes built windows at once on their own
+  threads, a window's XAML sometimes failed to load, from two races inside WPF's window loading; the app itself has
+  one UI thread.
+- The window's title shows the app version, 0.1.0, set once in `src/Directory.Build.props` for Core, `ercc` and the
+  window; crash logs name it with the commit the build came from.
+- A file over 512 MiB is not read; it is reported as too large (`read_error_kind` `too_large` in the JSON), and a fix
+  refuses it. Before a fixed file replaces the original, its bytes are read back in memory and must hold the fixed
+  file (same meshes, vertex counts, face sets and face indices, and the same bytes when written again); otherwise
+  nothing is written.
+- A FLVER version other than the game's own (0x2001A, 0x20014) gets a Need User Review row for the whole file
+  ("FLVER version", listed first, no mesh index, can't be ticked). Its checks run as usual; its fixes ask first:
+  `ercc fix` refuses such a file unless `--confirm-version` is given, and the window's Fix selected dialog lists it in
+  a part of its own with a tick, off by default. The JSON gives such a row `mesh` null.
+- Data the game's own files never have is left out of the checks and counted: a face set with an index past the
+  vertex list, and triangles on a vertex with a value that isn't a finite number (NaN or infinite). Such a mesh gets a
+  Data left out row (Info) with the counts, and the fixes skip it, so a broken mesh no longer gets a Pass, Need User
+  Review or Fail from values that mean nothing, and a bad face index no longer makes the file "could not be checked".
+- An unexpected error in one file no longer stops a run: `ercc check` and `ercc fix` report that file as "could not
+  be checked" or not fixed, name its crash log, go on with the other files, and exit with 2. A fix that fails this
+  way leaves the file unchanged, or, after the backup, with the original in the backup folder. Crash logs go to
+  `%LOCALAPPDATA%\ERConventionChecker\logs\`, one per incident, all kept (see the README). The JSON's
+  `read_error_kind` gains `internal`.
+- The window does the same: such a file shows one row, "could not be checked: something went wrong", and a message
+  names its crash log. A check or fix that fails as a whole is logged and shown, and the window stays usable;
+  anything that escapes is caught by last-resort handlers, which log it too.
 - Fix selected works: it previews the ticked rows' fixes, then shows them in one dialog in three parts (will be
   fixed; Inconclusive items, each fixed only when ticked there; won't be fixed, with the reason). Fix writes them with
   backups, as `ercc fix` does, and the fixed files' rows show the check after the fix; Cancel changes nothing. The

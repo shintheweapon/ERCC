@@ -21,6 +21,32 @@ public sealed class ScreenshotFactAttribute : FactAttribute
     }
 }
 
+/// <summary>The screenshot harness's test for a blank capture (phase 4c), which always runs.</summary>
+public sealed class BlankPictureTests
+{
+    static BitmapSource Picture(int width, int height, Func<int, int, uint> pixel)
+    {
+        var pixels = new uint[width * height];
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+                pixels[y * width + x] = pixel(x, y);
+        return BitmapSource.Create(width, height, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, pixels, width * 4);
+    }
+
+    [Fact]
+    public void APictureOfOneColourBelowItsTitleIsBlank() => Sta.Run(() =>
+    {
+        // A title bar of its own colour, the rest one colour: as the blank captures looked.
+        Assert.True(ScreenshotTests.IsBlank(Picture(40, 40, (_, y) => y < 8 ? 0xFF202020u : 0xFFF3F3F3u)));
+    });
+
+    [Fact]
+    public void OneDifferentPixelBelowTheTitleIsNotBlank() => Sta.Run(() =>
+    {
+        Assert.False(ScreenshotTests.IsBlank(Picture(40, 40, (x, y) => x == 20 && y == 30 ? 0xFF000000u : 0xFFF3F3F3u)));
+    });
+}
+
 /// <summary>
 /// The screenshot harness for review rounds: every tab and window in English and Chinese, in the light and the dark
 /// theme, as PNGs in ERCC_SCREENSHOTS. Each window is captured on its own with PrintWindow, title bar included, so
@@ -134,15 +160,19 @@ public sealed class ScreenshotTests : IDisposable
     {
         foreach (var (language, theme) in Looks())
         {
-            // Real files, so every part shows real text: one to fix, one without UVs (an Inconclusive tangent), and one
-            // that changes after its check (refused).
+            // Real files, so every part shows real text: one to fix, one without UVs (an Inconclusive tangent), one at a
+            // FLVER version the game's own files don't have (its tick in the version part), and one that changes after
+            // its check (refused).
             string dir = Directory.CreateDirectory(Path.Combine(samples.Folder, $"fix_{language}_{theme}")).FullName;
             string body = Path.Combine(dir, "BD_M_0000.flver"), flat = Path.Combine(dir, "HD_M_0000.flver"), changed = Path.Combine(dir, "LG_M_0000.flver");
             FixWindowTests.WriteFlver(body);
             FixWindowTests.WriteFlver(flat, uvs: false);
             FixWindowTests.WriteFlver(changed);
+            FixWindowTests.WriteFlver(Path.Combine(dir, "AM_M_0000.flver"), version: 0x20010);
             var window = Show(new FlverResultSource(), new AppSettings { Language = language, Theme = theme });
             await window.CheckAsync(new[] { dir });
+            Sta.Settle(System.Windows.Threading.DispatcherPriority.ContextIdle);
+            Save(window, $"fix_list_{language}_{theme}");
             FixWindowTests.WriteFlver(changed, reverse: false);
             Click(window.SelectButtons.First(b => b.Rule.Id == "all").Button);
             FixDialog? shown = null;
@@ -178,7 +208,15 @@ public sealed class ScreenshotTests : IDisposable
     {
         header.Open();
         Sta.Settle();
-        var source = (HwndSource)PresentationSource.FromVisual(header.DropDown.Child)!;
+        // On a busy machine the pop-up's window can come a moment after it opens (seen once in a full run): wait for it.
+        var source = PresentationSource.FromVisual(header.DropDown.Child) as HwndSource;
+        for (int retry = 0; retry < CaptureRetries && source == null; retry++)
+        {
+            Thread.Sleep(200);
+            Sta.Settle(System.Windows.Threading.DispatcherPriority.ContextIdle);
+            source = PresentationSource.FromVisual(header.DropDown.Child) as HwndSource;
+        }
+        Assert.True(source != null, $"{name}: the drop-down has no window after {CaptureRetries} more waits");
         Save(source.Handle, name);
         header.DropDown.IsOpen = false;
     }
@@ -187,6 +225,26 @@ public sealed class ScreenshotTests : IDisposable
     {
         Sta.Settle();
         Sta.Settle(System.Windows.Threading.DispatcherPriority.ContextIdle);
+        // A busy machine can give a capture before the window has drawn (seen once in a full run, and again with the
+        // Core regressions running beside this test): wait, let it draw, and capture again.
+        var image = Capture(handle);
+        for (int retry = 0; retry < CaptureRetries && IsBlank(image); retry++)
+        {
+            Thread.Sleep(200);
+            Sta.Settle(System.Windows.Threading.DispatcherPriority.Render);
+            Sta.Settle(System.Windows.Threading.DispatcherPriority.ContextIdle);
+            image = Capture(handle);
+        }
+        Assert.False(IsBlank(image), $"{name}: the picture is still blank below the title bar after {CaptureRetries} more captures");
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(image));
+        using var file = File.Create(Path.Combine(folder, name + ".png"));
+        encoder.Save(file);
+    }
+
+    /// <summary>The window as PrintWindow draws it, title bar included.</summary>
+    static BitmapSource Capture(IntPtr handle)
+    {
         Assert.True(GetWindowRect(handle, out var r));
         int width = r.Right - r.Left, height = r.Bottom - r.Top;
         IntPtr screen = GetDC(IntPtr.Zero), memory = CreateCompatibleDC(screen), bitmap = CreateCompatibleBitmap(screen, width, height);
@@ -196,10 +254,8 @@ public sealed class ScreenshotTests : IDisposable
             Assert.True(PrintWindow(handle, memory, PW_RENDERFULLCONTENT));
             SelectObject(memory, old);
             var image = Imaging.CreateBitmapSourceFromHBitmap(bitmap, IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
-            var encoder = new PngBitmapEncoder();
-            encoder.Frames.Add(BitmapFrame.Create(image));
-            using var file = File.Create(Path.Combine(folder, name + ".png"));
-            encoder.Save(file);
+            image.Freeze();
+            return image;
         }
         finally
         {
@@ -209,7 +265,25 @@ public sealed class ScreenshotTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// Whether the lower three quarters of the picture are one colour: a window captured before it had drawn. Every
+    /// real window has text there.
+    /// </summary>
+    internal static bool IsBlank(BitmapSource image)
+    {
+        var bgra = new FormatConvertedBitmap(image, System.Windows.Media.PixelFormats.Bgra32, null, 0);
+        int width = bgra.PixelWidth, top = bgra.PixelHeight / 4, height = bgra.PixelHeight - top;
+        if (width == 0 || height <= 0)
+            return true;
+        var pixels = new uint[width * height];
+        bgra.CopyPixels(new Int32Rect(0, top, width, height), pixels, width * 4, 0);
+        return Array.TrueForAll(pixels, p => p == pixels[0]);
+    }
+
     const uint PW_RENDERFULLCONTENT = 2;
+
+    /// <summary>How many more captures a blank one gets, 200 ms apart.</summary>
+    const int CaptureRetries = 5;
 
     [StructLayout(LayoutKind.Sequential)]
     struct Rect

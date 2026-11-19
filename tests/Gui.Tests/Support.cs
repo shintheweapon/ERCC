@@ -4,6 +4,13 @@ using System.Windows.Threading;
 using ERConventionChecker.Core.Checks;
 using ERConventionChecker.Core.Output;
 
+// The test classes run one at a time. WPF's window loading isn't safe when several threads build windows at once
+// (two races, seen in this repo's runs): its cache of a type's XAML members is filled with no lock (a
+// KeyNotFoundException inside the BAML reader), and the app's resource package that every window's XAML is read
+// from isn't thread-safe (an ArgumentOutOfRangeException in PackagePart.GetStream). The app itself has one UI
+// thread, so only the tests met them.
+[assembly: Xunit.CollectionBehavior(DisableTestParallelization = true)]
+
 namespace ERConventionChecker.Gui.Tests;
 
 /// <summary>
@@ -58,8 +65,7 @@ static class Sta
 
 /// <summary>
 /// Tests that show windows on the screen and drive the real mouse. They run alone, after the other tests: run in
-/// parallel with other test classes, a click could land on another test's window, and the window's XAML failed to
-/// load once when two threads built windows at the same time.
+/// parallel with other test classes, a click could land on another test's window.
 /// </summary>
 [Xunit.CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class Desktop
@@ -132,6 +138,21 @@ sealed class Samples : IDisposable
     /// </summary>
     public static IReadOnlyList<ResultsJson.FileOutcome> WithAFileWithNoMeshes() => Outcomes()
         .Append(new ResultsJson.FileOutcome("sample_empty.flver", 0x2001A, Array.Empty<CheckResult>(), null)).ToList();
+
+    /// <summary>
+    /// The sample outcomes with sample_cape.flver at a FLVER version the game's own files don't have (its file row first,
+    /// as a check gives it), plus a file at that version with no meshes, which has the file row only.
+    /// </summary>
+    public static IReadOnlyList<ResultsJson.FileOutcome> WithUnseenVersions()
+    {
+        static CheckResult Row(string file) => new(file, VersionCheck.FileRow, "version", Verdict.Review, Confidence.High,
+            "version.unseen", new Dictionary<string, double> { ["version"] = 0x20010 });
+        return Outcomes().Select(o => o.File == "sample_cape.flver"
+                ? o with { Version = 0x20010, Results = o.Results.Prepend(Row(o.File)).ToList() }
+                : o)
+            .Append(new ResultsJson.FileOutcome("sample_odd_empty.flver", 0x20010, new[] { Row("sample_odd_empty.flver") }, null))
+            .ToList();
+    }
 
     /// <summary>The outcomes with a content hash on each readable file, as a real check gives one, so Fix selected takes them.</summary>
     public static IReadOnlyList<ResultsJson.FileOutcome> Hashed(IReadOnlyList<ResultsJson.FileOutcome> outcomes) =>

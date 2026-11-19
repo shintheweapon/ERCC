@@ -128,15 +128,30 @@ static class SafeReplace
         }
     }
 
-    /// <summary>Deletes a file this run made; a failure leaves it, to be reported as a leftover next time.</summary>
+    /// <summary>How many times a delete is tried, and the wait between tries.</summary>
+    const int DeleteTries = 3;
+    static readonly TimeSpan DeleteWait = TimeSpan.FromMilliseconds(100);
+
+    /// <summary>
+    /// Deletes a file this run made, trying again twice after a short wait, since another program (a virus scan or
+    /// the search indexer, most likely) can hold a file that was just renamed. A file still held is left, to be
+    /// reported as a leftover next time.
+    /// </summary>
     internal static void TryDelete(IFileSystem files, string path)
     {
-        try
+        for (int attempt = 1; ; attempt++)
         {
-            files.Delete(path);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
+            try
+            {
+                files.Delete(path);
+                return;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                if (attempt == DeleteTries)
+                    return;
+            }
+            Thread.Sleep(DeleteWait);
         }
     }
 }

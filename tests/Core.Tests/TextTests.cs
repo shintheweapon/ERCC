@@ -62,10 +62,10 @@ public class TextTests
         var english = Strings(CultureInfo.InvariantCulture);
         var keys = FixDetails
             .Concat(Core.Fixes.FixRegistry.All.Select(f => $"{f.CheckId}.fix_no_mesh"))
-            .Concat(new[] { "culling.fix_none", "use_bone_weights.fix_none" })
+            .Concat(new[] { "culling.fix_none", "use_bone_weights.fix_none", Core.Fixes.FixRegistry.DataLeftOutKey })
             .Concat(typeof(Core.Writing.FixKinds).GetFields().Select(f => $"fix.kind.{f.GetValue(null)}"))
             .ToList();
-        Assert.Equal(20 + 5 + 2 + 10, keys.Count);
+        Assert.Equal(20 + 5 + 3 + 16, keys.Count);
         Assert.All(keys, k => Assert.True(english.ContainsKey(k), k));
         // The fixes give no detail outside the list: each one run on a mesh it changes, and on one it can't fix.
         var flver = FixTests.ToFlver(SoulsFormats.FLVER.LayoutType.Float4, CheckTests.Quad(reverse: true, tangent: new System.Numerics.Vector4(1, 0, 0, -1), normalW: 5));

@@ -11,10 +11,19 @@ er_conventions' table of conventions. The code is in `src/Core/Checks`.
 - **Winding** counts every such face set.
 - **Skipped:** a triangle with a repeated corner or no UV area. A corner whose tangent or normal has no length is
   skipped too.
+- **Left out** before any check (`MeshGuard` in `src/Core/Flver`), as data the game's own files never have:
+  - a face set with an index below 0 or at or past the vertex count: none of its triangles is counted, and when it is
+    the face set the frame checks use, they have nothing to count;
+  - a triangle on a vertex with a value that isn't a finite number (NaN or infinite) in its first position, normal,
+    tangent or UV.
+
+  A mesh with anything left out gets a Data left out row (Info) with the counts, and the fixes skip it. No share or
+  cosine is computed from a left-out value, so such values give Inconclusive at worst, never Pass or Fail.
 
 ## Checks and thresholds
-Results are listed mesh by mesh, and for each mesh in the order of these rows, which is the order of er_conventions'
-table of conventions. A result between the Pass limit and the Fail limit is Need User Review.
+Results are listed mesh by mesh. For each mesh, the Data left out row comes first when there is one, then the rows of
+this table, in the order of er_conventions' table of conventions. A result between the Pass limit and the Fail limit
+is Need User Review.
 
 | Check | Passes when | Fails when | Source in er_conventions |
 | --- | --- | --- | --- |
@@ -24,6 +33,13 @@ table of conventions. A result between the Pass limit and the Fail limit is Need
 | Winding order (front face) | at least 95% of the counted triangles have (p1 - p0) x (p2 - p0) against the sum of their corner normals | under 50% of them do | `checks/winding.py` (`triangle_winding`); the share is `CLOTH_RULE_SHARE` in `checks/frame_survey.py` |
 | Backface culling, UseBoneWeights | Info only | | |
 | NormalW | NormalW is 0 on at least 95% of the vertices of a mesh with UseBoneWeights on | NormalW is 0 on under 50% of them | `checks/winding.py` (`vertex_fields`) |
+
+Two more rows come from the tool's guard rails, not from er_conventions' table:
+- **FLVER version**, one row for the whole file, listed first: Need User Review (High confidence) when the version is
+  not one of the two in the game's own part files, 0x2001A and 0x20014. The checks still run, and fixes ask first. The
+  row has no mesh index and can't be ticked.
+- **Data left out**, Info, first in a mesh's rows when its data was left out
+  ([Which triangles are counted](#which-triangles-are-counted)).
 
 **The Fail limits are the tool's own**, not er_conventions': the midpoint between following the convention (a share
 or cosine of 1) and the deviation the check looks for (0). On the game's own parts, every result under a Pass limit
@@ -49,7 +65,8 @@ Inconclusive and Info results have no confidence.
 
 ## Select buttons
 In the window, each button replaces the ticks with the rows it names, among the rows the filters show; rows the
-filters hide keep their ticks, and the tick count says how many of them are ticked. Info rows are never ticked.
+filters hide keep their ticks, and the tick count says how many of them are ticked. Info rows and rows for the whole
+file are never ticked.
 
 | Button | Ticks |
 | --- | --- |
@@ -77,7 +94,10 @@ fix (`src/Core/Fixes`), and on each mesh they run in this order:
 
 The tangent and W fixes count the same corners as their checks
 ([Which triangles are counted](#which-triangles-are-counted)). The winding fix judges every face set on its own,
-lower levels of detail and motion blur included.
+lower levels of detail and motion blur included. A mesh with data left out of its checks is not fixable ("the mesh
+has data left out of the checks"); the file's other meshes are fixed as chosen. A file at a FLVER version not seen in
+the game's own files is fixed only when confirmed: `--confirm-version` for `ercc fix`, or its tick in the window's
+dialog; otherwise it is refused before anything is written.
 
 **The second tangent.** Some meshes store a second tangent per vertex, which the checks don't read. In most of the
 game's meshes that store one, it is a copy of the first. `--second-tangent` chooses what happens to it:
@@ -91,14 +111,19 @@ With `always`, a second tangent that differs from the first is overwritten; what
 known.
 
 **Backups and the replace.** For each file:
-1. A file whose bytes are not the ones its check read (compared by SHA-256), a read-only file, and a file that can't
-   be read are left alone.
-2. When no chosen fix changes anything, nothing is written.
+1. A file whose bytes are not the ones its check read (compared by SHA-256), a read-only file, a file over 512 MiB, a
+   file that can't be read, and a file at a FLVER version not seen in the game's own files that wasn't confirmed are
+   left alone.
+2. When no chosen fix changes anything, nothing is written. Otherwise the new bytes are read back in memory: they must
+   read with the same meshes, vertex counts, face sets and face indices as the fixed file, and write back to the same
+   bytes, or the file is left alone ("the fixed file didn't read back the same").
 3. The original is copied to `_backup\<yyyyMMdd-HHmmss>\` next to the file, named by the time the run started
    (`-2`, `-3` and so on when that folder exists already), and the copy is compared byte for byte.
 4. The new file is written next to the original as `<name>.<random>.ercc-tmp` and read back. Windows' ReplaceFile
-   then puts it in place and keeps the original as `<name>.<random>.ercc-old` until the new file has been read back.
-   Whichever step fails, the original is put back under its own name, with the backup copied back as the last resort.
+   then puts it in place and keeps the original as `<name>.<random>.ercc-old` until the new file has been read back;
+   then the old file is deleted, tried up to three times a tenth of a second apart, since another program (a virus
+   scan, for example) can hold a file that was just renamed. Whichever step fails, the original is put back under its
+   own name, with the backup copied back as the last resort.
 5. The file is checked again.
 
 Temp and old files that an earlier run left are reported and never deleted.

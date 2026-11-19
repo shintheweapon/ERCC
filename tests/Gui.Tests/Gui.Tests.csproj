@@ -18,4 +18,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Gui\Gui.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The damaged copies of the malformed-file harness, shared with Core.Tests. -->
+    <Compile Include="..\Core.Tests\Malformed\Damage.cs" Link="Malformed\Damage.cs" />
+    <Compile Include="..\Core.Tests\ManualClock.cs" Link="ManualClock.cs" />
+  </ItemGroup>
 </Project>

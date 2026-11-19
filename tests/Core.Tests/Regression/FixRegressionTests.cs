@@ -13,7 +13,7 @@ namespace ERConventionChecker.Tests.Regression;
 
 /// <summary>
 /// The fixes on every vanilla part, in memory only. Paths come from ERCC_PARTS, so none is in the repo; ERCC_REPORT,
-/// when set, names a file for the report as well.
+/// when set, names the run's report file, which gets this report too (<see cref="RegressionReport"/>).
 /// </summary>
 public class FixRegressionTests(ITestOutputHelper log)
 {
@@ -218,8 +218,7 @@ public class FixRegressionTests(ITestOutputHelper log)
             + System.Text.RegularExpressions.Regex.Replace(string.Join(":", f.Split(':').Skip(1)), @"[0-9.]+", "#").Trim()).OrderByDescending(g => g.Count()))
             report.AppendLine(CultureInfo.InvariantCulture, $"  {kind.Count()} x {kind.Key}");
         log.WriteLine(report.ToString());
-        if (Environment.GetEnvironmentVariable("ERCC_REPORT") is { Length: > 0 } reportPath)
-            File.WriteAllText(reportPath, report.ToString(), new UTF8Encoding(false));
+        RegressionReport.Write(report.ToString());
         Assert.True(failures.Count == 0, string.Join("\n", failures.Take(30)));
         // The bound from the first full run (2026-11-17), accepted by the user: rebuilt T is strictly along +V, and
         // vanilla's stored T is close to it in the middle (median cosine 0.9933) but more than about 25° off on

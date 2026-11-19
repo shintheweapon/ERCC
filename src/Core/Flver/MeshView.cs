@@ -22,6 +22,17 @@ public readonly record struct FaceSetKind(int Lod, bool MotionBlur)
 public sealed record FaceSetView(FaceSetKind Kind, bool CullBackfaces, IReadOnlyList<int> Triangles);
 
 /// <summary>
+/// What <see cref="MeshGuard"/> left out of a mesh's checks: face sets with an index past the vertex list (kept with no
+/// triangles), the triangles left out (those in such face sets, and those on a bad vertex), and the bad vertices (a
+/// value the checks read that isn't a finite number).
+/// </summary>
+public readonly record struct DataLeftOut(int FaceSets, int Triangles, int Vertices)
+{
+    /// <summary>True when anything was left out.</summary>
+    public bool Any => FaceSets > 0 || Triangles > 0 || Vertices > 0;
+}
+
+/// <summary>
 /// The mesh data the checks read, independent of SoulsFormatsNEXT's types so that tests can build it directly.
 /// Per-vertex lists have one entry per vertex; a list a mesh doesn't store is empty.
 /// </summary>
@@ -37,6 +48,9 @@ public sealed record MeshView(
     IReadOnlyList<Vector2> Uvs,
     IReadOnlyList<FaceSetView> FaceSets)
 {
+    /// <summary>What the guard left out of the checks (<see cref="MeshGuard"/>); nothing for a mesh built directly.</summary>
+    public DataLeftOut LeftOut { get; init; }
+
     /// <summary>
     /// The triangles of the first LOD0 face set without motion blur, the ones the tangent-frame checks use
     /// (the rule er_conventions' flverdump uses); empty when there is none.
