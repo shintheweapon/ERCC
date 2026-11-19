@@ -53,13 +53,15 @@ name too.
   shows in full when the pointer rests on it.
 - Filters work like Excel's: the funnel in a column header opens a tick list (the tick boxes' column, Check, Result,
   Confidence) or a search (Mesh index, Detail; matched as shown, in the window's language), and Filter files above
-  the list searches the file names. The tick boxes' column filters by Selected, Not selected and Can't be selected; a
-  row ticked or unticked while it is on stays in view until the list next refreshes (a filter change, Expand all or
-  Collapse all, a file opened or closed). Files without a matching row are hidden, "N of M rows shown" counts the
-  rest, and Clear filters turns them all off.
+  the list searches the file names as shown (with the folder for files listed with the same name). The tick boxes'
+  column filters by Selected, Not selected and Can't be selected; a row ticked or unticked while it is on stays in view
+  until the list next refreshes (a filter change, Expand all or Collapse all, a file opened or closed). Files without
+  a matching row are hidden, "N of M rows shown" counts the rest, and Clear filters turns them all off.
 - The buttons under the list tick rows by result and confidence, among the rows the filters show
   ([`docs/CHECKS.md`](docs/CHECKS.md#select-buttons)).
-- Fix selected fixes the ticked rows. It first shows what would change, in parts:
+- Files with the same name from different folders (from two drops or two Add files) are both listed, each with its
+  folder after its name, for example `part.flver (<folder>)`.
+- Fix selected fixes the ticked rows, in the files they belong to. It first shows what would change, in parts:
   - will be fixed;
   - files at a FLVER version not seen in the game's own files, each fixed only if you tick it there;
   - Inconclusive items, each fixed only if you tick it there;

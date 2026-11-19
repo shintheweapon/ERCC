@@ -21,45 +21,46 @@ internal partial class FixDialog : Window
 {
     readonly CultureInfo culture;
     readonly List<string> willLines = new(), wontLines = new();
-    readonly List<(CheckBox Box, string File, int Mesh, string CheckId, bool Changes)> inconclusive = new();
+    readonly List<(CheckBox Box, string Path, int Mesh, string CheckId, bool Changes)> inconclusive = new();
     readonly HashSet<string> changing = new(StringComparer.OrdinalIgnoreCase);
     readonly IReadOnlyDictionary<string, int> unseen;
-    readonly List<(CheckBox Box, string File, bool Changes, List<string> Lines)> versions = new();
+    readonly List<(CheckBox Box, string Path, bool Changes, List<string> Lines)> versions = new();
 
-    public FixDialog(IReadOnlyList<FileFixReport> preview, IReadOnlyList<CheckResult> inconclusiveResults,
-        IReadOnlyDictionary<string, int> unseenVersions, AppSettings settings,
-        CultureInfo culture, SystemLook system)
+    /// <summary>Every file is known by its full path (keys ignore case, as the window's list does); labels show them.</summary>
+    public FixDialog(FixPreview preview, AppSettings settings, CultureInfo culture, SystemLook system)
     {
         InitializeComponent();
         this.culture = culture;
-        unseen = unseenVersions;
+        unseen = new Dictionary<string, int>(preview.UnseenVersions, StringComparer.OrdinalIgnoreCase);
         Title = T("gui.fix.title");
         MaxHeight = SystemParameters.WorkArea.Height * 0.8;
         string choice = T($"gui.settings.second_tangent.{(FixOptions.FromName(settings.SecondTangent) is { } o ? FixOptions.Name(o.SecondTangent) : "always").Replace('-', '_')}");
         SettingsText.Text = Fill("gui.fix.settings", new() { ["second"] = choice });
         CancelButton.Content = T("gui.cancel");
 
-        var asked = inconclusiveResults.Select(r => (r.File, r.Mesh, r.CheckId)).ToHashSet();
-        var byFile = preview.ToDictionary(r => Path.GetFileName(r.Path), StringComparer.OrdinalIgnoreCase);
-        foreach (var report in preview)
+        // Paths in upper case, so the tuple keys ignore case as the list's paths do.
+        var asked = preview.Inconclusive.Select(i => (Path.GetFullPath(i.Path).ToUpperInvariant(), i.Result.Mesh, i.Result.CheckId)).ToHashSet();
+        var byPath = preview.Reports.ToDictionary(r => r.Path, StringComparer.OrdinalIgnoreCase);
+        foreach (var report in preview.Reports)
         {
-            string file = Path.GetFileName(report.Path);
+            string file = preview.LabelOf(report.Path);
+            string key = Path.GetFullPath(report.Path).ToUpperInvariant();
             if (report.Status is FileFixStatus.Refused or FileFixStatus.Failed)
             {
                 wontLines.Add(Fill("gui.fix.item", new() { ["check"] = file, ["text"] = T($"fix.kind.{report.Kind}") }));
                 continue;
             }
-            var own = report.Outcomes.Where(o => !asked.Contains((file, o.Mesh, o.CheckId))).ToList();
+            var own = report.Outcomes.Where(o => !asked.Contains((key, o.Mesh, o.CheckId))).ToList();
             var changes = own.Where(o => o.Status == FixStatus.Changed).ToList();
-            if (unseen.TryGetValue(file, out int version))
+            if (unseen.TryGetValue(report.Path, out int version))
             {
                 var box = Box($"{file}  0x{version:X}");
-                versions.Add((box, file, report.Status == FileFixStatus.WouldWrite && changes.Count > 0,
+                versions.Add((box, report.Path, report.Status == FileFixStatus.WouldWrite && changes.Count > 0,
                     changes.Select(o => "  " + Line(o, Detail(o))).ToList()));
             }
             else if (report.Status == FileFixStatus.WouldWrite && changes.Count > 0)
             {
-                changing.Add(file);
+                changing.Add(report.Path);
                 willLines.Add(file);
                 willLines.AddRange(changes.Select(o => "  " + Line(o, Detail(o))));
             }
@@ -70,14 +71,14 @@ internal partial class FixDialog : Window
                 wontLines.AddRange(rest.Select(o => "  " + Line(o, Prefixed(o))));
             }
         }
-        foreach (var result in inconclusiveResults)
+        foreach (var (path, result) in preview.Inconclusive)
         {
-            byFile.TryGetValue(result.File, out var report);
+            byPath.TryGetValue(path, out var report);
             var outcome = report?.Outcomes.FirstOrDefault(o => o.Mesh == result.Mesh && o.CheckId == result.CheckId);
             string what = report is { Status: FileFixStatus.Refused or FileFixStatus.Failed } ? T($"fix.kind.{report.Kind}")
                 : outcome != null ? Prefixed(outcome) : "";
-            var box = Box($"{result.File}  {T("cli.mesh")} {result.Mesh}  {Item(result.CheckId, what)}");
-            inconclusive.Add((box, result.File, result.Mesh, result.CheckId,
+            var box = Box($"{preview.LabelOf(path)}  {T("cli.mesh")} {result.Mesh}  {Item(result.CheckId, what)}");
+            inconclusive.Add((box, path, result.Mesh, result.CheckId,
                 report?.Status == FileFixStatus.WouldWrite && outcome?.Status == FixStatus.Changed));
         }
 
@@ -118,8 +119,8 @@ internal partial class FixDialog : Window
     /// <summary>The version part: each file's tick label, then its changes indented.</summary>
     internal IReadOnlyList<string> VersionLines => versions.SelectMany(v => v.Lines.Prepend(Label(v.Box))).ToList();
 
-    /// <summary>The unseen-version files ticked, by file name.</summary>
-    internal IReadOnlyList<string> ConfirmedVersionFiles => versions.Where(v => v.Box.IsChecked == true).Select(v => v.File).ToList();
+    /// <summary>The unseen-version files ticked, by full path.</summary>
+    internal IReadOnlyList<string> ConfirmedVersionFiles => versions.Where(v => v.Box.IsChecked == true).Select(v => v.Path).ToList();
 
     /// <summary>An Inconclusive item's label, as shown next to its tick.</summary>
     internal static string Label(CheckBox box) => ((TextBlock)box.Content).Text;
@@ -132,9 +133,9 @@ internal partial class FixDialog : Window
 
     internal ScrollViewer Scroller => ListScroller;
 
-    /// <summary>The Inconclusive items ticked, by file name, mesh and check.</summary>
-    internal IReadOnlyList<(string File, int Mesh, string CheckId)> ConfirmedInconclusive =>
-        inconclusive.Where(i => i.Box.IsChecked == true).Select(i => (i.File, i.Mesh, i.CheckId)).ToList();
+    /// <summary>The Inconclusive items ticked, by file path, mesh and check.</summary>
+    internal IReadOnlyList<(string Path, int Mesh, string CheckId)> ConfirmedInconclusive =>
+        inconclusive.Where(i => i.Box.IsChecked == true).Select(i => (i.Path, i.Mesh, i.CheckId)).ToList();
 
     /// <summary>
     /// The files that will change with the current ticks. An unseen-version file counts only with its own tick on, even
@@ -147,8 +148,8 @@ internal partial class FixDialog : Window
             var confirmed = ConfirmedVersionFiles.ToHashSet(StringComparer.OrdinalIgnoreCase);
             bool Allowed(string file) => !unseen.ContainsKey(file) || confirmed.Contains(file);
             return changing
-                .Union(inconclusive.Where(i => i.Changes && i.Box.IsChecked == true && Allowed(i.File)).Select(i => i.File), StringComparer.OrdinalIgnoreCase)
-                .Union(versions.Where(v => v.Changes && v.Box.IsChecked == true).Select(v => v.File), StringComparer.OrdinalIgnoreCase)
+                .Union(inconclusive.Where(i => i.Changes && i.Box.IsChecked == true && Allowed(i.Path)).Select(i => i.Path), StringComparer.OrdinalIgnoreCase)
+                .Union(versions.Where(v => v.Changes && v.Box.IsChecked == true).Select(v => v.Path), StringComparer.OrdinalIgnoreCase)
                 .Count();
         }
     }

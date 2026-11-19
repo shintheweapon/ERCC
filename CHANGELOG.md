@@ -8,6 +8,11 @@
   a fix refuses it and leaves it unchanged), with the advice that a higher limit may help, and the other files go on.
   Before the next file, the memory the failed file held is given back to the system. A limit set in the environment
   (`DOTNET_GCHeapHardLimit`) wins over the setting.
+- Fix selected fixed the wrong file when two listed files had the same name: with `a\part.flver` and `b\part.flver`
+  listed (from two drops or two Add files) and only b's rows ticked, it fixed and backed up a and left b unchanged,
+  because it found a ticked file by its name. The window now knows each file by its full path (Fix selected, its
+  dialog, and the version and Inconclusive ticks), and a name listed twice shows its folder after it, in the list's
+  headers, the Filter files search, the dialog and the messages. Found by the window's leak test.
 - README: a Disk space section; backups and crash logs are never deleted by the tool and grow with use.
 - Tests: leak tests run `ercc` (check, dry run and fix) and the window (check, Check again, Settings, Fix selected)
   20 times; the heap and handles must stay within limits, every closed dialog and a closed main window must be

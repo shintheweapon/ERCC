@@ -203,6 +203,7 @@
   <data name="gui.settings.memory.unlimited" xml:space="preserve"><value>不限</value></data>
   <data name="gui.settings.memory_note" xml:space="preserve"><value>本机内存 {total}，当前生效的上限为 {now}。所需内存超出上限的文件会单独报告，其他文件照常处理；调高上限可能让它通过。不限时，单个文件可能占满本机内存。</value></data>
   <data name="gui.settings.memory_later" xml:space="preserve"><value>调低的内存上限将在下次启动时生效。</value></data>
+  <data name="gui.file_in_folder" xml:space="preserve"><value>{name}（{folder}）</value></data>
   <data name="gui.status.slow" xml:space="preserve"><value>{file} 已用时超过 {seconds} 秒，可能过大或已损坏。点“取消”会在此文件完成后停止。</value></data>
   <data name="gui.status.stopping" xml:space="preserve"><value>将在当前文件完成后停止。</value></data>
   <data name="cli.slow" xml:space="preserve"><value>{file}：已用时超过 {seconds} 秒，仍在处理；可能过大或已损坏</value></data>

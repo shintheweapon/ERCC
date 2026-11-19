@@ -46,13 +46,13 @@ internal partial class MainWindow
         if (busy)
             return;
         var files = new List<(string Path, ResultsJson.FileOutcome Outcome, FixChoiceResult Split)>();
-        foreach (var group in rows.TickedResults.GroupBy(r => r.File, StringComparer.OrdinalIgnoreCase))
+        foreach (var (group, ticked) in rows.TickedByFile)
         {
-            // File names are unique in the list, so the name finds the file and the hash its check saw.
-            var entry = checkedFiles.FirstOrDefault(f => string.Equals(f.Outcome.File, group.Key, StringComparison.OrdinalIgnoreCase));
+            // A file is known by its full path, which Merge keeps one entry each for; two listed files can share a name.
+            var entry = checkedFiles.FirstOrDefault(f => string.Equals(f.Path, group.Path, StringComparison.OrdinalIgnoreCase));
             if (entry.Path == null || entry.Outcome.ContentHash == null)
                 continue;
-            var split = FixChoice.Split(group, confirmInconclusive: false);
+            var split = FixChoice.Split(ticked, confirmInconclusive: false);
             if (split.Chosen.Count + split.SkippedInconclusive.Count > 0)
                 files.Add((entry.Path, entry.Outcome, split));
         }
@@ -67,17 +67,18 @@ internal partial class MainWindow
             // Files at a FLVER version the game's own files don't have are previewed as if confirmed, so the dialog can
             // say what each would change; it then asks about each one.
             var unseen = files.Where(f => !VersionCheck.IsSeen(f.Outcome.Version))
-                .ToDictionary(f => f.Outcome.File, f => f.Outcome.Version!.Value, StringComparer.OrdinalIgnoreCase);
+                .ToDictionary(f => f.Path, f => f.Outcome.Version!.Value, StringComparer.OrdinalIgnoreCase);
             var previewRequests = files.Select(f => new FixRequest(f.Path, f.Outcome.ContentHash!,
                 f.Split.Chosen.Concat(f.Split.SkippedInconclusive.Select(r => (r.Mesh, r.CheckId))).ToList())
-                { ConfirmVersion = unseen.ContainsKey(f.Outcome.File) }).ToList();
+                { ConfirmVersion = unseen.ContainsKey(f.Path) }).ToList();
             var preview = await Step(previewRequests, "gui.status.previewing", (r, p, t) => FixSource.PreviewAsync(r, options, p, t));
             if (preview == null)
             {
                 SetStatus(c => Strings.Get("gui.status.fix_cancelled", c));
                 return;
             }
-            var dialog = new FixDialog(preview, files.SelectMany(f => f.Split.SkippedInconclusive).ToList(), unseen, settings, culture, system());
+            var asked = files.SelectMany(f => f.Split.SkippedInconclusive.Select(r => (f.Path, r))).ToList();
+            var dialog = new FixDialog(new FixPreview(preview, asked, unseen, rows.Labels), settings, culture, system());
             // A window can own a dialog only once it is shown (tests build windows they never show).
             if (IsVisible)
                 dialog.Owner = this;
@@ -90,10 +91,10 @@ internal partial class MainWindow
             var confirmed = dialog.ConfirmedInconclusive;
             // An unseen-version file goes only when its tick is on, as an Inconclusive item does.
             var versions = dialog.ConfirmedVersionFiles.ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var fixRequests = files.Where(f => !unseen.ContainsKey(f.Outcome.File) || versions.Contains(f.Outcome.File))
+            var fixRequests = files.Where(f => !unseen.ContainsKey(f.Path) || versions.Contains(f.Path))
                 .Select(f => new FixRequest(f.Path, f.Outcome.ContentHash!, f.Split.Chosen
-                    .Concat(confirmed.Where(c => string.Equals(c.File, f.Outcome.File, StringComparison.OrdinalIgnoreCase)).Select(c => (c.Mesh, c.CheckId)))
-                    .ToList()) { ConfirmVersion = versions.Contains(f.Outcome.File) })
+                    .Concat(confirmed.Where(c => string.Equals(c.Path, f.Path, StringComparison.OrdinalIgnoreCase)).Select(c => (c.Mesh, c.CheckId)))
+                    .ToList()) { ConfirmVersion = versions.Contains(f.Path) })
                 .Where(r => r.Chosen.Count > 0).ToList();
             stage = "fix";
             var reports = await Step(fixRequests, "gui.status.fixing", (r, p, t) => FixSource.FixAsync(r, options, p, t))
@@ -133,7 +134,7 @@ internal partial class MainWindow
         {
             string list = string.Join("\n", notFixed.Select(r => Strings.Fill(Strings.Get("gui.fix.item", culture), new Dictionary<string, object>
             {
-                ["check"] = Path.GetFileName(r.Path),
+                ["check"] = rows.LabelOf(r.Path),
                 ["text"] = Strings.Get($"fix.kind.{r.Kind}", culture) + (CrashDetails(r) is { } details ? $"\n  {details}" : ""),
             })));
             ShowMessage(Strings.Fill(Strings.Get("gui.fix.not_fixed", culture), new Dictionary<string, object> { ["list"] = list }));

@@ -203,6 +203,7 @@
   <data name="gui.settings.memory.unlimited" xml:space="preserve"><value>No limit</value></data>
   <data name="gui.settings.memory_note" xml:space="preserve"><value>This computer has {total} of memory; the limit in force now is {now}. A file that needs more than the limit is reported and the other files go on; a higher limit may let it through. With no limit, one file may use all of this computer's memory.</value></data>
   <data name="gui.settings.memory_later" xml:space="preserve"><value>The lower memory limit applies the next time the tool starts.</value></data>
+  <data name="gui.file_in_folder" xml:space="preserve"><value>{name} ({folder})</value></data>
   <data name="gui.status.slow" xml:space="preserve"><value>{file} has taken over {seconds} s; it may be very large or damaged. Cancel stops after this file.</value></data>
   <data name="gui.status.stopping" xml:space="preserve"><value>Stopping after the current file.</value></data>
   <data name="cli.slow" xml:space="preserve"><value>{file}: still in progress after {seconds} s; it may be very large or damaged</value></data>

@@ -118,7 +118,7 @@ internal partial class MainWindow
             Merge(files, outcomes);
             ShowRows();
             SetStatus(Summary);
-            ShowCrashedFiles(outcomes);
+            ShowCrashedFiles(files.Select(Path.GetFullPath).Zip(outcomes));
         }
         catch (OperationCanceledException)
         {
@@ -152,7 +152,7 @@ internal partial class MainWindow
 
     void ShowRows()
     {
-        rows.Show(checkedFiles.Select(f => f.Outcome));
+        rows.Show(checkedFiles.Select(f => (f.Path, f.Outcome)));
         ResultGrid.ItemsSource = rows.View;
         ShowTickCount();
         ShowFilterState();

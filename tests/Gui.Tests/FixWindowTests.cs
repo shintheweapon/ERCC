@@ -122,8 +122,16 @@ public sealed class FixWindowTests : IDisposable
     FixDialog Dialog(string secondTangent = "always")
     {
         var (preview, inconclusive) = EveryPart();
-        return new FixDialog(preview, inconclusive, new Dictionary<string, int>(), new AppSettings { SecondTangent = secondTangent }, Strings.English, LightWindows);
+        return new FixDialog(Preview(preview, inconclusive), new AppSettings { SecondTangent = secondTangent }, Strings.English, LightWindows);
     }
+
+    /// <summary>
+    /// The dialog's input from preview reports and Inconclusive results, each result with the path of the report of its
+    /// file; no labels, so files show their names.
+    /// </summary>
+    internal static FixPreview Preview(IReadOnlyList<FileFixReport> reports, IEnumerable<CheckResult> inconclusive, IReadOnlyDictionary<string, int>? unseen = null) =>
+        new(reports, inconclusive.Select(r => (reports.First(p => string.Equals(Path.GetFileName(p.Path), r.File, StringComparison.OrdinalIgnoreCase)).Path, r)).ToList(),
+            unseen ?? new Dictionary<string, int>(), new Dictionary<string, string>());
 
     [Fact]
     public void TheDialogListsEachPart() => Sta.Run(() =>
@@ -161,7 +169,7 @@ public sealed class FixWindowTests : IDisposable
             Outcome("winding", 0, FixStatus.Changed, "reversed", ("face_sets", 1), ("triangles", 4)),
         }, null, null, Array.Empty<string>());
         var inconclusive = new[] { new CheckResult("cape.flver", 0, "winding", Verdict.Inconclusive, null, "winding.none", new Dictionary<string, double>()) };
-        var dialog = new FixDialog(new[] { cape }, inconclusive, new Dictionary<string, int>(), new AppSettings(), Strings.English, LightWindows);
+        var dialog = new FixDialog(Preview(new[] { cape }, inconclusive), new AppSettings(), Strings.English, LightWindows);
         dialog.Show();
         Sta.Settle();
         Assert.Empty(dialog.WillBeFixedLines);
@@ -170,7 +178,7 @@ public sealed class FixWindowTests : IDisposable
         Toggle(Assert.Single(dialog.InconclusiveBoxes));
         Assert.Equal("Fix 1 files", dialog.FixButtonControl.Content);
         Assert.True(dialog.FixButtonControl.IsEnabled);
-        Assert.Equal(new[] { ("cape.flver", 0, "winding") }, dialog.ConfirmedInconclusive);
+        Assert.Equal(new[] { (@"samples\cape.flver", 0, "winding") }, dialog.ConfirmedInconclusive);
         dialog.Close();
     });
 

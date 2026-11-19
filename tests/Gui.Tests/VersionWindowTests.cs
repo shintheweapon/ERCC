@@ -100,8 +100,8 @@ public sealed class VersionWindowTests : IDisposable
             new(check, mesh, FixStatus.Changed, $"{check}.fix_reversed", new Dictionary<string, double> { ["face_sets"] = 1, ["triangles"] = 4 });
         var body = new FileFixReport(@"samples\body.flver", FileFixStatus.WouldWrite, null, null, new[] { Changed("winding", 0) }, null, null, Array.Empty<string>());
         var cape = new FileFixReport(@"samples\cape.flver", FileFixStatus.WouldWrite, null, null, new[] { Changed("winding", 2) }, null, null, Array.Empty<string>());
-        var dialog = new FixDialog(new[] { body, cape }, Array.Empty<CheckResult>(),
-            new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { ["cape.flver"] = Unseen }, new AppSettings(), Strings.English, LightWindows);
+        var dialog = new FixDialog(FixWindowTests.Preview(new[] { body, cape }, Array.Empty<CheckResult>(),
+            new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { [@"samples\cape.flver"] = Unseen }), new AppSettings(), Strings.English, LightWindows);
         dialog.Show();
         Sta.Settle();
         Assert.Equal(new[] { "body.flver", "  mesh 0  Winding order (front face): reversed the winding order (face sets: 1, triangles: 4)" }, dialog.WillBeFixedLines);
@@ -112,7 +112,7 @@ public sealed class VersionWindowTests : IDisposable
         Assert.Equal("Fix 1 files", dialog.FixButtonControl.Content);
         Toggle(box);
         Assert.Equal("Fix 2 files", dialog.FixButtonControl.Content);
-        Assert.Equal(new[] { "cape.flver" }, dialog.ConfirmedVersionFiles);
+        Assert.Equal(new[] { @"samples\cape.flver" }, dialog.ConfirmedVersionFiles);
         dialog.Close();
     });
 

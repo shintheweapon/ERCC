@@ -33,9 +33,10 @@ internal partial class MainWindow
     }
 
     /// <summary>Logs every checked file whose check hit an unexpected error, and lists them in one message.</summary>
-    void ShowCrashedFiles(IEnumerable<ResultsJson.FileOutcome> outcomes)
+    void ShowCrashedFiles(IEnumerable<(string Path, ResultsJson.FileOutcome Outcome)> files)
     {
-        var lines = outcomes.Where(o => o.Error != null).Select(o => Item(o.File, CrashLog.Write("check", o.File, o.Error!))).ToList();
+        var lines = files.Where(f => f.Outcome.Error != null)
+            .Select(f => Item(rows.LabelOf(f.Path), CrashLog.Write("check", f.Outcome.File, f.Outcome.Error!))).ToList();
         if (lines.Count > 0)
             ShowMessage(Strings.Fill(Strings.Get("gui.crash.files", culture), new Dictionary<string, object> { ["list"] = string.Join("\n", lines) }));
     }
