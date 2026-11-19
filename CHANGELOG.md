@@ -12,6 +12,9 @@
   Fix selected, and, with `ERCC_PARTS`, three damaged copies of every game part go through the checks; nothing may
   escape, run into an unexpected error or allocate out of proportion to the file, and a fix leaves each file as it was
   or backs it up.
+- Tests: the screenshot harness tells a blank capture (one colour below the title bar), which a busy machine can
+  give before a window has drawn; it captures again up to five times, and fails the test if the picture stays
+  blank, so no blank picture is saved.
 - The window's title shows the app version, 0.1.0, set once in `src/Directory.Build.props` for Core, `ercc` and the
   window; crash logs name it with the commit the build came from.
 - A file over 512 MiB is not read; it is reported as too large (`read_error_kind` `too_large` in the JSON), and a fix

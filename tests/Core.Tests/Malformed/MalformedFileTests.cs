@@ -161,7 +161,7 @@ public sealed class MalformedFileTests : IDisposable
         var fixCounts = Summary(fix.Lines, @"^([\d,]+) files: ([\d,]+) fixed, ([\d,]+) with nothing to change, ([\d,]+) not fixed$");
         Assert.Equal(new[] { files.Count, dryCounts[1], dryCounts[2], dryCounts[3] }, fixCounts);
         var backups = Directory.Exists(Path.Combine(folder, "_backup"))
-            ? Directory.EnumerateFiles(Path.Combine(folder, "_backup"), "*", SearchOption.AllDirectories).ToDictionary(Path.GetFileName, File.ReadAllBytes)
+            ? Directory.EnumerateFiles(Path.Combine(folder, "_backup"), "*", SearchOption.AllDirectories).ToDictionary(p => Path.GetFileName(p)!, File.ReadAllBytes)
             : new Dictionary<string, byte[]>();
         int changed = 0;
         foreach (var (path, bytes) in original)

@@ -141,7 +141,7 @@ public sealed class MalformedWindowTests : IDisposable
 
         // Each file unchanged with no backup, or fixed with its original in the backup folder.
         var backups = Directory.Exists(Path.Combine(folder, "_backup"))
-            ? Directory.EnumerateFiles(Path.Combine(folder, "_backup"), "*", SearchOption.AllDirectories).ToDictionary(Path.GetFileName, File.ReadAllBytes)
+            ? Directory.EnumerateFiles(Path.Combine(folder, "_backup"), "*", SearchOption.AllDirectories).ToDictionary(p => Path.GetFileName(p)!, File.ReadAllBytes)
             : new Dictionary<string, byte[]>();
         int changed = 0;
         foreach (var (path, bytes) in original)
