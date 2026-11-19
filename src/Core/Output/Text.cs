@@ -61,6 +61,11 @@ public static partial class Text
     public static string ConfidenceName(Confidence? confidence, CultureInfo culture) =>
         confidence is { } c ? Get($"confidence.{c.ToString().ToLowerInvariant()}", culture) : "";
 
+    /// <summary>"details: &lt;log&gt;" for a crash log, or why it couldn't be written.</summary>
+    public static string LogDetails(Diagnostics.LogWrite written, CultureInfo culture) => written.Path != null
+        ? Fill(Get("cli.log", culture), new Dictionary<string, object> { ["log"] = written.Path })
+        : Fill(Get("cli.log_failed", culture), new Dictionary<string, object> { ["message"] = written.Failure ?? "" });
+
     [GeneratedRegex(@"\{([a-z_]+)(%)?\}")]
     private static partial Regex Placeholder();
 }

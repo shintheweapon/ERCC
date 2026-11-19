@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using ERConventionChecker.Core.Checks;
+using ERConventionChecker.Core.Diagnostics;
 using ERConventionChecker.Core.Fixes;
 using ERConventionChecker.Core.Output;
 using ERConventionChecker.Core.Writing;
@@ -59,6 +60,7 @@ internal partial class MainWindow
         var options = FixOptions.FromName(settings.SecondTangent) ?? FixOptions.Default;
         busy = true;
         ShowCheckAgain();
+        string stage = "preview";
         try
         {
             var previewRequests = files.Select(f => new FixRequest(f.Path, f.Outcome.ContentHash!,
@@ -84,9 +86,14 @@ internal partial class MainWindow
                     .Concat(confirmed.Where(c => string.Equals(c.File, f.Outcome.File, StringComparison.OrdinalIgnoreCase)).Select(c => (c.Mesh, c.CheckId)))
                     .ToList()))
                 .Where(r => r.Chosen.Count > 0).ToList();
+            stage = "fix";
             var reports = await Step(fixRequests, "gui.status.fixing", (r, p, t) => FixSource.FixAsync(r, options, p, t))
                 ?? Array.Empty<FileFixReport>();
             ShowFixed(reports);
+        }
+        catch (Exception e) when (Guard.IsUnexpected(e))
+        {
+            ShowCrash(stage, e);
         }
         finally
         {
@@ -118,7 +125,7 @@ internal partial class MainWindow
             string list = string.Join("\n", notFixed.Select(r => Strings.Fill(Strings.Get("gui.fix.item", culture), new Dictionary<string, object>
             {
                 ["check"] = Path.GetFileName(r.Path),
-                ["text"] = Strings.Get($"fix.kind.{r.Kind}", culture),
+                ["text"] = Strings.Get($"fix.kind.{r.Kind}", culture) + (CrashDetails(r) is { } details ? $"\n  {details}" : ""),
             })));
             ShowMessage(Strings.Fill(Strings.Get("gui.fix.not_fixed", culture), new Dictionary<string, object> { ["list"] = list }));
         }

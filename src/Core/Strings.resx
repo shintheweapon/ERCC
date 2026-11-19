@@ -183,4 +183,8 @@
   <data name="gui.status.fix_cancelled" xml:space="preserve"><value>Fix cancelled; nothing was changed.</value></data>
   <data name="gui.status.fixed" xml:space="preserve"><value>{fixed} files fixed, {not_fixed} not fixed; originals in _backup next to each file</value></data>
   <data name="gui.fix.item" xml:space="preserve"><value>{check}: {text}</value></data>
+  <data name="gui.crash.window" xml:space="preserve"><value>Something went wrong ({message}). The window is still usable; {details}</value></data>
+  <data name="gui.crash.files" xml:space="preserve"><value>These files could not be checked because something went wrong; the other files were checked:
+{list}</value></data>
+  <data name="gui.status.crash" xml:space="preserve"><value>Stopped: something went wrong.</value></data>
 </root>

@@ -53,10 +53,8 @@ public static class CliApp
             ["message"] = message ?? "",
         });
 
-    /// <summary>"details: &lt;log&gt;", or why the log couldn't be written.</summary>
-    internal static string Details(LogWrite written, CultureInfo culture) => written.Path != null
-        ? Text.Fill(Text.Get("cli.log", culture), new Dictionary<string, object> { ["log"] = written.Path })
-        : Text.Fill(Text.Get("cli.log_failed", culture), new Dictionary<string, object> { ["message"] = written.Failure ?? "" });
+    /// <summary>"details: &lt;log&gt;", or why the log couldn't be written (<see cref="Text.LogDetails"/>).</summary>
+    internal static string Details(LogWrite written, CultureInfo culture) => Text.LogDetails(written, culture);
 
     static int RunCommand(string[] args, TextWriter output, TextWriter error, CultureInfo systemCulture, AppSettings settings)
     {

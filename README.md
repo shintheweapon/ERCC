@@ -58,6 +58,9 @@ unless Settings sets a theme.
 
   Nothing is written until you click Fix. Then each original is backed up to `_backup\<date and time>\` next to it,
   the file is replaced, and its rows show the check after the fix ([`docs/CHECKS.md`](docs/CHECKS.md#fixes)).
+- A file that hits an unexpected error shows one row, "could not be checked: something went wrong", and a message
+  names its crash log; the other files are checked as usual. If a whole check or fix fails unexpectedly, a message
+  says so and names the log, and the window stays usable.
 - A check runs in the background; the status line and a progress bar show how far it is (the bar runs without an
   end while the files are being found), and Cancel stops it and keeps the list as it was.
 - The Normal maps tab asks for the path to texconv, which is not included; its checks come in a later build.
@@ -110,7 +113,7 @@ path, and a warning before a DDS is re-encoded. The second-tangent choice is sav
 (`always`, `copy-where-matched` or `leave`; `always` by default), which `ercc fix` reads too.
 
 ## Crash logs
-When something unexpected goes wrong, `ercc` says so briefly and writes the details to a crash log in
+When something unexpected goes wrong, the window and `ercc` say so briefly and write the details to a crash log in
 `%LOCALAPPDATA%\ERConventionChecker\logs\`:
 - one file per incident, named by its date and time (`yyyyMMdd-HHmmss-fff.log`);
 - every log is kept; the tool never deletes one;

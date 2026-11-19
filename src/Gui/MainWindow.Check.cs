@@ -2,6 +2,7 @@ using System.IO;
 using System.Globalization;
 using System.Windows;
 using ERConventionChecker.Core.Checks;
+using ERConventionChecker.Core.Diagnostics;
 using ERConventionChecker.Core.Input;
 using ERConventionChecker.Core.Output;
 using Strings = ERConventionChecker.Core.Output.Text;
@@ -103,10 +104,16 @@ internal partial class MainWindow
             Merge(files, outcomes);
             ShowRows();
             SetStatus(Summary);
+            ShowCrashedFiles(outcomes);
         }
         catch (OperationCanceledException)
         {
             SetStatus(c => Strings.Get("gui.status.cancelled", c));
+        }
+        catch (Exception e) when (Guard.IsUnexpected(e))
+        {
+            // The list keeps what it showed before; the window stays usable.
+            ShowCrash("check", e);
         }
         finally
         {

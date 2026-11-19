@@ -7,6 +7,9 @@
   way leaves the file unchanged, or, after the backup, with the original in the backup folder. Crash logs go to
   `%LOCALAPPDATA%\ERConventionChecker\logs\`, one per incident, all kept (see the README). The JSON's
   `read_error_kind` gains `internal`.
+- The window does the same: such a file shows one row, "could not be checked: something went wrong", and a message
+  names its crash log. A check or fix that fails as a whole is logged and shown, and the window stays usable;
+  anything that escapes is caught by last-resort handlers, which log it too.
 - Fix selected works: it previews the ticked rows' fixes, then shows them in one dialog in three parts (will be
   fixed; Inconclusive items, each fixed only when ticked there; won't be fixed, with the reason). Fix writes them with
   backups, as `ercc fix` does, and the fixed files' rows show the check after the fix; Cancel changes nothing. The
