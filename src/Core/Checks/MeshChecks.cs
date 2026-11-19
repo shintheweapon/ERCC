@@ -210,13 +210,13 @@ public sealed class CullingInfo : MeshCheck
 public static class CheckRegistry
 {
     /// <summary>
-    /// The data left out of the checks first, then the checks in the order of the rows of er_conventions' table of
-    /// conventions (docs/er_conventions/README.md): tangent direction, W rule, W on _cloth meshes, winding order
-    /// (front face), backface culling, UseBoneWeights, NormalW.
+    /// The guard rails' rows first (the FLVER version, a file row; the data left out of a mesh's checks), then the checks
+    /// in the order of the rows of er_conventions' table of conventions (docs/er_conventions/README.md): tangent
+    /// direction, W rule, W on _cloth meshes, winding order (front face), backface culling, UseBoneWeights, NormalW.
     /// </summary>
     public static IReadOnlyList<ICheck> All { get; } = new ICheck[]
     {
-        new DataLeftOutInfo(), new TangentDirectionCheck(), new WRuleCheck(), new ClothWCheck(), new WindingCheck(), new CullingInfo(),
+        new VersionCheck(), new DataLeftOutInfo(), new TangentDirectionCheck(), new WRuleCheck(), new ClothWCheck(), new WindingCheck(), new CullingInfo(),
         new UseBoneWeightsInfo(), new NormalWCheck(),
     };
 
@@ -226,8 +226,8 @@ public static class CheckRegistry
     public static IEnumerable<CheckResult> Run(FlverView flver) => Order(All.SelectMany(c => c.Run(flver)));
 
     /// <summary>
-    /// Results mesh by mesh, and within a mesh in the order of <see cref="All"/>; a check id the registry doesn't know
-    /// goes last. The sort is stable, so results that tie keep their order.
+    /// Results mesh by mesh, file rows (<see cref="VersionCheck.FileRow"/>) first, and within a mesh in the order of
+    /// <see cref="All"/>; a check id the registry doesn't know goes last. The sort is stable, so results that tie keep their order.
     /// </summary>
     public static IEnumerable<CheckResult> Order(IEnumerable<CheckResult> results) =>
         results.OrderBy(r => r.Mesh).ThenBy(r => Position.TryGetValue(r.CheckId, out int i) ? i : int.MaxValue);

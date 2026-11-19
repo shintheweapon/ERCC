@@ -351,7 +351,8 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
     [ScreenshotFact]
     public void FixSelectedAndTheDialogsFixWorkWithTheRealMouse() => Sta.Run(async () =>
     {
-        var outcomes = Samples.Hashed(Samples.Outcomes());
+        // sample_cape.flver is at a FLVER version the game's own files don't have: it goes only once its tick is clicked.
+        var outcomes = Samples.Hashed(Samples.WithUnseenVersions());
         var window = await Shown(outcomes);
         var fixes = new RecordingFixSource();
         window.FixSource = fixes;
@@ -362,6 +363,9 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
         await RealMouse.Click(window.Fix);
         var dialog = await opened.Task.WaitAsync(TimeSpan.FromSeconds(10));
         Sta.Settle();
+        var version = Assert.Single(dialog.VersionBoxes);
+        await RealMouse.Click(version);
+        Assert.True(version.IsChecked);
         await RealMouse.Click(dialog.FixButtonControl);
         for (int i = 0; i < 50 && fixes.Fixes.Count == 0; i++)
             await Task.Delay(100);

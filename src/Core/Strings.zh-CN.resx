@@ -37,7 +37,7 @@
   <data name="culling.mixed" xml:space="preserve"><value>部分面集开启，部分关闭</value></data>
   <data name="cli.usage" xml:space="preserve"><value>用法：ercc check &lt;文件或文件夹&gt;... [--json] [--lang en|zh-CN]
       ercc fix &lt;文件或文件夹&gt;... [--select all|failing|failing-high|failing-high-medium|low-or-inconclusive]
-           [--checks winding,tangent,w_rule,cloth_w,normal_w] [--confirm-inconclusive]
+           [--checks winding,tangent,w_rule,cloth_w,normal_w] [--confirm-inconclusive] [--confirm-version]
            [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]</value></data>
   <data name="cli.read_error" xml:space="preserve"><value>无法读取：{message}</value></data>
   <data name="cli.internal" xml:space="preserve"><value>{reason}（{message}）</value></data>
@@ -190,4 +190,9 @@
   <data name="check.data_left_out" xml:space="preserve"><value>未计入的数据</value></data>
   <data name="data_left_out.counts" xml:space="preserve"><value>未计入检查：{face_sets} 个面组含超出顶点列表的索引；{triangles} 个三角形属于这些面组，或用到 {vertices} 个含非有限数值的顶点之一；修复会跳过此网格</value></data>
   <data name="fix.data_left_out" xml:space="preserve"><value>此网格有未计入检查的数据</value></data>
+  <data name="check.version" xml:space="preserve"><value>FLVER 版本</value></data>
+  <data name="version.unseen" xml:space="preserve"><value>0x{version:X}：不是艾尔登法环自带文件中出现过的版本（0x2001A、0x20014）；修复前会先询问</value></data>
+  <data name="fix.kind.unseen_version" xml:space="preserve"><value>此版本未在艾尔登法环自带文件中出现过；如需修复，请加上 --confirm-version</value></data>
+  <data name="gui.fix.version" xml:space="preserve"><value>版本未在游戏自带文件中出现过：勾选后才会修复（{files} 个文件）</value></data>
+  <data name="cli.file" xml:space="preserve"><value>文件</value></data>
 </root>

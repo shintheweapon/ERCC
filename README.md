@@ -14,7 +14,8 @@ Per mesh, for every `.flver` given:
 - **NormalW:** 0 when UseBoneWeights is on.
 
 Data the game's own files never have (a face index past the vertex list, a value that isn't a finite number) is left
-out of the checks and counted in a Data left out row, and the fixes skip that mesh.
+out of the checks and counted in a Data left out row, and the fixes skip that mesh. A file whose FLVER version is not
+one of the game's own (0x2001A and 0x20014) gets a Need User Review row for the whole file, and its fixes ask first.
 
 Each mesh and check gets Pass, Need User Review (unusual, but seen in the game's own files) or Fail (a real
 deviation), with a confidence of High, Medium or Low. [`docs/CHECKS.md`](docs/CHECKS.md) gives each check's limits,
@@ -42,7 +43,8 @@ unless Settings sets a theme.
 - The FLVER tab lists the results file by file: each file has a header row with its name and its counts by result
   (click it, or use Expand all and Collapse all, to show or hide its rows), and the files are shaded by turns. Under
   it, one row per mesh and check: a tick box, the mesh index with the mesh's material name, the check, the result, the
-  confidence and the detail. Info rows, files that can't be read and files with no meshes have no tick box; a file that
+  confidence and the detail. Info rows, rows for the whole file (FLVER version, with no mesh index), files that can't
+  be read and files with no meshes have no tick box; a file that
   can't be read says why in the window's language, with the reader's own message on hover, and a file with no meshes
   (only bones) says "no meshes, nothing to check". A mesh index or detail too long for its column
   shows in full when the pointer rests on it.
@@ -54,8 +56,9 @@ unless Settings sets a theme.
   rest, and Clear filters turns them all off.
 - The buttons under the list tick rows by result and confidence, among the rows the filters show
   ([`docs/CHECKS.md`](docs/CHECKS.md#select-buttons)).
-- Fix selected fixes the ticked rows. It first shows what would change, in three parts:
+- Fix selected fixes the ticked rows. It first shows what would change, in parts:
   - will be fixed;
+  - files at a FLVER version not seen in the game's own files, each fixed only if you tick it there;
   - Inconclusive items, each fixed only if you tick it there;
   - won't be fixed, with the reason.
 
@@ -75,14 +78,14 @@ unless Settings sets a theme.
 
 ```
 ercc check <files or folders>... [--json] [--lang en|zh-CN]
-ercc fix <files or folders>... [--select <rule>] [--checks <id,...>] [--confirm-inconclusive]
+ercc fix <files or folders>... [--select <rule>] [--checks <id,...>] [--confirm-inconclusive] [--confirm-version]
          [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]
 ```
 
 - Folders are searched for `.flver` files, including subfolders, except `_backup` folders, where backups go; of files
   with the same name, the first in sorted order is checked. A file named directly is checked wherever it is.
 - The text is in English or Simplified Chinese: the language given with `--lang`, or else the saved language setting
-  (see [Settings](#settings)), which by default follows the system language. `--json` writes JSON with English keys.
+  (see [Settings](#settings)), which by default follows the system language. `--json` writes JSON with English keys; a row for the whole file has `mesh` null.
 - The exit code of `check` is 0 when every result is Pass, Need User Review or Info, 1 when any is Fail or
   Inconclusive, and 2 when a file can't be read, a file hits an unexpected error, or an argument is wrong.
 - A file that hits an unexpected error is reported as "could not be checked", with the path of its crash log (see
@@ -96,6 +99,7 @@ ercc fix <files or folders>... [--select <rule>] [--checks <id,...>] [--confirm-
 - **`--checks`** keeps only the checks named: `winding`, `tangent`, `w_rule`, `cloth_w` and `normal_w`.
 - **Inconclusive results** are skipped unless `--confirm-inconclusive` is given. A Need User Review result is fixed
   like a Fail when the rule picks it.
+- **A FLVER version not seen in the game's own files** makes the file refused unless `--confirm-version` is given.
 - **Backups:** before a file changes, the original is copied to `_backup\<date and time>\` next to it, and the file is
   replaced so that the original or the fixed file is always complete. A file that changed since its check, or is
   read-only, is left alone.

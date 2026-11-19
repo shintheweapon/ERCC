@@ -111,7 +111,7 @@ public static class CliApp
     static void WriteText(List<ResultsJson.FileOutcome> outcomes, Dictionary<ResultsJson.FileOutcome, LogWrite> logs,
         TextWriter output, CultureInfo culture)
     {
-        string mesh = Text.Get("cli.mesh", culture);
+        string mesh = Text.Get("cli.mesh", culture), file = Text.Get("cli.file", culture);
         foreach (var o in outcomes)
         {
             output.WriteLine(o.File);
@@ -129,7 +129,7 @@ public static class CliApp
             foreach (var r in o.Results)
             {
                 string confidence = Text.ConfidenceName(r.Confidence, culture);
-                output.WriteLine($"  {mesh} {r.Mesh}  {Text.CheckName(r.CheckId, culture)}  {Text.VerdictName(r.Verdict, culture)}"
+                output.WriteLine($"  {(r.Mesh == VersionCheck.FileRow ? file : $"{mesh} {r.Mesh}")}  {Text.CheckName(r.CheckId, culture)}  {Text.VerdictName(r.Verdict, culture)}"
                     + (confidence.Length > 0 ? $"  {confidence}" : "") + $"  {Text.Detail(r, culture)}");
             }
         }

@@ -10,7 +10,7 @@ using ERConventionChecker.Core.Writing;
 namespace ERConventionChecker.Cli;
 
 /// <summary>
-/// ercc fix &lt;files or folders&gt;... [--select &lt;rule&gt;] [--checks &lt;id,...&gt;] [--confirm-inconclusive]
+/// ercc fix &lt;files or folders&gt;... [--select &lt;rule&gt;] [--checks &lt;id,...&gt;] [--confirm-inconclusive] [--confirm-version]
 /// [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]. Each file is checked, the results
 /// the rule ticks are chosen (<see cref="FixChoice"/>), and the file is fixed with a backup (<see cref="FixRunner"/>),
 /// or, with --dry-run, only previewed. Exit code 2 for a bad argument or a file that couldn't be read, was refused
@@ -22,7 +22,7 @@ static class FixCommand
     {
         string rule = "failing";
         List<string>? checks = null;
-        bool confirm = false, dryRun = false;
+        bool confirm = false, confirmVersion = false, dryRun = false;
         var options = FixOptions.FromName(settings.SecondTangent) ?? FixOptions.Default;
         var inputs = new List<string>();
         for (int i = 1; i < args.Length; i++)
@@ -42,6 +42,9 @@ static class FixCommand
                     break;
                 case "--confirm-inconclusive":
                     confirm = true;
+                    break;
+                case "--confirm-version":
+                    confirmVersion = true;
                     break;
                 case "--second-tangent":
                     if (Next() is not { } choice || FixOptions.FromName(choice) is not { } chosen)
@@ -85,7 +88,7 @@ static class FixCommand
                 continue;
             }
             var choice = FixChoice.Choose(check.Results, rule, checks, confirm);
-            var request = new FixRequest(file, check.ContentHash!, choice.Chosen);
+            var request = new FixRequest(file, check.ContentHash!, choice.Chosen) { ConfirmVersion = confirmVersion };
             var fix = dryRun ? runner.Preview(request, options) : runner.FixFile(request, options);
             report.File(file, check, choice, fix, fix.Error is { } error2 ? log.Write(dryRun ? "preview" : "fix", Path.GetFileName(file), error2) : null);
         }

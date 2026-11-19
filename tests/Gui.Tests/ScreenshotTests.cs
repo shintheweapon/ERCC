@@ -134,15 +134,19 @@ public sealed class ScreenshotTests : IDisposable
     {
         foreach (var (language, theme) in Looks())
         {
-            // Real files, so every part shows real text: one to fix, one without UVs (an Inconclusive tangent), and one
-            // that changes after its check (refused).
+            // Real files, so every part shows real text: one to fix, one without UVs (an Inconclusive tangent), one at a
+            // FLVER version the game's own files don't have (its tick in the version part), and one that changes after
+            // its check (refused).
             string dir = Directory.CreateDirectory(Path.Combine(samples.Folder, $"fix_{language}_{theme}")).FullName;
             string body = Path.Combine(dir, "BD_M_0000.flver"), flat = Path.Combine(dir, "HD_M_0000.flver"), changed = Path.Combine(dir, "LG_M_0000.flver");
             FixWindowTests.WriteFlver(body);
             FixWindowTests.WriteFlver(flat, uvs: false);
             FixWindowTests.WriteFlver(changed);
+            FixWindowTests.WriteFlver(Path.Combine(dir, "AM_M_0000.flver"), version: 0x20010);
             var window = Show(new FlverResultSource(), new AppSettings { Language = language, Theme = theme });
             await window.CheckAsync(new[] { dir });
+            Sta.Settle(System.Windows.Threading.DispatcherPriority.ContextIdle);
+            Save(window, $"fix_list_{language}_{theme}");
             FixWindowTests.WriteFlver(changed, reverse: false);
             Click(window.SelectButtons.First(b => b.Rule.Id == "all").Button);
             FixDialog? shown = null;

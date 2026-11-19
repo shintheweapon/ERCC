@@ -133,6 +133,21 @@ sealed class Samples : IDisposable
     public static IReadOnlyList<ResultsJson.FileOutcome> WithAFileWithNoMeshes() => Outcomes()
         .Append(new ResultsJson.FileOutcome("sample_empty.flver", 0x2001A, Array.Empty<CheckResult>(), null)).ToList();
 
+    /// <summary>
+    /// The sample outcomes with sample_cape.flver at a FLVER version the game's own files don't have (its file row first,
+    /// as a check gives it), plus a file at that version with no meshes, which has the file row only.
+    /// </summary>
+    public static IReadOnlyList<ResultsJson.FileOutcome> WithUnseenVersions()
+    {
+        static CheckResult Row(string file) => new(file, VersionCheck.FileRow, "version", Verdict.Review, Confidence.High,
+            "version.unseen", new Dictionary<string, double> { ["version"] = 0x20010 });
+        return Outcomes().Select(o => o.File == "sample_cape.flver"
+                ? o with { Version = 0x20010, Results = o.Results.Prepend(Row(o.File)).ToList() }
+                : o)
+            .Append(new ResultsJson.FileOutcome("sample_odd_empty.flver", 0x20010, new[] { Row("sample_odd_empty.flver") }, null))
+            .ToList();
+    }
+
     /// <summary>The outcomes with a content hash on each readable file, as a real check gives one, so Fix selected takes them.</summary>
     public static IReadOnlyList<ResultsJson.FileOutcome> Hashed(IReadOnlyList<ResultsJson.FileOutcome> outcomes) =>
         outcomes.Select(o => o.ReadError == null ? o with { ContentHash = "sample" } : o).ToList();

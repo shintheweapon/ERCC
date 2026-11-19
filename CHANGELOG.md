@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A FLVER version other than the game's own (0x2001A, 0x20014) gets a Need User Review row for the whole file
+  ("FLVER version", listed first, no mesh index, can't be ticked). Its checks run as usual; its fixes ask first:
+  `ercc fix` refuses such a file unless `--confirm-version` is given, and the window's Fix selected dialog lists it in
+  a part of its own with a tick, off by default. The JSON gives such a row `mesh` null.
 - Data the game's own files never have is left out of the checks and counted: a face set with an index past the
   vertex list, and triangles on a vertex with a value that isn't a finite number (NaN or infinite). Such a mesh gets a
   Data left out row (Info) with the counts, and the fixes skip it, so a broken mesh no longer gets a Pass, Need User

@@ -37,7 +37,7 @@
   <data name="culling.mixed" xml:space="preserve"><value>on in some face sets, off in others</value></data>
   <data name="cli.usage" xml:space="preserve"><value>Usage: ercc check &lt;files or folders&gt;... [--json] [--lang en|zh-CN]
        ercc fix &lt;files or folders&gt;... [--select all|failing|failing-high|failing-high-medium|low-or-inconclusive]
-            [--checks winding,tangent,w_rule,cloth_w,normal_w] [--confirm-inconclusive]
+            [--checks winding,tangent,w_rule,cloth_w,normal_w] [--confirm-inconclusive] [--confirm-version]
             [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]</value></data>
   <data name="cli.read_error" xml:space="preserve"><value>could not be read: {message}</value></data>
   <data name="cli.internal" xml:space="preserve"><value>{reason} ({message})</value></data>
@@ -190,4 +190,9 @@
   <data name="check.data_left_out" xml:space="preserve"><value>Data left out</value></data>
   <data name="data_left_out.counts" xml:space="preserve"><value>left out of the checks: {face_sets} face sets with an index past the vertex list; {triangles} triangles in them or on one of {vertices} vertices with a value that isn't a finite number; fixes skip this mesh</value></data>
   <data name="fix.data_left_out" xml:space="preserve"><value>the mesh has data left out of the checks</value></data>
+  <data name="check.version" xml:space="preserve"><value>FLVER version</value></data>
+  <data name="version.unseen" xml:space="preserve"><value>0x{version:X}: not a version seen in Elden Ring's own files (0x2001A, 0x20014); fixes ask first</value></data>
+  <data name="fix.kind.unseen_version" xml:space="preserve"><value>the version isn't one seen in Elden Ring's own files; add --confirm-version to fix it</value></data>
+  <data name="gui.fix.version" xml:space="preserve"><value>Version not seen in the game's own files: fixed only if you tick it ({files})</value></data>
+  <data name="cli.file" xml:space="preserve"><value>file</value></data>
 </root>

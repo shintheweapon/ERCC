@@ -34,6 +34,13 @@ is Need User Review.
 | Backface culling, UseBoneWeights | Info only | | |
 | NormalW | NormalW is 0 on at least 95% of the vertices of a mesh with UseBoneWeights on | NormalW is 0 on under 50% of them | `checks/winding.py` (`vertex_fields`) |
 
+Two more rows come from the tool's guard rails, not from er_conventions' table:
+- **FLVER version**, one row for the whole file, listed first: Need User Review (High confidence) when the version is
+  not one of the two in the game's own part files, 0x2001A and 0x20014. The checks still run, and fixes ask first. The
+  row has no mesh index and can't be ticked.
+- **Data left out**, Info, first in a mesh's rows when its data was left out
+  ([Which triangles are counted](#which-triangles-are-counted)).
+
 **The Fail limits are the tool's own**, not er_conventions': the midpoint between following the convention (a share
 or cosine of 1) and the deviation the check looks for (0). On the game's own parts, every result under a Pass limit
 is at 0.66 or more, except one _cloth mesh at 0, so near-misses there are Need User Review and not Fail.
@@ -58,7 +65,8 @@ Inconclusive and Info results have no confidence.
 
 ## Select buttons
 In the window, each button replaces the ticks with the rows it names, among the rows the filters show; rows the
-filters hide keep their ticks, and the tick count says how many of them are ticked. Info rows are never ticked.
+filters hide keep their ticks, and the tick count says how many of them are ticked. Info rows and rows for the whole
+file are never ticked.
 
 | Button | Ticks |
 | --- | --- |
@@ -87,7 +95,9 @@ fix (`src/Core/Fixes`), and on each mesh they run in this order:
 The tangent and W fixes count the same corners as their checks
 ([Which triangles are counted](#which-triangles-are-counted)). The winding fix judges every face set on its own,
 lower levels of detail and motion blur included. A mesh with data left out of its checks is not fixable ("the mesh
-has data left out of the checks"); the file's other meshes are fixed as chosen.
+has data left out of the checks"); the file's other meshes are fixed as chosen. A file at a FLVER version not seen in
+the game's own files is fixed only when confirmed: `--confirm-version` for `ercc fix`, or its tick in the window's
+dialog; otherwise it is refused before anything is written.
 
 **The second tangent.** Some meshes store a second tangent per vertex, which the checks don't read. In most of the
 game's meshes that store one, it is a copy of the first. `--second-tangent` chooses what happens to it:

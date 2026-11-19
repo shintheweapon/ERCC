@@ -1,3 +1,4 @@
+using ERConventionChecker.Core.Checks;
 using ERConventionChecker.Core.Diagnostics;
 using ERConventionChecker.Core.Fixes;
 using ERConventionChecker.Core.Input;
@@ -9,7 +10,8 @@ namespace ERConventionChecker.Core.Writing;
 /// <summary>
 /// Fixes files on disk, one at a time, so that the original or the fixed file is always complete:
 /// <list type="number">
-/// <item>refuse a missing or read-only file, or one whose bytes no longer match its check's hash;</item>
+/// <item>refuse a missing or read-only file, or one whose bytes no longer match its check's hash, and a FLVER version
+/// that isn't the game's own unless the request confirms it;</item>
 /// <item>parse and apply the chosen fixes; when none changed anything, stop with no backup and no write;</item>
 /// <item>back up the original (<see cref="BackupRun"/>), write the new bytes (<see cref="FlverWriter"/>), and replace
 /// the file (<see cref="SafeReplace"/>);</item>
@@ -97,6 +99,8 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
             {
                 return Stop(FileFixStatus.Refused, FixKinds.Unreadable, e.Message);
             }
+            if (!VersionCheck.IsSeen(flver.Header.Version) && !request.ConfirmVersion)
+                return Stop(FileFixStatus.Refused, FixKinds.UnseenVersion, $"version 0x{flver.Header.Version:X}");
             var outcomes = FixRegistry.Apply(flver, request.Chosen, options);
             Guard.ThrowIfFault(path);
             if (outcomes.All(o => o.Status != FixStatus.Changed))

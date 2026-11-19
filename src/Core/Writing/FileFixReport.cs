@@ -23,7 +23,14 @@ public enum FileFixStatus
 }
 
 /// <summary>A file to fix: its path, the hash of the bytes its check saw, and the (mesh, check id) items chosen.</summary>
-public sealed record FixRequest(string Path, string ContentHash, IReadOnlyList<(int Mesh, string CheckId)> Chosen);
+public sealed record FixRequest(string Path, string ContentHash, IReadOnlyList<(int Mesh, string CheckId)> Chosen)
+{
+    /// <summary>
+    /// The user's yes to fixing a file whose FLVER version isn't one of the game's own (<see cref="Checks.VersionCheck"/>);
+    /// without it such a file is refused (<see cref="FixKinds.UnseenVersion"/>).
+    /// </summary>
+    public bool ConfirmVersion { get; init; }
+}
 
 /// <summary>
 /// One file's fix. <see cref="Kind"/> is a key for Refused and Failed (for example <c>changed</c>), as
@@ -64,4 +71,6 @@ public static class FixKinds
     public const string Internal = "internal";
     /// <summary>Something unexpected went wrong after the backup was made; the original is in the backup folder.</summary>
     public const string InternalAfterBackup = "internal_after_backup";
+    /// <summary>The file's FLVER version isn't one of the game's own, and the fix wasn't confirmed.</summary>
+    public const string UnseenVersion = "unseen_version";
 }

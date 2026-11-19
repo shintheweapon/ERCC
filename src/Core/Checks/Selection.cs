@@ -4,13 +4,13 @@ namespace ERConventionChecker.Core.Checks;
 public sealed record SelectionRule(string Id, Func<CheckResult, bool> Ticks);
 
 /// <summary>
-/// The rules behind the select buttons. A button replaces the selection with the results it ticks. Info results
-/// can't be ticked, so no rule ticks them.
+/// The rules behind the select buttons. A button replaces the selection with the results it ticks. Info results and
+/// file rows can't be ticked, so no rule ticks them.
 /// </summary>
 public static class Selection
 {
-    /// <summary>Whether a result can be ticked at all: every result but Info.</summary>
-    public static bool CanTick(CheckResult result) => result.Verdict != Verdict.Info;
+    /// <summary>Whether a result can be ticked at all: every mesh's result but Info. A file row has no fix to tick.</summary>
+    public static bool CanTick(CheckResult result) => result.Verdict != Verdict.Info && result.Mesh != VersionCheck.FileRow;
 
     static bool Failing(CheckResult r) => r.Verdict == Verdict.Fail;
 

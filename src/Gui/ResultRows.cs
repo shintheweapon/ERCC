@@ -60,8 +60,10 @@ sealed class RowView : INotifyPropertyChanged
 
     public string File => Row.File;
 
-    /// <summary>The mesh index, and the mesh's material name after a middle dot when it has one.</summary>
-    public string Mesh => Row.Result is not { } r ? ""
+    /// <summary>
+    /// The mesh index, and the mesh's material name after a middle dot when it has one; empty for a file row.
+    /// </summary>
+    public string Mesh => Row.Result is not { } r || r.Mesh == VersionCheck.FileRow ? ""
         : r.Material.Length == 0 ? r.Mesh.ToString(CultureInfo.InvariantCulture)
         : $"{r.Mesh.ToString(CultureInfo.InvariantCulture)} · {r.Material}";
 
@@ -279,12 +281,13 @@ sealed class ResultRows
             var group = new FileGroup(o.File, o.Results, this);
             files.Add(group);
             all.Add(new RowView(new ResultRow(o.File, null, null), this, group, isHeader: true));
-            // A file read fine with no results has no meshes (every mesh gets a UseBoneWeights row); it gets a note row,
-            // as an unreadable file gets its error, so it shows and the filters treat both alike.
+            // A file read fine with no mesh's result has no meshes (every mesh gets a UseBoneWeights row); it gets a note
+            // row after its file rows, as an unreadable file gets its error, so it shows and the filters treat both alike.
             var fileRows = o.ReadError != null
                 ? new List<RowView> { new(new ResultRow(o.File, null, o.ReadError, o.ReadErrorKind), this, group) }
-                : o.Results.Count == 0 ? new List<RowView> { new(new ResultRow(o.File, null, null), this, group) }
                 : CheckRegistry.Order(o.Results).Select(r => new RowView(new ResultRow(o.File, r, null), this, group)).ToList();
+            if (o.ReadError == null && o.Results.All(r => r.Mesh == VersionCheck.FileRow))
+                fileRows.Add(new(new ResultRow(o.File, null, null), this, group));
             group.Rows = fileRows;
             rows.AddRange(fileRows);
             all.AddRange(fileRows);

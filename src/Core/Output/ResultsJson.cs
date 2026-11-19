@@ -47,7 +47,7 @@ public static class ResultsJson
                 read_error_kind = f.ReadErrorKind is { } k ? KindKey(k) : null,
                 results = f.Results.Select(r => new
                 {
-                    mesh = r.Mesh,
+                    mesh = r.Mesh == Checks.VersionCheck.FileRow ? (int?)null : r.Mesh,
                     check = r.CheckId,
                     verdict = r.Verdict.ToString().ToLowerInvariant(),
                     confidence = r.Confidence?.ToString().ToLowerInvariant(),

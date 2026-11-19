@@ -37,8 +37,9 @@ internal partial class MainWindow
     void OnFixSelected(object sender, RoutedEventArgs e) => _ = FixSelectedAsync();
 
     /// <summary>
-    /// Previews every ticked item (the Inconclusive ones included, so the dialog can say what each would do), asks in
-    /// the dialog, then fixes the chosen items and the Inconclusive ones ticked there.
+    /// Previews every ticked item (the Inconclusive ones and unseen-version files included, so the dialog can say what
+    /// each would do), asks in the dialog, then fixes the chosen items, the Inconclusive ones ticked there, and the
+    /// unseen-version files ticked there.
     /// </summary>
     internal async Task FixSelectedAsync()
     {
@@ -63,15 +64,20 @@ internal partial class MainWindow
         string stage = "preview";
         try
         {
+            // Files at a FLVER version the game's own files don't have are previewed as if confirmed, so the dialog can
+            // say what each would change; it then asks about each one.
+            var unseen = files.Where(f => !VersionCheck.IsSeen(f.Outcome.Version))
+                .ToDictionary(f => f.Outcome.File, f => f.Outcome.Version!.Value, StringComparer.OrdinalIgnoreCase);
             var previewRequests = files.Select(f => new FixRequest(f.Path, f.Outcome.ContentHash!,
-                f.Split.Chosen.Concat(f.Split.SkippedInconclusive.Select(r => (r.Mesh, r.CheckId))).ToList())).ToList();
+                f.Split.Chosen.Concat(f.Split.SkippedInconclusive.Select(r => (r.Mesh, r.CheckId))).ToList())
+                { ConfirmVersion = unseen.ContainsKey(f.Outcome.File) }).ToList();
             var preview = await Step(previewRequests, "gui.status.previewing", (r, p, t) => FixSource.PreviewAsync(r, options, p, t));
             if (preview == null)
             {
                 SetStatus(c => Strings.Get("gui.status.fix_cancelled", c));
                 return;
             }
-            var dialog = new FixDialog(preview, files.SelectMany(f => f.Split.SkippedInconclusive).ToList(), settings, culture, system());
+            var dialog = new FixDialog(preview, files.SelectMany(f => f.Split.SkippedInconclusive).ToList(), unseen, settings, culture, system());
             // A window can own a dialog only once it is shown (tests build windows they never show).
             if (IsVisible)
                 dialog.Owner = this;
@@ -82,9 +88,12 @@ internal partial class MainWindow
                 return;
             }
             var confirmed = dialog.ConfirmedInconclusive;
-            var fixRequests = files.Select(f => new FixRequest(f.Path, f.Outcome.ContentHash!, f.Split.Chosen
+            // An unseen-version file goes only when its tick is on, as an Inconclusive item does.
+            var versions = dialog.ConfirmedVersionFiles.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var fixRequests = files.Where(f => !unseen.ContainsKey(f.Outcome.File) || versions.Contains(f.Outcome.File))
+                .Select(f => new FixRequest(f.Path, f.Outcome.ContentHash!, f.Split.Chosen
                     .Concat(confirmed.Where(c => string.Equals(c.File, f.Outcome.File, StringComparison.OrdinalIgnoreCase)).Select(c => (c.Mesh, c.CheckId)))
-                    .ToList()))
+                    .ToList()) { ConfirmVersion = versions.Contains(f.Outcome.File) })
                 .Where(r => r.Chosen.Count > 0).ToList();
             stage = "fix";
             var reports = await Step(fixRequests, "gui.status.fixing", (r, p, t) => FixSource.FixAsync(r, options, p, t))
