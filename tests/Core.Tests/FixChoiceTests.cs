@@ -46,7 +46,7 @@ public class FixChoiceTests
         var skipped = FixChoice.Choose(Results, "low_or_inconclusive", null, confirmInconclusive: false);
         var s = Assert.Single(skipped.SkippedInconclusive);
         Assert.Equal((1, "w_rule"), (s.Mesh, s.CheckId));
-        Assert.Empty(skipped.Chosen.Where(c => c.Mesh == 1));
+        Assert.DoesNotContain(skipped.Chosen, c => c.Mesh == 1);
         var confirmed = FixChoice.Choose(Results, "low_or_inconclusive", null, confirmInconclusive: true);
         Assert.Equal(new[] { "0:cloth_w", "1:w_rule" }, Chosen(confirmed));
         Assert.Empty(confirmed.SkippedInconclusive);
