@@ -310,7 +310,7 @@ public sealed class WindowTests : IDisposable
         Assert.Single(window.Rows.Items, r => r.PassesFilter);
         filter.SetText(TextColumn.File, "");
         filter.SetConfidences(new[] { RowFilter.NoConfidence });
-        Assert.Empty(window.Rows.Items.Where(r => r.PassesFilter));
+        Assert.DoesNotContain(window.Rows.Items, r => r.PassesFilter);
         filter.SetText(TextColumn.Detail, "");
         Assert.All(window.Rows.Items.Where(r => r.PassesFilter), r => Assert.Null(r.Row.Result!.Confidence));
         filter.Clear();
@@ -323,9 +323,9 @@ public sealed class WindowTests : IDisposable
     {
         var window = await Filled();
         window.Rows.Filter.SetText(TextColumn.Detail, "角点");
-        Assert.Empty(window.Rows.Items.Where(r => r.PassesFilter));
+        Assert.DoesNotContain(window.Rows.Items, r => r.PassesFilter);
         window.ApplySettings(new AppSettings { Language = "zh-CN" });
-        Assert.NotEmpty(window.Rows.Items.Where(r => r.PassesFilter));
+        Assert.Contains(window.Rows.Items, r => r.PassesFilter);
         Assert.All(window.Rows.Items.Where(r => r.PassesFilter), r => Assert.Contains("角点", r.Detail));
     });
 
