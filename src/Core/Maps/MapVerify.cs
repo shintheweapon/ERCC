@@ -69,11 +69,15 @@ public static class MapVerify
 
     /// <summary>
     /// The decoded top level reads DirectX, or the same Inconclusive outcome (<c>tie</c> or <c>untestable</c>) as
-    /// <paramref name="madeFrom"/>, and never one of <see cref="MapTransform.Fixable"/>.
+    /// <paramref name="madeFrom"/>, and never one of <see cref="MapTransform.Fixable"/>. The reading is the layout row's
+    /// (<see cref="LayoutCheck"/>), so a tie is a tie here as in the check: the raw test picks a pairing by rounding when
+    /// red equals green.
     /// </summary>
     public static string? Layout(string decodedPath, int width, int height, string madeFrom)
     {
-        string reads = LayoutTest.TestMap(MapPixels.ReadDecoded(Path.GetFileName(decodedPath), decodedPath, width, height)).Outcome;
+        string name = Path.GetFileName(decodedPath);
+        var row = LayoutCheck.Run(name, LayoutTest.TestMap(MapPixels.ReadDecoded(name, decodedPath, width, height)));
+        string reads = MapFixChoice.Outcome(row.DetailKey) ?? row.DetailKey;
         if (reads == "directx+" || (reads == madeFrom && !MapTransform.Fixable.Contains(reads)))
             return null;
         return $"the fixed map reads as {reads}, not DirectX";

@@ -410,6 +410,30 @@ public sealed class MapFixRunnerTests : IDisposable
         Assert.Equal("layout.untestable", reports[1].After!.Results.Single(r => r.CheckId == LayoutCheck.Id).DetailKey);
     }
 
+    /// <summary>
+    /// A source whose red equals its green reads as a tie (Inconclusive, the user's rule of 2026-11-20), and the DDS
+    /// rebuilt from it reads the same tie. Before the fix, verify read the raw layout test, which picks a pairing by
+    /// rounding, so the rebuilt DDS was refused as "swapped+" (found by part 3's opt-in grey image test).
+    /// </summary>
+    [Fact]
+    public void ASourceThatReadsAsATieIsTrustedAsItReads()
+    {
+        var codec = new FakeCodec();
+        // At this size the raw test's rounding picks "swapped+" (a probe of four sizes; 512 x 256 picks DirectX).
+        var directx = Directx(256, 256, levels: 1).Levels[0];
+        var tie = new MapImage(new[] { directx with { Green = directx.Red } });
+        Assert.Equal("swapped+", LayoutTest.TestMap(new MapPixels(256, 256, directx.Red, directx.Red)).Outcome);
+        var (dds, image) = Pair(Wrong("directx-", Directx(256, 256, levels: 9)), tie);
+        var source = Source(image, codec);
+        Assert.Equal("layout.tie", source.Results.Single(r => r.CheckId == LayoutCheck.Id).DetailKey);
+        // Red and green moving together also reads as "may not be a normal map", which asks first.
+        var request = Request(dds, codec) with { Source = source, Use = MapSourceChoice.Source, ConfirmNotNormal = true };
+        var reports = Runner(codec).FixFile(request, Rgba32);
+        Assert.True(reports.All(r => r.Kind == null), string.Join("; ", reports.Select(r => $"{r.Status} {r.Kind} {r.Message}")));
+        Assert.Equal(new[] { FileFixStatus.NothingToChange, FileFixStatus.Written }, reports.Select(r => r.Status));
+        Assert.Equal("layout.tie", reports[1].After!.Results.Single(r => r.CheckId == LayoutCheck.Id).DetailKey);
+    }
+
     [Fact]
     public void ATrustedImagesLayoutFixAsksFirst()
     {
