@@ -18,11 +18,22 @@ public class TexconvTests
     [InlineData("reading t\\input.png (1024x512 B8G8R8A8_UNORM 2D) as (1024x512 R16G16B16A16_UNORM 2D \u03b1:NonPM)", 1024, 512, "B8G8R8A8_UNORM")]
     [InlineData("reading t\\input.dds (2048x2048,12 BC7_UNORM 2D) as (2048x2048 R16G16B16A16_UNORM 2D \u03b1:Opaque)", 2048, 2048, "BC7_UNORM")]
     [InlineData("reading t (x)\\input.tif (3x5 R16G16B16A16_UNORM 2D) as (3x5 R16G16B16A16_UNORM 2D)", 3, 5, "R16G16B16A16_UNORM")]
+    // An opaque image (no alpha): texconv adds its alpha word to the input's part too (probe 2a). The alpha sign comes
+    // through the console's code page, so it is given here as Unicode, as replacement characters and as question marks.
+    [InlineData("reading t\\input.png (300x200 R8G8B8A8_UNORM 2D α:Opaque) as (300x200 R16G16B16A16_UNORM 2D α:Opaque)\r\n", 300, 200, "R8G8B8A8_UNORM")]
+    [InlineData("reading t\\input.tga (301x199 R8G8B8A8_UNORM 2D ��:Opaque) as (301x199 R16G16B16A16_UNORM 2D ��:Opaque)", 301, 199, "R8G8B8A8_UNORM")]
+    [InlineData("reading t\\input.tif (64x32 R16G16B16A16_UNORM 2D ??:Opaque) as (64x32 R16G16B16A16_UNORM 2D ??:Opaque)", 64, 32, "R16G16B16A16_UNORM")]
+    [InlineData("reading t\\input.png (8x8 B8G8R8A8_UNORM 2D any other words) as (8x8 R16G16B16A16_UNORM 2D)", 8, 8, "B8G8R8A8_UNORM")]
     public void TheReadingLineGivesTheInputsSizeAndFormat(string output, int width, int height, string format) =>
         Assert.Equal((width, height, format), TexconvOutput.Reading(output));
 
     [Fact]
     public void NoReadingLineGivesNull() => Assert.Null(TexconvOutput.Reading("reading t\\x.png FAILED (88982F50: x)"));
+
+    /// <summary>The words after the dimension stay on the reading line: a bracket on the next line doesn't close it.</summary>
+    [Fact]
+    public void AReadingLineDoesntRunOnToTheNextLine() =>
+        Assert.Null(TexconvOutput.Reading("reading t\\x.png (8x8 B8G8R8A8_UNORM 2D cut\r\nshort) as (8x8 R16G16B16A16_UNORM 2D)"));
 
     [Theory]
     [InlineData("Microsoft (R) DirectX Texture Converter [DirectXTex] Version 2026.5.8.1\r\nCopyright (C) Microsoft Corp.", "2026.5.8.1")]

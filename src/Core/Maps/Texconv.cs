@@ -53,7 +53,11 @@ public static partial class TexconvOutput
     public static string? FailCode(string output) =>
         Fail().Match(output) is { Success: true } m ? m.Groups[1].Value.ToUpperInvariant() : null;
 
-    /// <summary>The input's width, height and format from the <c>reading x (WxH[,mips] FORMAT 2D) as ...</c> line.</summary>
+    /// <summary>
+    /// The input's width, height and format from the <c>reading x (WxH[,mips] FORMAT 2D) as ...</c> line. For an image
+    /// with no alpha, texconv adds its alpha word after <c>2D</c> (<c>2D α:Opaque</c>), and any such words on the same
+    /// line are allowed.
+    /// </summary>
     public static (int Width, int Height, string Format)? Reading(string output) =>
         ReadingLine().Match(output) is { Success: true } m
             ? (int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture), m.Groups[3].Value)
@@ -65,7 +69,7 @@ public static partial class TexconvOutput
     [GeneratedRegex(@"FAILED(?: \[\w+\])? \(([0-9A-Fa-f]{8})")]
     private static partial Regex Fail();
 
-    [GeneratedRegex(@"^reading .*? \((\d+)x(\d+)(?:,\d+)? (\w+) \w+\) as ", RegexOptions.Multiline)]
+    [GeneratedRegex(@"^reading .*? \((\d+)x(\d+)(?:,\d+)? (\w+) \w+(?: [^)\r\n]*)?\) as ", RegexOptions.Multiline)]
     private static partial Regex ReadingLine();
 
     [GeneratedRegex(@"\bVersion (\d+(?:\.\d+)+)")]

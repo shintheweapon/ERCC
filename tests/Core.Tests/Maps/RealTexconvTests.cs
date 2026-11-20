@@ -192,4 +192,86 @@ public sealed class RealTexconvTests : IDisposable
         Assert.Equal(image.Levels[0].Red, read.Levels[0].Red);
         Assert.Equal(image.Levels[0].Green, read.Levels[0].Green);
     }
+
+    /// <summary>
+    /// Every kind of image a modder may save a normal map as, written by hand (<see cref="ImageBytes"/>, never by
+    /// texconv) with the same synthetic DirectX map: its name, and its bytes.
+    /// </summary>
+    static IEnumerable<(string Name, byte[] Bytes)> ImageKinds()
+    {
+        const int w = 300, h = 200;
+        var eight = Synthetic.Map("directx+", w, h, 8);
+        var sixteen = Synthetic.Map("directx+", w, h, 16);
+        var odd = Synthetic.Map("directx+", 301, 199, 8);
+        static int Alpha(int x, int y) => (x + y * 3) % 256;
+        ImageBytes.Sample Eight(MapPixels m, int width) => (x, y, c) => c switch
+        {
+            0 => m.Red[y * width + x] / 257,
+            1 => m.Green[y * width + x] / 257,
+            2 => 255,
+            _ => Alpha(x, y),
+        };
+        ImageBytes.Sample Sixteen(MapPixels m) => (x, y, c) => c switch
+        {
+            0 => m.Red[y * w + x],
+            1 => m.Green[y * w + x],
+            2 => 65535,
+            _ => Alpha(x, y) * 257,
+        };
+        ImageBytes.Sample Grey = (x, y, c) => c == 0 ? eight.Red[y * w + x] / 257 : Alpha(x, y);
+        yield return ("rgb8_n.png", ImageBytes.Png(w, h, 3, 8, Eight(eight, w)));
+        yield return ("rgba8_n.png", ImageBytes.Png(w, h, 4, 8, Eight(eight, w)));
+        yield return ("rgb16_n.png", ImageBytes.Png(w, h, 3, 16, Sixteen(sixteen)));
+        yield return ("rgba16_n.png", ImageBytes.Png(w, h, 4, 16, Sixteen(sixteen)));
+        yield return ("grey8_n.png", ImageBytes.Png(w, h, 1, 8, Grey));
+        yield return ("greya8_n.png", ImageBytes.Png(w, h, 2, 8, Grey));
+        yield return ("palette_n.png", ImageBytes.PalettePng(w, h, (x, y) => (eight.Red[y * w + x] / 257, eight.Green[y * w + x] / 257)));
+        yield return ("srgb8_n.png", ImageBytes.Png(w, h, 3, 8, Eight(eight, w), srgb: true));
+        yield return ("odd8_n.png", ImageBytes.Png(301, 199, 3, 8, Eight(odd, 301)));
+        yield return ("rgb8_n.tga", ImageBytes.Tga(w, h, 3, Eight(eight, w)));
+        yield return ("rgba8_n.tga", ImageBytes.Tga(w, h, 4, Eight(eight, w)));
+        yield return ("rle8_n.tga", ImageBytes.Tga(w, h, 3, Eight(eight, w), rle: true));
+        yield return ("rgb8_n.tif", ImageBytes.Tif(w, h, 3, Eight(eight, w)));
+        yield return ("rgba8_n.tif", ImageBytes.Tif(w, h, 4, Eight(eight, w)));
+    }
+
+    /// <summary>
+    /// The bug fix before 5b part 2: every kind of image is read, with or without alpha. Before it, an image with no
+    /// alpha gave "texconv failed (no reading line)", because texconv's reading line then carries "α:Opaque" on the
+    /// input's part (probe 2a).
+    /// </summary>
+    [TexconvFact]
+    public void EveryKindOfImageIsRead()
+    {
+        // As a first run after the fix gave them (2026-11-20): the format texconv reads, its bits, and the layout row.
+        // Built with Add, so a kind named twice throws.
+        var expected = new Dictionary<string, string>
+        {
+            { "rgb8_n.png", "read; R8G8B8A8_UNORM bits 8; layout Pass layout.directx" },
+            { "rgba8_n.png", "read; B8G8R8A8_UNORM bits 8; layout Pass layout.directx" },
+            { "rgb16_n.png", "read; R16G16B16A16_UNORM bits 16; layout Pass layout.directx" },
+            { "rgba16_n.png", "read; R16G16B16A16_UNORM bits 16; layout Pass layout.directx" },
+            { "grey8_n.png", "read; R8_UNORM bits 8; layout Inconclusive layout.tie" },
+            { "greya8_n.png", "read; B8G8R8A8_UNORM bits 8; layout Inconclusive layout.tie" },
+            { "palette_n.png", "read; R8G8B8A8_UNORM bits 8; layout Pass layout.directx" },
+            { "srgb8_n.png", "read; R8G8B8A8_UNORM bits 8; layout Pass layout.directx" },
+            { "odd8_n.png", "read; R8G8B8A8_UNORM bits 8; layout Pass layout.directx" },
+            { "rgb8_n.tga", "read; R8G8B8A8_UNORM bits 8; layout Pass layout.directx" },
+            { "rgba8_n.tga", "read; R8G8B8A8_UNORM bits 8; layout Pass layout.directx" },
+            { "rle8_n.tga", "read; R8G8B8A8_UNORM bits 8; layout Pass layout.directx" },
+            { "rgb8_n.tif", "read; R8G8B8A8_UNORM bits 8; layout Pass layout.directx" },
+            { "rgba8_n.tif", "read; B8G8R8A8_UNORM bits 8; layout Pass layout.directx" },
+        };
+        var actual = new Dictionary<string, string>();
+        foreach (var (name, bytes) in ImageKinds())
+        {
+            string path = System.IO.Path.Combine(folder, name);
+            File.WriteAllBytes(path, bytes);
+            var outcome = MapFiles.Check(path, Texconv);
+            string Row(string id) => outcome.Results.FirstOrDefault(r => r.CheckId == id) is { } r ? $"{r.Verdict} {r.DetailKey}" : "-";
+            var format = outcome.Results.FirstOrDefault(r => r.CheckId == DdsFormatCheck.Id);
+            actual.Add(name, $"{outcome.ReadError ?? "read"}; {format?.Words?.GetValueOrDefault("format")} bits {format?.Numbers.GetValueOrDefault("bits")}; layout {Row(LayoutCheck.Id)}");
+        }
+        Assert.Equal(expected, actual);
+    }
 }

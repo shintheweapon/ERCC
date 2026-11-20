@@ -86,6 +86,23 @@ public sealed class MapSourceTests : IDisposable
         TempGone(texconv);
     }
 
+    /// <summary>
+    /// An image with no alpha: texconv's reading line then carries its alpha word on the input's part too (probe 2a),
+    /// and the image is still read, at the size the line gives.
+    /// </summary>
+    [Theory]
+    [InlineData("a_n.png")]
+    [InlineData("a_n.tga")]
+    [InlineData("a_n.tif")]
+    public void AnImageWithNoAlphaIsRead(string name)
+    {
+        var texconv = new FakeTexconv { ImageFormat = "R8G8B8A8_UNORM", ReadingWords = " α:Opaque" };
+        var read = MapSource.Read(Write(name, new byte[] { 1, 2, 3 }), texconv);
+        Assert.Equal((true, "R8G8B8A8_UNORM"), (read.IsImage, read.Format));
+        Assert.Equal((4, 4), (read.Pixels!.Width, read.Pixels.Height));
+        TempGone(texconv);
+    }
+
     [Fact]
     public void ASignedDdsIsNotDecoded()
     {

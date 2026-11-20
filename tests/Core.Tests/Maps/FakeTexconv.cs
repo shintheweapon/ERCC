@@ -21,6 +21,12 @@ sealed class FakeTexconv : ITexconv
     /// <summary>The reading line's format for an image input.</summary>
     public string ImageFormat { get; init; } = "B8G8R8A8_UNORM";
 
+    /// <summary>
+    /// Words texconv adds after the input's dimension on the reading line, as <c>" α:Opaque"</c> for an image with no
+    /// alpha (probe 2a); none by default.
+    /// </summary>
+    public string ReadingWords { get; init; } = "";
+
     /// <summary>The encoded file's bytes for an input's bytes and the target; by default the input's bytes.</summary>
     public Func<byte[], TexconvTarget, byte[]> Encoded { get; init; } = (bytes, _) => bytes;
 
@@ -48,7 +54,7 @@ sealed class FakeTexconv : ITexconv
         var output = Pixels(bytes);
         int width = BitConverter.ToInt32(output, 16), height = BitConverter.ToInt32(output, 12);
         File.WriteAllBytes(Path.Combine(outputFolder, Path.GetFileNameWithoutExtension(input) + ".dds"), output);
-        return new TexconvResult(0, $"reading {input} ({width}x{height} {(isImage ? ImageFormat : "BC7_UNORM")} 2D) as ({width}x{height} R16G16B16A16_UNORM 2D)\r\n", false);
+        return new TexconvResult(0, $"reading {input} ({width}x{height} {(isImage ? ImageFormat : "BC7_UNORM")} 2D{ReadingWords}) as ({width}x{height} R16G16B16A16_UNORM 2D{ReadingWords})\r\n", false);
     }
 
     public TexconvResult Encode(string input, string outputFolder, TexconvTarget target)
