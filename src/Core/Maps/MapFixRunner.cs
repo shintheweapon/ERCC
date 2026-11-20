@@ -25,7 +25,7 @@ public sealed class MapFixRunner(IFileSystem files, ITexconv texconv, DateTime s
     /// <summary>The temporary folders' name start, under <see cref="Path.GetTempPath"/>.</summary>
     public const string TempPrefix = "ercc_mapfix_";
 
-    readonly BackupRun backups = new(files, started);
+    readonly MapFileWriter writer = new(files, texconv, started);
 
     /// <summary>Reads an image's channels; a test can give its own, since its fake images have no real header.</summary>
     internal Func<string, byte[], ImageChannelsInfo?> Channels { get; init; } = ImageChannels.Read;
@@ -49,18 +49,17 @@ public sealed class MapFixRunner(IFileSystem files, ITexconv texconv, DateTime s
                 return prepared.Stop;
             var reports = prepared.Untouched.Select(p => Report(p, FileFixStatus.NothingToChange)).ToList();
             foreach (var file in prepared.Files)
-                reports.Add(write ? Write(file) : Report(file.Target, FileFixStatus.WouldWrite, outcomes: file.Outcomes));
+                reports.Add(write ? writer.Write(file) : Report(file.Target, FileFixStatus.WouldWrite, outcomes: file.Outcomes));
             return reports;
         }
         finally
         {
-            Delete(temp);
+            DeleteFolder(temp);
         }
     }
 
     FileFixReport Report(string path, FileFixStatus status, string? kind = null, string? message = null,
-        IReadOnlyList<MeshFixOutcome>? outcomes = null, string? backup = null, ResultsJson.FileOutcome? after = null) =>
-        new(path, status, kind, message, outcomes ?? Array.Empty<MeshFixOutcome>(), backup, after, Leftovers.Find(files, path));
+        IReadOnlyList<MeshFixOutcome>? outcomes = null) => writer.Report(path, status, kind, message, outcomes);
 
     /// <summary>The refusals, then the files made and verified in <paramref name="temp"/>.</summary>
     Prepared Prepare(MapFixRequest request, MapWriteOptions options, string temp)
@@ -70,8 +69,8 @@ public sealed class MapFixRunner(IFileSystem files, ITexconv texconv, DateTime s
             new(new[] { Report(path, status, kind, message) with { Error = error } }, Array.Empty<PreparedFile>(), Array.Empty<string>());
         try
         {
-            if (Read(path, request.ContentHash) is not { } original)
-                return Stop(FileFixStatus.Refused, readKind, readMessage);
+            if (writer.Read(path, request.ContentHash) is not { } original)
+                return Stop(FileFixStatus.Refused, writer.ReadKind, writer.ReadMessage);
             var source = request.Source;
             byte[]? sourceBytes = null;
             if (source != null)
@@ -79,8 +78,8 @@ public sealed class MapFixRunner(IFileSystem files, ITexconv texconv, DateTime s
                 if (string.Equals(Path.GetFullPath(source.Path), Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase)
                     || !IsImage(source.Path) || IsImage(path))
                     return Stop(FileFixStatus.Refused, FixKinds.BadSource, Path.GetFileName(source.Path));
-                if (Read(source.Path, source.ContentHash) is not { } read)
-                    return new(new[] { Report(source.Path, FileFixStatus.Refused, readKind, readMessage) }, Array.Empty<PreparedFile>(), Array.Empty<string>());
+                if (writer.Read(source.Path, source.ContentHash) is not { } read)
+                    return new(new[] { Report(source.Path, FileFixStatus.Refused, writer.ReadKind, writer.ReadMessage) }, Array.Empty<PreparedFile>(), Array.Empty<string>());
                 sourceBytes = read;
             }
             Directory.CreateDirectory(temp);
@@ -116,31 +115,9 @@ public sealed class MapFixRunner(IFileSystem files, ITexconv texconv, DateTime s
         }
     }
 
-    string? readKind, readMessage;
+    internal static bool IsImage(string path) => Path.GetExtension(path).ToLowerInvariant() is ".png" or ".tga" or ".tif" or ".tiff";
 
-    /// <summary>A target's bytes, or null with <see cref="readKind"/> set: missing, read-only, too large or changed since its check.</summary>
-    byte[]? Read(string path, string hash)
-    {
-        (readKind, readMessage) = (null, null);
-        if (!files.FileExists(path))
-            (readKind, readMessage) = (FixKinds.Missing, "file not found");
-        else if ((files.GetAttributes(path) & FileAttributes.ReadOnly) != 0)
-            (readKind, readMessage) = (FixKinds.ReadOnly, "the file is read-only");
-        else if (files.Length(path) is var length && length > FlverSource.MaxFileBytes)
-            (readKind, readMessage) = (FixKinds.TooLarge, FlverSource.TooLargeMessage(length));
-        else
-        {
-            var bytes = files.ReadAllBytes(path);
-            if (Input.ContentHash.Of(bytes) == hash)
-                return bytes;
-            (readKind, readMessage) = (FixKinds.Changed, "the file changed since it was checked");
-        }
-        return null;
-    }
-
-    static bool IsImage(string path) => Path.GetExtension(path).ToLowerInvariant() is ".png" or ".tga" or ".tif" or ".tiff";
-
-    static CheckResult? Row(IReadOnlyList<CheckResult> rows, string check) => rows.FirstOrDefault(r => r.CheckId == check);
+    internal static CheckResult? Row(IReadOnlyList<CheckResult> rows, string check) => rows.FirstOrDefault(r => r.CheckId == check);
 
     static Prepared Files(params PreparedFile[] prepared) => new(null, prepared, Array.Empty<string>());
 
@@ -156,20 +133,27 @@ public sealed class MapFixRunner(IFileSystem files, ITexconv texconv, DateTime s
     /// <summary>The format an image is written back in, by its own header: RGB stays RGB, RGBA stays as read; the rest refused.</summary>
     Func<string, string> ImageFormat(MapFixRequest request, string path, byte[] bytes)
     {
-        var channels = Channels(path, bytes);
-        return channels switch
-        {
-            null => throw new MapFixRefusal(FixKinds.ImageKind, "the image's header can't be read"),
-            { Layout: ImageLayout.Grey or ImageLayout.GreyAlpha } => throw new MapFixRefusal(FixKinds.GreyWrite, $"a grey image ({channels.Layout}, {channels.Bits} bits)"),
-            { Layout: ImageLayout.Palette } => throw new MapFixRefusal(FixKinds.PaletteWrite, "a palette image"),
-            { Layout: ImageLayout.Rgb, Bits: 8 } => _ => "B8G8R8X8_UNORM",
-            { Layout: ImageLayout.Rgb, Bits: 16 } when request.AcceptAlpha => _ => "R16G16B16A16_UNORM",
-            { Layout: ImageLayout.Rgb, Bits: 16 } => throw new MapFixRefusal(FixKinds.AlphaAdded,
-                "a 16-bit RGB image: texconv can write it back only with an alpha channel added (solid); the DDS can be fixed alone"),
-            { Layout: ImageLayout.Rgba, Bits: 8 or 16 } => readAs => readAs,
-            _ => throw new MapFixRefusal(FixKinds.ImageKind, $"an image of {channels.Layout}, {channels.Bits} bits"),
-        };
+        var (kind, message, format) = ImageWrite(Channels(path, bytes), request.AcceptAlpha);
+        return format ?? throw new MapFixRefusal(kind!, message!);
     }
+
+    /// <summary>
+    /// How an image of these channels is written back: the format for the one texconv reads it as, or the refusal
+    /// (<c>image_kind</c>, <c>grey_write</c>, <c>palette_write</c>, <c>alpha_added</c>) with its message. Shared with
+    /// <see cref="MapFixWarnings"/>.
+    /// </summary>
+    internal static (string? Kind, string? Message, Func<string, string>? Format) ImageWrite(ImageChannelsInfo? channels, bool acceptAlpha) => channels switch
+    {
+        null => (FixKinds.ImageKind, "the image's header can't be read", null),
+        { Layout: ImageLayout.Grey or ImageLayout.GreyAlpha } => (FixKinds.GreyWrite, $"a grey image ({channels.Layout}, {channels.Bits} bits)", null),
+        { Layout: ImageLayout.Palette } => (FixKinds.PaletteWrite, "a palette image", null),
+        { Layout: ImageLayout.Rgb, Bits: 8 } => (null, null, _ => "B8G8R8X8_UNORM"),
+        { Layout: ImageLayout.Rgb, Bits: 16 } when acceptAlpha => (null, null, _ => "R16G16B16A16_UNORM"),
+        { Layout: ImageLayout.Rgb, Bits: 16 } => (FixKinds.AlphaAdded,
+            "a 16-bit RGB image: texconv can write it back only with an alpha channel added (solid); the DDS can be fixed alone", null),
+        { Layout: ImageLayout.Rgba, Bits: 8 or 16 } => (null, null, readAs => readAs),
+        _ => (FixKinds.ImageKind, $"an image of {channels.Layout}, {channels.Bits} bits", null),
+    };
 
     /// <summary>An image named directly: fixed in place, when its layout fix is chosen.</summary>
     Prepared ImageNamed(MapFixRequest request, byte[] original, MapFixRoutes routes)
@@ -241,51 +225,8 @@ public sealed class MapFixRunner(IFileSystem files, ITexconv texconv, DateTime s
             : new(null, new[] { dds }, new[] { source.Path });
     }
 
-    /// <summary>Backs the original up, replaces it, and checks it again; never throws.</summary>
-    FileFixReport Write(PreparedFile file)
-    {
-        string path = file.Target;
-        string? backup = null;
-        try
-        {
-            var newBytes = File.ReadAllBytes(file.TempPath);
-            try
-            {
-                backup = backups.Save(path, file.Original);
-            }
-            catch (BackupException e)
-            {
-                var status = e.Kind == FixKinds.BackupBlocked ? FileFixStatus.Refused : FileFixStatus.Failed;
-                return Report(path, status, e.Kind, e.Message, file.Outcomes);
-            }
-            var result = SafeReplace.Run(files, path, newBytes, file.Original, backup);
-            return result.Written
-                ? Report(path, FileFixStatus.Written, outcomes: file.Outcomes, backup: backup, after: CheckAgain(path))
-                : Report(path, FileFixStatus.Failed, result.Kind, result.Message, file.Outcomes, backup, CheckAgain(path));
-        }
-        catch (Exception e) when (Guard.IsUnexpected(e) || e is OutOfMemoryException)
-        {
-            return backup == null
-                ? Report(path, FileFixStatus.Refused, FixKinds.Internal, e.Message, file.Outcomes) with { Error = e }
-                : Report(path, FileFixStatus.Failed, FixKinds.InternalAfterBackup, e.Message, file.Outcomes, backup, CheckAgain(path)) with { Error = e };
-        }
-    }
-
-    /// <summary>The map's check after the fix, or null when it can't be done.</summary>
-    ResultsJson.FileOutcome? CheckAgain(string path)
-    {
-        try
-        {
-            return MapFiles.Check(path, texconv);
-        }
-        catch (Exception e) when (Guard.IsUnexpected(e))
-        {
-            return null;
-        }
-    }
-
     /// <summary>Deletes the temporary folder; a folder that can't be deleted now is left for the system's cleanup.</summary>
-    static void Delete(string folder)
+    internal static void DeleteFolder(string folder)
     {
         try
         {

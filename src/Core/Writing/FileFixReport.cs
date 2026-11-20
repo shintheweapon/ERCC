@@ -104,4 +104,6 @@ public static class FixKinds
     public const string TimedOut = "timed_out";
     /// <summary>A texconv call failed, or wrote no file.</summary>
     public const string TexconvFailed = "texconv_failed";
+    /// <summary>Another image in the run is saved as the same DDS (<c>a_n.png</c> and <c>a_n.tga</c>); this one isn't.</summary>
+    public const string SameOutput = "same_output";
 }

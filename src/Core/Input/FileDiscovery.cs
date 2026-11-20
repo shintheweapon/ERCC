@@ -26,6 +26,13 @@ public static class FileDiscovery
         Find(inputs, p => p.EndsWith("_n.dds", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
+    /// The images <c>ercc to-dds</c> takes: the files named directly, and <c>*_n.png</c>, <c>*_n.tga</c>, <c>*_n.tif</c>
+    /// and <c>*_n.tiff</c> under the folders named, one per file name, as <see cref="NormalMapFiles"/>.
+    /// </summary>
+    public static List<string> NormalMapImages(IEnumerable<string> inputs) =>
+        Find(inputs, p => new[] { "_n.png", "_n.tga", "_n.tif", "_n.tiff" }.Any(end => p.EndsWith(end, StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>
     /// The files named directly and found under the folders named (recursively, skipping backup folders) that
     /// <paramref name="wanted"/> takes, one per file name (case ignored): the first in sorted order. The name is the key
     /// on purpose: the game's folders hold copies of one file under one name. Every later step uses the full path.

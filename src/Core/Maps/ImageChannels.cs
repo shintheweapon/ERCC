@@ -49,6 +49,61 @@ public static class ImageChannels
         }
     }
 
+    /// <summary>
+    /// The image's width and height from its own header (the PNG IHDR, the TGA header, or the first TIF directory's
+    /// ImageWidth and ImageLength), read before any texconv call; null when the header can't be read.
+    /// </summary>
+    public static (int Width, int Height)? Size(string fileName, byte[] bytes)
+    {
+        try
+        {
+            var size = Path.GetExtension(fileName).ToLowerInvariant() switch
+            {
+                ".png" => PngSize(bytes),
+                ".tga" => TgaSize(bytes),
+                ".tif" or ".tiff" => TifSize(bytes),
+                _ => null,
+            };
+            return size is { Width: > 0, Height: > 0 } ? size : null;
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            // A header cut short.
+            return null;
+        }
+    }
+
+    /// <summary>The IHDR's width and height, big-endian at bytes 16 and 20.</summary>
+    static (int Width, int Height)? PngSize(byte[] b) =>
+        Png(b) == null ? null
+        : ((int)BinaryPrimitives.ReadUInt32BigEndian(b.AsSpan(16)), (int)BinaryPrimitives.ReadUInt32BigEndian(b.AsSpan(20)));
+
+    /// <summary>The TGA header's width and height, little-endian at bytes 12 and 14.</summary>
+    static (int Width, int Height)? TgaSize(byte[] b) =>
+        Tga(b) == null ? null
+        : (BinaryPrimitives.ReadUInt16LittleEndian(b.AsSpan(12)), BinaryPrimitives.ReadUInt16LittleEndian(b.AsSpan(14)));
+
+    /// <summary>The first TIF directory's ImageWidth (256) and ImageLength (257), each a SHORT or a LONG.</summary>
+    static (int Width, int Height)? TifSize(byte[] b)
+    {
+        if (Tif(b) == null)
+            return null;
+        bool little = b[0] == 'I';
+        ushort U16(int at) => little ? BinaryPrimitives.ReadUInt16LittleEndian(b.AsSpan(at)) : BinaryPrimitives.ReadUInt16BigEndian(b.AsSpan(at));
+        uint U32(int at) => little ? BinaryPrimitives.ReadUInt32LittleEndian(b.AsSpan(at)) : BinaryPrimitives.ReadUInt32BigEndian(b.AsSpan(at));
+        int ifd = (int)U32(4), count = U16(ifd), width = 0, height = 0;
+        for (int i = 0; i < count; i++)
+        {
+            int at = ifd + 2 + i * 12;
+            int tag = U16(at), value = U16(at + 2) == 3 ? U16(at + 8) : (int)U32(at + 8);
+            if (tag == 256)
+                width = value;
+            else if (tag == 257)
+                height = value;
+        }
+        return (width, height);
+    }
+
     static readonly byte[] PngSignature = { 0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A };
 
     /// <summary>The IHDR chunk, which a PNG must have first: bit depth at byte 24, colour type at 25.</summary>

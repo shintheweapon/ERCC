@@ -197,7 +197,7 @@ public sealed class RealTexconvTests : IDisposable
     /// Every kind of image a modder may save a normal map as, written by hand (<see cref="ImageBytes"/>, never by
     /// texconv) with the same synthetic DirectX map: its name, and its bytes.
     /// </summary>
-    static IEnumerable<(string Name, byte[] Bytes)> ImageKinds()
+    internal static IEnumerable<(string Name, byte[] Bytes)> ImageKinds()
     {
         const int w = 300, h = 200;
         var eight = Synthetic.Map("directx+", w, h, 8);

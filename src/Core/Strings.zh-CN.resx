@@ -250,6 +250,7 @@
   <data name="fix.kind.image_kind" xml:space="preserve"><value>修正不支持写入这类图像；文件未改动</value></data>
   <data name="fix.kind.timed_out" xml:space="preserve"><value>texconv 超过时间上限后被终止；文件未改动；调长上限、改用 GPU 编码器或 32 位格式可能有帮助</value></data>
   <data name="fix.kind.texconv_failed" xml:space="preserve"><value>texconv 运行失败；文件未改动</value></data>
+  <data name="fix.kind.same_output" xml:space="preserve"><value>本次运行中另一张图像会保存为同名 DDS；此图像未写入任何文件</value></data>
   <data name="layout.fix_green_inverted" xml:space="preserve"><value>已将绿色通道翻转回 DirectX 格式</value></data>
   <data name="layout.fix_swapped" xml:space="preserve"><value>已将红色和绿色通道互换回 DirectX 格式</value></data>
   <data name="layout.fix_swapped_inverted" xml:space="preserve"><value>已翻转绿色通道并互换红色和绿色通道，恢复为 DirectX 格式</value></data>

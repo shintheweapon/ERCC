@@ -83,6 +83,26 @@ public static class MapVerify
         return $"the fixed map reads as {reads}, not DirectX";
     }
 
+    /// <summary>
+    /// The chain's top level holds exactly the image's values in every channel (a chain made by texconv from an image
+    /// was tested on red and green of a 16-bit PNG only); the first difference otherwise.
+    /// </summary>
+    public static string? SameTopLevel(MapImage image, MapImage chain)
+    {
+        MapLevel a = image.Levels[0], b = chain.Levels[0];
+        if ((a.Width, a.Height) != (b.Width, b.Height))
+            return string.Create(CultureInfo.InvariantCulture, $"the chain's top level is {b.Width} x {b.Height}, not {a.Width} x {a.Height}");
+        var names = new[] { "red", "green", "blue", "alpha" };
+        var mine = new[] { a.Red, a.Green, a.Blue, a.Alpha };
+        var theirs = new[] { b.Red, b.Green, b.Blue, b.Alpha };
+        for (int c = 0; c < 4; c++)
+            for (int i = 0; i < mine[c].Length; i++)
+                if (mine[c][i] != theirs[c][i])
+                    return string.Create(CultureInfo.InvariantCulture,
+                        $"the chain's top level differs from the image: {names[c]} at value {i} is {theirs[c][i]}, not {mine[c][i]}");
+        return null;
+    }
+
     /// <summary>The bytes equal the original's except the four DXGI bytes at offset 128.</summary>
     public static string? Relabelled(byte[] original, byte[] relabelled)
     {

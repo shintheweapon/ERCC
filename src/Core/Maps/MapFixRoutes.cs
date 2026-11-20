@@ -95,14 +95,56 @@ internal sealed class MapFixRoutes(ITexconv texconv, MapWriteOptions options, st
     public PreparedFile Rebuild(string target, byte[] original, DdsInfo info, string imageFile, (int Width, int Height) imageSize,
         string madeFrom, IReadOnlyList<MeshFixOutcome> outcomes)
     {
-        var to = imageSize == (info.Width, info.Height) ? TexconvTarget.R16Chain : TexconvTarget.R16ChainAt(info.Width, info.Height);
-        string chain = Encode(target, imageFile, to);
-        var full = MapImage.ReadDecoded(Path.GetFileName(target), chain, info.Width, info.Height, MapImage.FullChain(info.Width, info.Height));
-        var kept = new MapImage(full.Levels.Take(info.Mips).ToList());
-        full = null;
+        var kept = Chain(target, imageFile, imageSize, (info.Width, info.Height), info.Mips);
         var all = outcomes.ToList();
         string path = WriteDds(target, kept, madeFrom, all);
         return new(target, path, original, all);
+    }
+
+    /// <summary>
+    /// A new DDS made from an image (<c>ercc to-dds</c>), at the image's own size with a full chain: the image decoded,
+    /// its layout undone when <paramref name="outcome"/> is given (through a 16-bit PNG), a chain made from it, the
+    /// chain's top level checked against the decode in every channel, then written as the DDS-only route writes.
+    /// <paramref name="madeFrom"/> is the image's own reading, for verify's layout rule. The prepared file's original
+    /// is empty: <c>MapToDds</c> gives the existing DDS's bytes, when there is one.
+    /// </summary>
+    public PreparedFile NewDds(string target, string image, byte[] imageBytes, string? outcome, string madeFrom)
+    {
+        string input = Path.Combine(Folder(), "input" + Path.GetExtension(image).ToLowerInvariant());
+        File.WriteAllBytes(input, imageBytes);
+        var (decodedPath, reading) = DecodeFile(target, input, true, 1);
+        var top = MapImage.ReadDecoded(Path.GetFileName(image), decodedPath, reading.Width, reading.Height, 1);
+        string chainFrom = input;
+        var outcomes = new List<MeshFixOutcome>();
+        if (outcome != null)
+        {
+            top = MapTransform.Undo(outcome, top);
+            string r16 = Path.Combine(Folder(), "fixed.dds");
+            using (var stream = File.Create(r16))
+                DdsWriter.WriteR16(stream, top);
+            // Through a 16-bit PNG: the chain is made from an image, as texconv was tested to keep its top level.
+            chainFrom = Encode(target, r16, TexconvTarget.Image("png", "R16G16B16A16_UNORM"));
+            outcomes.Add(MeshFixOutcome.Of(LayoutCheck.Id, 0, FixStatus.Changed, LayoutDetail(outcome)));
+        }
+        var size = (top.Width, top.Height);
+        var chain = Chain(target, chainFrom, size, size, MapImage.FullChain(top.Width, top.Height));
+        if (MapVerify.SameTopLevel(top, chain) is { } why)
+            throw new MapFixRefusal(FixKinds.VerifyFailed, why);
+        top = null;
+        string path = WriteDds(target, chain, madeFrom, outcomes);
+        return new(target, path, Array.Empty<byte>(), outcomes);
+    }
+
+    /// <summary>
+    /// A chain texconv makes from an image, scaled to <paramref name="size"/> when the image's own size differs, read
+    /// back with its first <paramref name="keep"/> levels.
+    /// </summary>
+    MapImage Chain(string target, string imageFile, (int Width, int Height) imageSize, (int Width, int Height) size, int keep)
+    {
+        var to = imageSize == size ? TexconvTarget.R16Chain : TexconvTarget.R16ChainAt(size.Width, size.Height);
+        string chain = Encode(target, imageFile, to);
+        var full = MapImage.ReadDecoded(Path.GetFileName(target), chain, size.Width, size.Height, MapImage.FullChain(size.Width, size.Height));
+        return keep == full.Levels.Count ? full : new MapImage(full.Levels.Take(keep).ToList());
     }
 
     /// <summary>

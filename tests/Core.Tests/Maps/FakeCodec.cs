@@ -26,6 +26,9 @@ sealed class FakeCodec : ITexconv
     /// <summary>A result to give instead of the call's own, by the call ("decode" or "encode") and the input's name; null goes on.</summary>
     public Func<string, string, TexconvResult?> Interfere { get; init; } = (_, _) => null;
 
+    /// <summary>Changes the top level of a chain an encode makes (a texconv that doesn't keep the image's values); none by default.</summary>
+    public Func<MapLevel, MapLevel> AlterChainTop { get; init; } = top => top;
+
     /// <summary>Each call: "decode" or "encode", the input's full path, the target of an encode, and the levels of a decode.</summary>
     public List<(string Call, string Input, TexconvTarget? Target, int Levels)> Calls { get; } = new();
 
@@ -60,7 +63,10 @@ sealed class FakeCodec : ITexconv
         else if (target.FileType != "dds")
             Save(output, new MapImage(new[] { image.Levels[0] }));
         else
-            Save(output, Chain(image.Levels[0], target.Width ?? image.Width, target.Height ?? image.Height));
+        {
+            var chain = Chain(image.Levels[0], target.Width ?? image.Width, target.Height ?? image.Height);
+            Save(output, new MapImage(chain.Levels.Skip(1).Prepend(AlterChainTop(chain.Levels[0])).ToList()));
+        }
         return new TexconvResult(0, $"writing {output}\r\n", false);
     }
 
@@ -125,7 +131,7 @@ sealed class FakeCodec : ITexconv
     }
 
     /// <summary>A full chain from a top level, scaled to the size asked by nearest sampling, each smaller level by 2 x 2 averages.</summary>
-    static MapImage Chain(MapLevel top, int width, int height)
+    internal static MapImage Chain(MapLevel top, int width, int height)
     {
         ushort[] Scale(ushort[] c) => Enumerable.Range(0, width * height)
             .Select(i => c[(i / width) * top.Height / height * top.Width + (i % width) * top.Width / width]).ToArray();

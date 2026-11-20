@@ -250,6 +250,7 @@
   <data name="fix.kind.image_kind" xml:space="preserve"><value>the fixes don't write this kind of image; the file is unchanged</value></data>
   <data name="fix.kind.timed_out" xml:space="preserve"><value>texconv was stopped after its time limit; the file is unchanged; a longer limit, the GPU encoder or 32 bpp may help</value></data>
   <data name="fix.kind.texconv_failed" xml:space="preserve"><value>texconv failed; the file is unchanged</value></data>
+  <data name="fix.kind.same_output" xml:space="preserve"><value>another image in this run is saved as the same DDS; nothing was written for this one</value></data>
   <data name="layout.fix_green_inverted" xml:space="preserve"><value>flipped the green channel back to DirectX</value></data>
   <data name="layout.fix_swapped" xml:space="preserve"><value>swapped the red and green channels back to DirectX</value></data>
   <data name="layout.fix_swapped_inverted" xml:space="preserve"><value>flipped the green channel and swapped the red and green channels back to DirectX</value></data>

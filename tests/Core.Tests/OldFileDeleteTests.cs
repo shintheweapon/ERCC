@@ -46,15 +46,20 @@ public sealed class OldFileDeleteTests : IDisposable
         var path = WriteFlver();
         var held = new List<FileStream>();
         var files = Locking(held);
-        // Let go of it 150 ms after it was taken, as a scan would.
-        files.Before += (call, _, _) =>
+        // Let go of it just before the second try, as a scan holding it for a moment would. Released here, not by a
+        // timer: a timer's release waited for a busy thread pool in full runs and came after the last try (reproduced
+        // 8 of 8 with the pool kept busy, 2026-11-20).
+        int deletes = 0;
+        files.Before += (call, _, p) =>
         {
-            if (held.Count == 1 && call == nameof(IFileSystem.Delete))
-                _ = Task.Delay(150).ContinueWith(_ => held[0].Dispose());
+            if (call == nameof(IFileSystem.Delete) && p.EndsWith(".ercc-old", StringComparison.Ordinal) && ++deletes == 2)
+                held[0].Dispose();
         };
         var report = new FixRunner(files, Started).FixFile(Request(path), FixOptions.Default);
         Assert.Equal(FileFixStatus.Written, report.Status);
         Assert.Single(held);
+        // The first try met the lock; the second deleted it.
+        Assert.Equal(2, deletes);
         Assert.DoesNotContain(Directory.EnumerateFiles(folder), p => p.EndsWith(".ercc-old", StringComparison.Ordinal));
     }
 
