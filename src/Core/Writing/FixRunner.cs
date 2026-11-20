@@ -174,20 +174,5 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
         }
     }
 
-    /// <summary>Temp and old files of earlier runs next to the file; reported, never deleted.</summary>
-    IReadOnlyList<string> Leftovers(string path)
-    {
-        try
-        {
-            string folder = Path.GetDirectoryName(Path.GetFullPath(path))!;
-            if (!files.DirectoryExists(folder))
-                return Array.Empty<string>();
-            string name = Path.GetFileName(path);
-            return files.EnumerateFiles(folder, name + ".*.ercc-tmp").Concat(files.EnumerateFiles(folder, name + ".*.ercc-old")).ToList();
-        }
-        catch (Exception e) when (Guard.IsUnexpected(e))
-        {
-            return Array.Empty<string>();
-        }
-    }
+    IReadOnlyList<string> Leftovers(string path) => Writing.Leftovers.Find(files, path);
 }

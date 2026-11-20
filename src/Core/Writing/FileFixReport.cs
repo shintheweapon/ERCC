@@ -79,4 +79,29 @@ public static class FixKinds
     public const string VerifyFailed = "verify_failed";
     /// <summary>Reading or fixing the file needed more memory than the memory limit allows; the file is unchanged.</summary>
     public const string OutOfMemory = "out_of_memory";
+
+    // The normal-map fixes' kinds (phase 5b).
+
+    /// <summary>The source image named for a DDS is the DDS itself, or isn't a PNG, TGA or TIF.</summary>
+    public const string BadSource = "bad_source";
+    /// <summary>A layout fix of a DDS with no source image named, and the DDS-only fix not asked for.</summary>
+    public const string NeedsSource = "needs_source";
+    /// <summary>The map doesn't look like a normal map, and the fix wasn't confirmed.</summary>
+    public const string NotNormal = "not_normal";
+    /// <summary>The DDS and its source image differ (in layout reading or size), and no choice was made.</summary>
+    public const string SourceDiffers = "source_differs";
+    /// <summary>The trusted image's layout fix wasn't confirmed, so nothing is written for the pair.</summary>
+    public const string LayoutUnconfirmed = "layout_unconfirmed";
+    /// <summary>A 16-bit RGB image would be written back as RGBA, and that wasn't accepted.</summary>
+    public const string AlphaAdded = "alpha_added";
+    /// <summary>A grey image (with or without alpha) would be written, which texconv can't do unchanged.</summary>
+    public const string GreyWrite = "grey_write";
+    /// <summary>A palette image would be written, which texconv can only write as RGB.</summary>
+    public const string PaletteWrite = "palette_write";
+    /// <summary>An image whose channels the fixes don't write (CMYK, 16-bit TGA and the like), or whose header can't be read.</summary>
+    public const string ImageKind = "image_kind";
+    /// <summary>A texconv call was stopped at its time limit.</summary>
+    public const string TimedOut = "timed_out";
+    /// <summary>A texconv call failed, or wrote no file.</summary>
+    public const string TexconvFailed = "texconv_failed";
 }

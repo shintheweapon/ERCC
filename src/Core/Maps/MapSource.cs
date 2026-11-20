@@ -85,7 +85,7 @@ public static class MapSource
     }
 
     /// <summary>The read error for a failed texconv call, by its HRESULT (as the 5a probes saw them).</summary>
-    static FlverReadException Failed(string name, TexconvResult result, string? why = null)
+    internal static FlverReadException Failed(string name, TexconvResult result, string? why = null)
     {
         string? code = result.FailCode;
         var kind = code switch

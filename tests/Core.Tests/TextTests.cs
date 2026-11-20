@@ -65,12 +65,28 @@ public class TextTests
             .Concat(new[] { "culling.fix_none", "use_bone_weights.fix_none", Core.Fixes.FixRegistry.DataLeftOutKey })
             .Concat(typeof(Core.Writing.FixKinds).GetFields().Select(f => $"fix.kind.{f.GetValue(null)}"))
             .ToList();
-        Assert.Equal(20 + 5 + 3 + 16, keys.Count);
+        // The kinds: 16 for FLVER fixes, 11 for the normal-map fixes (phase 5b).
+        Assert.Equal(20 + 5 + 3 + 16 + 11, keys.Count);
         Assert.All(keys, k => Assert.True(english.ContainsKey(k), k));
         // The fixes give no detail outside the list: each one run on a mesh it changes, and on one it can't fix.
         var flver = FixTests.ToFlver(SoulsFormats.FLVER.LayoutType.Float4, CheckTests.Quad(reverse: true, tangent: new System.Numerics.Vector4(1, 0, 0, -1), normalW: 5));
         var outcomes = Core.Fixes.FixRegistry.Apply(flver, Core.Fixes.FixRegistry.All.Select(f => (0, f.CheckId)).Append((7, "winding")).Append((0, "culling")));
         Assert.All(outcomes, o => Assert.Contains(o.DetailKey, keys));
+    }
+
+    /// <summary>Phase 5b: every detail a map fix gives (read from src/Core/Maps) has text, its placeholders in both languages.</summary>
+    [Fact]
+    public void EveryMapFixDetailHasText()
+    {
+        var english = Strings(CultureInfo.InvariantCulture);
+        var details = new[]
+        {
+            "layout.fix_green_inverted", "layout.fix_swapped", "layout.fix_swapped_inverted", "layout.fix_from_source",
+            "dds_format.fix_unorm", "dds_format.fix_bc7",
+        };
+        Assert.All(details, k => Assert.True(english.ContainsKey(k), k));
+        Assert.Contains("{mean}", english["dds_format.fix_bc7"]);
+        Assert.Contains("{p99}", english["dds_format.fix_bc7"]);
     }
 
     [Fact]

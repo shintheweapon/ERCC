@@ -239,4 +239,21 @@
   <data name="normal_like.one_flat" xml:space="preserve"><value>可能不是法线贴图：红色或绿色没有变化（平均倾斜 {tilt}），像遮罩纹理</value></data>
   <data name="fix.kind.out_of_memory" xml:space="preserve"><value>所需内存超出内存上限；文件未改动；调高上限可能有帮助</value></data>
   <data name="fix.kind.verify_failed" xml:space="preserve"><value>修复后的文件读回后不一致；文件未改动</value></data>
+  <data name="fix.kind.bad_source" xml:space="preserve"><value>源图像就是该 DDS 本身，或不是 PNG、TGA 或 TIF</value></data>
+  <data name="fix.kind.needs_source" xml:space="preserve"><value>修正该 DDS 需要其源图像，或改用只修正 DDS 的方式（--dds-only）</value></data>
+  <data name="fix.kind.not_normal" xml:space="preserve"><value>它可能不是法线贴图；如需修正，请加上 --confirm-not-normal</value></data>
+  <data name="fix.kind.source_differs" xml:space="preserve"><value>DDS 与其源图像不一致；请选择使用哪一个</value></data>
+  <data name="fix.kind.layout_unconfirmed" xml:space="preserve"><value>源图像的修正未经确认（--confirm-layout）</value></data>
+  <data name="fix.kind.alpha_added" xml:space="preserve"><value>16 位 RGB 图像只能加上一个全不透明的 Alpha 通道后写回；请加上 --accept-alpha，或只修正 DDS；未作任何改动</value></data>
+  <data name="fix.kind.grey_write" xml:space="preserve"><value>灰度图像无法原样写回；图像及其 DDS 均未改动；可只修正 DDS</value></data>
+  <data name="fix.kind.palette_write" xml:space="preserve"><value>调色板图像只能写回为 RGB；图像及其 DDS 均未改动；可只修正 DDS</value></data>
+  <data name="fix.kind.image_kind" xml:space="preserve"><value>修正不支持写入这类图像；文件未改动</value></data>
+  <data name="fix.kind.timed_out" xml:space="preserve"><value>texconv 超过时间上限后被终止；文件未改动；调长上限、改用 GPU 编码器或 32 位格式可能有帮助</value></data>
+  <data name="fix.kind.texconv_failed" xml:space="preserve"><value>texconv 运行失败；文件未改动</value></data>
+  <data name="layout.fix_green_inverted" xml:space="preserve"><value>已将绿色通道翻转回 DirectX 格式</value></data>
+  <data name="layout.fix_swapped" xml:space="preserve"><value>已将红色和绿色通道互换回 DirectX 格式</value></data>
+  <data name="layout.fix_swapped_inverted" xml:space="preserve"><value>已翻转绿色通道并互换红色和绿色通道，恢复为 DirectX 格式</value></data>
+  <data name="layout.fix_from_source" xml:space="preserve"><value>已由修正后的源图像重新生成</value></data>
+  <data name="dds_format.fix_unorm" xml:space="preserve"><value>已改为以 UNORM（而非 sRGB）存储</value></data>
+  <data name="dds_format.fix_bc7" xml:space="preserve"><value>已写为 BC7：顶层平均误差 {mean}，第 99 百分位 {p99}（满值 255）</value></data>
 </root>

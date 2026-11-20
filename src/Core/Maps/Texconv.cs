@@ -36,6 +36,15 @@ public interface ITexconv
 /// </summary>
 public sealed record TexconvTarget(string FileType, string Format, int Levels, bool UseGpu)
 {
+    /// <summary>The output's width when texconv is to scale the input; null keeps the input's size.</summary>
+    public int? Width { get; init; }
+
+    /// <summary>The output's height when texconv is to scale the input; null keeps the input's size.</summary>
+    public int? Height { get; init; }
+
+    /// <summary><see cref="R16Chain"/> scaled to <paramref name="width"/> by <paramref name="height"/> (texconv's -w and -h).</summary>
+    public static TexconvTarget R16ChainAt(int width, int height) => R16Chain with { Width = width, Height = height };
+
     /// <summary>BC7_UNORM in a DDS, keeping <paramref name="levels"/> levels; the CPU encoder unless <paramref name="useGpu"/>.</summary>
     public static TexconvTarget Bc7(int levels, bool useGpu) => new("dds", "BC7_UNORM", levels, useGpu);
 
@@ -137,6 +146,8 @@ public sealed class TexconvProcess(string path, TexconvTimes? times = null) : IT
         var args = new List<string> { "-nologo", "-m", Number(target.Levels), "-f", target.Format, "-ft", target.FileType, "-y" };
         if (target.Format == "BC7_UNORM" && !target.UseGpu)
             args.Add("-nogpu");
+        if (target.Width is { } width && target.Height is { } height)
+            args.AddRange(new[] { "-w", Number(width), "-h", Number(height) });
         args.AddRange(new[] { "-o", outputFolder });
         if (!string.Equals(System.IO.Path.GetExtension(input), ".dds", StringComparison.OrdinalIgnoreCase))
             args.Add("--ignore-srgb");

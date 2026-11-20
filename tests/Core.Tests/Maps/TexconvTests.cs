@@ -80,6 +80,12 @@ public class TexconvTests
             TexconvProcess.EncodeArguments("in.TIFF", "out", TexconvTarget.R16Chain));
     }
 
+    /// <summary>Phase 5b part 2: a chain scaled to a DDS's size asks texconv for that width and height.</summary>
+    [Fact]
+    public void AScaledChainAsksForTheWidthAndHeight() =>
+        Assert.Equal(new[] { "-nologo", "-m", "0", "-f", "R16G16B16A16_UNORM", "-ft", "dds", "-y", "-w", "2048", "-h", "1024", "-o", "out", "--ignore-srgb", "in.png" },
+            TexconvProcess.EncodeArguments("in.png", "out", TexconvTarget.R16ChainAt(2048, 1024)));
+
     [Fact]
     public void TexconvTakesTheDefaultLimitsUnlessGivenOthers()
     {

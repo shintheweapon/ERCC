@@ -239,4 +239,21 @@
   <data name="normal_like.one_flat" xml:space="preserve"><value>may not be a normal map: red or green doesn't vary (mean tilt {tilt}), as in a mask texture</value></data>
   <data name="fix.kind.out_of_memory" xml:space="preserve"><value>it needs more memory than the memory limit; the file is unchanged; a higher limit may help</value></data>
   <data name="fix.kind.verify_failed" xml:space="preserve"><value>the fixed file didn't read back the same; the file is unchanged</value></data>
+  <data name="fix.kind.bad_source" xml:space="preserve"><value>the source image is the DDS itself, or isn't a PNG, TGA or TIF</value></data>
+  <data name="fix.kind.needs_source" xml:space="preserve"><value>fixing the DDS needs its source image, or the DDS-only fix (--dds-only)</value></data>
+  <data name="fix.kind.not_normal" xml:space="preserve"><value>it may not be a normal map; add --confirm-not-normal to fix it</value></data>
+  <data name="fix.kind.source_differs" xml:space="preserve"><value>the DDS and its source image differ; choose which one to use</value></data>
+  <data name="fix.kind.layout_unconfirmed" xml:space="preserve"><value>the source image's fix wasn't confirmed (--confirm-layout)</value></data>
+  <data name="fix.kind.alpha_added" xml:space="preserve"><value>a 16-bit RGB image can only be written back with a solid Alpha channel added; add --accept-alpha, or fix the DDS alone; nothing was changed</value></data>
+  <data name="fix.kind.grey_write" xml:space="preserve"><value>a grey image can't be written back unchanged; the image and its DDS are unchanged; the DDS can be fixed alone</value></data>
+  <data name="fix.kind.palette_write" xml:space="preserve"><value>a palette image can only be written back as RGB; the image and its DDS are unchanged; the DDS can be fixed alone</value></data>
+  <data name="fix.kind.image_kind" xml:space="preserve"><value>the fixes don't write this kind of image; the file is unchanged</value></data>
+  <data name="fix.kind.timed_out" xml:space="preserve"><value>texconv was stopped after its time limit; the file is unchanged; a longer limit, the GPU encoder or 32 bpp may help</value></data>
+  <data name="fix.kind.texconv_failed" xml:space="preserve"><value>texconv failed; the file is unchanged</value></data>
+  <data name="layout.fix_green_inverted" xml:space="preserve"><value>flipped the green channel back to DirectX</value></data>
+  <data name="layout.fix_swapped" xml:space="preserve"><value>swapped the red and green channels back to DirectX</value></data>
+  <data name="layout.fix_swapped_inverted" xml:space="preserve"><value>flipped the green channel and swapped the red and green channels back to DirectX</value></data>
+  <data name="layout.fix_from_source" xml:space="preserve"><value>rebuilt from the fixed source image</value></data>
+  <data name="dds_format.fix_unorm" xml:space="preserve"><value>now stored as UNORM, not sRGB</value></data>
+  <data name="dds_format.fix_bc7" xml:space="preserve"><value>written as BC7: top level mean error {mean} and 99th percentile {p99}, out of 255</value></data>
 </root>
