@@ -86,10 +86,18 @@ name too.
 
 ```
 ercc check <files or folders>... [--json] [--lang en|zh-CN] [--memory-limit 2|4|8|16|32|unlimited]
-           [--texconv <path>]
+           [--texconv <path>] [--decode-timeout 1|2|5|10|30|unlimited]
 ercc fix <files or folders>... [--select <rule>] [--checks <id,...>] [--confirm-inconclusive] [--confirm-version]
          [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]
          [--memory-limit 2|4|8|16|32|unlimited]
+         for maps: [--texconv <path>] [--source <dds> <image>]... [--use-source <dds>]... [--use-dds <dds>]...
+         [--dds-only] [--confirm-layout] [--confirm-not-normal] [--accept-alpha] [--dds-format r8g8b8a8|bc7]
+         [--bc7-encoder cpu|gpu] [--decode-timeout 1|2|5|10|30|unlimited] [--encode-timeout 5|10|20|30|60|unlimited]
+         [--no-dds-warning] [--no-large-map-warning]
+ercc to-dds <images or folders>... [--texconv <path>] [--confirm-layout] [--confirm-not-normal]
+            [--dds-format r8g8b8a8|bc7] [--bc7-encoder cpu|gpu] [--decode-timeout 1|2|5|10|30|unlimited]
+            [--encode-timeout 5|10|20|30|60|unlimited] [--no-large-map-warning] [--dry-run] [--lang en|zh-CN]
+            [--memory-limit 2|4|8|16|32|unlimited]
 ```
 
 - Folders are searched for `.flver` files, including subfolders, except `_backup` folders, where backups go; of files
@@ -98,8 +106,9 @@ ercc fix <files or folders>... [--select <rule>] [--checks <id,...>] [--confirm-
   `.tif` or `.tiff` files named directly. Each map gets three rows, the layout, the texture format and whether it
   looks like a normal map ([`docs/CHECKS.md`](docs/CHECKS.md#normal-maps)). The maps need texconv, which is not
   included: `--texconv <path>` for one run, or the path saved in Settings. Without it, each map is reported as
-  texconv not set, and the exit code is 2. texconv runs under the same memory limit as `ercc`, and is stopped after
-  5 minutes on one map.
+  texconv not set, and the exit code is 2. texconv runs under the same memory limit as `ercc`. A decode (reading a
+  map) is stopped after the decode time limit: 5 minutes by default (setting `decodeTimeoutMinutes`;
+  `--decode-timeout 1|2|5|10|30|unlimited` for one run).
 - A file larger than 512 MiB is not read: it is reported as too large (the game's largest part is about 6 MB).
 - `ercc` uses at most the memory limit (see [Settings](#settings)); `--memory-limit` sets it for one run, in GB or
   `unlimited`. A file that needs more is reported as needing more memory than the limit, and the other files are
@@ -136,11 +145,60 @@ ercc fix <files or folders>... [--select <rule>] [--checks <id,...>] [--confirm-
 - **The exit code** is 2 when an argument is wrong, or a file can't be read, was refused or failed. Otherwise it is 1
   when a result after the fix is Fail or Inconclusive (in a dry run, a result before the fix), and otherwise 0.
 
+`fix` also fixes normal maps, found as `check` finds them, after the FLVER files
+([`docs/CHECKS.md`](docs/CHECKS.md#normal-map-fixes) says what each fix changes). A folder's `*_n.dds` maps need
+texconv: without it each is reported as texconv not set, and the exit code is 2. With `--checks`, FLVER files are taken
+only when it names a FLVER check, and maps only when it names `layout` or `dds_format`.
+- **Every layout fix asks first:** without `--confirm-layout`, each map's layout fix is listed ("would fix with
+  `--confirm-layout`") and nothing is written; one hint follows the summary. The option confirms every layout fix of
+  the run. A layout fix left for the confirm isn't an error: the exit code follows the result it leaves. An sRGB DDS is
+  relabelled as UNORM with no confirm.
+- **A DDS is fixed through its source image,** named with `--source <dds> <image>` (repeatable), or by itself with
+  `--dds-only`. Through the source, the image is fixed in place and the DDS is rebuilt from it at the DDS's own size
+  and number of levels. Without either, a DDS's layout fix is refused, and the report names both options.
+- **A DDS and its source that differ** (their layout readings, or their sizes) are refused, with every difference,
+  until a choice is made for that pair: `--use-source <dds>` fixes the image and rebuilds the DDS from it, scaled to
+  the DDS's size; `--use-dds <dds>` fixes the DDS by itself and leaves the image as it is.
+- **A map that may not be a normal map** is fixed only with `--confirm-not-normal`.
+- **Writing an image back:** an RGB image stays RGB, and an RGBA image is written as it was read. A 16-bit RGB image can
+  be written back only with a solid alpha channel added, so it is refused unless `--accept-alpha` is given; the
+  refusal leaves the image and its DDS unchanged. Grey and palette images are never written. A fixed PNG loses its
+  colour profile and text chunks and gains texconv's own (gamma 1.0, 72 dpi, "Software: DirectXTex"); its pixels are
+  exact, and the backup keeps the original.
+- **The DDS is written** as 32 bpp (`R8G8B8A8_UNORM`, exact, 4 bytes a pixel) by default, or BC7 (1 byte a pixel, the
+  game's own format, a little loss each time it is written): `--dds-format r8g8b8a8|bc7` for one run, or the setting
+  `fixedMapFormat`. BC7 uses texconv's CPU encoder unless `--bc7-encoder gpu` (or the setting `bc7Encoder`) chooses
+  the GPU's. An encode is stopped after the encode time limit: 20 minutes by default (setting `encodeTimeoutMinutes`;
+  `--encode-timeout 5|10|20|30|60|unlimited`).
+- **Two warnings:** the DDS warning before a DDS is fixed by itself, and the large-map warning before a BC7 write of a
+  map with a side over 2,048 pixels, which can take many minutes. Each prints in full once in a run, then one line for
+  each later map. `--no-dds-warning` and `--no-large-map-warning` leave them out for one run; the settings
+  `warnBeforeDdsReencode` and `warnBeforeLargeBc7` turn them off. Neither removes the need for `--dds-only`.
+- **Backups and the replace** are as for FLVER files: each original is copied to `_backup\<date and time>\` next to it,
+  the new file is decoded again and verified before anything is replaced, and the file is checked again afterwards.
+
+`to-dds` saves images as DDS files: each image named, and the `*_n.png`, `*_n.tga`, `*_n.tif` and `*_n.tiff` images in
+the folders, is saved as `<image name>.dds` beside it, with a full chain of mip levels, in the format `fix` writes.
+- A file of that name is backed up and replaced; otherwise the file is created. Two images that would be saved as one
+  DDS (`a_n.png` and `a_n.tga`): the second in sorted order is refused.
+- An image that reads as a wrong layout is fixed in the DDS only, with `--confirm-layout`; the image itself is never
+  written. Without the option it is listed and not saved.
+- `--confirm-not-normal`, `--no-large-map-warning` and `--dry-run` work as for `fix`.
+- **The exit code** is 2 when an argument is wrong, or an image can't be read, was refused or failed. Otherwise it is 1
+  when an image waited for `--confirm-layout`, or a new DDS's check is Fail or Inconclusive, and otherwise 0.
+
 ## Settings
 The window saves the settings, when Settings is closed with OK, in `%APPDATA%\ERConventionChecker\settings.json`.
 Without that file, or when it can't be read, the defaults apply: the system language, the system theme, no texconv
 path, and a warning before a DDS is re-encoded. The second-tangent choice is saved as `secondTangent`
 (`always`, `copy-where-matched` or `leave`; `always` by default), which `ercc fix` reads too.
+
+The normal-map settings, which `ercc` reads too (the window's controls for them come in a later build):
+- `fixedMapFormat`: `r8g8b8a8` (the default) or `bc7`, the format a fixed map's DDS is written in;
+- `bc7Encoder`: `cpu` (the default) or `gpu`;
+- `decodeTimeoutMinutes`: 1, 2, 5 (the default), 10 or 30, or 0 for no limit;
+- `encodeTimeoutMinutes`: 5, 10, 20 (the default), 30 or 60, or 0 for no limit;
+- `warnBeforeDdsReencode` and `warnBeforeLargeBc7`: the two warnings, both `true` by default.
 
 The memory limit is saved as `memoryLimitGb`: 2, 4, 8, 16 or 32 GB, or 0 for no limit; 2 by default. The window and
 `ercc` set it when they start, so one damaged or very large file can't take the computer's memory: a file that needs
@@ -185,7 +243,9 @@ part. They run only when `ERCC_PARTS` names a folder of unpacked parts and `ERCC
 
 The normal-map tests use maps made from a known height field and a stand-in for texconv. When `ERCC_TEXCONV` names
 texconv.exe, more tests run it; with `ERCC_PARTS` and `ERCC_CONVENTIONS` as well, one compares the layout test on
-every game normal map with er_conventions' `layout_maps.csv`, and damaged copies of a game map go through texconv.
+every game normal map with er_conventions' `layout_maps.csv`, and damaged copies of a game map go through texconv
+and `ercc fix`. A fix regression fixes every game map that reads as a wrong layout, on copies, and checks that each
+reads DirectX afterwards; a sample of maps that pass, corrupted and fixed, must come back bit for bit.
 
 Leak tests run `ercc` (FLVER files and normal maps) and the window's check, Settings and Fix selected 20 times over:
 afterwards the memory must be given back, every closed window collected, and no file left beside the checked files,

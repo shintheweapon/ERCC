@@ -94,6 +94,8 @@ as another layout, so a Fail here is worth a look in game before a fix.
 
 A Fail is capped at Medium.
 
+The fixes for these rows are under [Normal-map fixes](#normal-map-fixes).
+
 ## Select buttons
 In the window, each button replaces the ticks with the rows it names, among the rows the filters show; rows the
 filters hide keep their ticks, and the tick count says how many of them are ticked. Info rows and rows for the whole
@@ -109,7 +111,8 @@ file are never ticked.
 | Clear selection | no row |
 
 The rules are `Selection.Rules` in `src/Core/Checks/Selection.cs`. `ercc fix --select` uses the same rules, written
-with hyphens (`failing-high` for "Select failing (high confidence)"); Clear selection has no rule there.
+with hyphens (`failing-high` for "Select failing (high confidence)"); Clear selection has no rule there. A normal map's
+layout read weakly is Need User Review, which only `all` ticks, so `ercc fix` fixes it only with `--select all`.
 
 ## Fixes
 `ercc fix` fixes the results a rule picks, and the window's Fix selected the rows ticked. Each fixable check has one
@@ -164,5 +167,46 @@ writes the file, counts every face there, so the fix sets it by the game's rule.
 comes back byte for byte, except where two materials' GX lists share their last bytes in the game's file: such lists
 are written in full, with the same content.
 
+## Normal-map fixes
+`ercc fix` fixes a map's layout and an sRGB format (`src/Core/Maps`); `ercc to-dds` saves an image as a DDS, fixing its
+layout in the DDS. The Looks like a normal map row has no fix of its own: when it isn't Pass, every fix of that map
+asks first (`--confirm-not-normal`).
+
+| Row | Fix |
+| --- | --- |
+| Normal-map layout, green inverted | green becomes 65,535 minus green, at 16 bits per channel |
+| Normal-map layout, red and green swapped | red and green are exchanged |
+| Normal-map layout, swapped and inverted | green is inverted, then red and green are exchanged: this undoes a quarter turn of the normals |
+| Texture format, sRGB | the DDS's format number is changed to its UNORM counterpart; no pixel changes |
+
+A Pass, Inconclusive or Info row has no fix. A map turned by half a turn (both channels inverted) reads as DirectX before
+and after, so no fix is offered for it.
+
+**Every layout fix asks first** (`--confirm-layout`, once for the run), whatever its confidence: some of the game's own
+maps read strongly as another layout, so a wrong reading isn't proof of a wrong map.
+
+**A DDS and its source image.** A DDS is fixed through its source image (the image is fixed, then the DDS is rebuilt
+from it with the DDS's own size and number of levels), or by itself. When the two differ, in their layout readings
+(their detail keys) or their sizes, nothing is written for the pair until one is chosen. Through the source, an image
+of another size is scaled by texconv to the DDS's size.
+
+**Writing an image back**, by the image's own header: RGB stays RGB (texconv's `B8G8R8X8_UNORM`), RGBA keeps the format
+it was read as, and 16-bit RGB gains a solid alpha channel only when accepted (`--accept-alpha`), since texconv has no
+16-bit format without one. Grey and palette images are never written.
+
+**Making and verifying the new file.** The fix is made in a temporary folder:
+1. Every level of the DDS is decoded to 16 bits per channel, the layout is undone on each, and the levels are written
+   again: at 32 bpp by the tool itself, or as BC7 by texconv. A DDS rebuilt from its source image, or saved from an
+   image, gets a chain of levels that texconv makes from the image (scaled to the DDS's size when the two differ). For
+   a DDS saved from an image, the chain's top level must equal the image's own values in every channel.
+2. The new file is decoded again and compared with the intended values: exactly at 32 bpp and for images; for BC7,
+   within a mean error of 3.5 and a 99th percentile of 40 (out of 255) at the top level, and 9 and 86 at the smaller
+   levels, over all four channels.
+3. Its top level must read as DirectX, or as the same Inconclusive reading as the file it was made from (a tie, or
+   too flat to test), and never as another layout.
+
+Only then is the original backed up and replaced, as for FLVER files ([Backups and the replace](#fixes)), or the new
+DDS created beside its image, and the map checked again. A file that fails any step is left as it was, with the reason.
+
 ## Numbers
-The checks read the stored 32-bit floats exactly and compute in double precision. A normal map's values are decoded to 16 bits per channel (an 8-bit value v as v x 257, exactly v / 255 once divided by 65,535) and computed in double precision.
+The checks read the stored 32-bit floats exactly and compute in double precision. A normal map's values are decoded to 16 bits per channel (an 8-bit value v as v x 257, exactly v / 255 once divided by 65,535) and computed in double precision. A fixed map written at 32 bpp stores each 16-bit value v as round(v / 257), so an 8-bit map comes back exactly.

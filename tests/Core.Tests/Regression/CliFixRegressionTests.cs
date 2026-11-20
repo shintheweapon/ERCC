@@ -22,7 +22,8 @@ public class CliFixRegressionTests(ITestOutputHelper log)
 
         var output = new StringWriter();
         var error = new StringWriter();
-        int code = CliApp.Run(new[] { "fix", parts, "--dry-run", "--select", "all", "--confirm-inconclusive" },
+        // The FLVER checks only: since phase 5b part 3, ercc fix also takes the folder's normal maps, which have their own regression.
+        int code = CliApp.Run(new[] { "fix", parts, "--dry-run", "--select", "all", "--confirm-inconclusive", "--checks", "winding,tangent,w_rule,cloth_w,normal_w" },
             output, error, CultureInfo.GetCultureInfo("en-GB"), new AppSettings());
         var lines = output.ToString().Split(Environment.NewLine);
 

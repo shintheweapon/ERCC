@@ -123,7 +123,7 @@ public sealed class MapToDds(IFileSystem files, ITexconv texconv, DateTime start
     /// The layout test outcome the new DDS undoes: any wrong layout the image's row reads, whatever its verdict, since
     /// the user asked for this image (as for a trusted source image); null when there is none to undo.
     /// </summary>
-    internal static string? FixOf(ToDdsRequest request) =>
+    public static string? FixOf(ToDdsRequest request) =>
         MapFixRunner.Row(request.Results, LayoutCheck.Id) is { } row && MapFixChoice.IsFixable(row)
         && MapFixChoice.Outcome(row.DetailKey) is { } outcome && MapTransform.Fixable.Contains(outcome) ? outcome : null;
 }

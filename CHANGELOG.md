@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- `ercc fix` fixes normal maps (`docs/CHECKS.md`, Normal-map fixes): a wrong layout (green inverted, red and green
+  swapped, or both) is undone at 16 bits per channel on every level, and an sRGB-typed DDS is relabelled as UNORM.
+  Every layout fix asks first, once for the run (`--confirm-layout`); without it the fixes are listed and nothing is
+  written. A DDS is fixed through its source image (`--source <dds> <image>`: the image is fixed in place and the DDS
+  rebuilt from it) or by itself (`--dds-only`); a DDS and source that differ are refused, with how they differ, until
+  `--use-source <dds>` or `--use-dds <dds>` chooses. A 16-bit RGB image is written back with a solid alpha only with
+  `--accept-alpha`; grey and palette images are never written. The DDS is written as 32 bpp (exact) by default, or
+  BC7 (`--dds-format`, setting `fixedMapFormat`; `--bc7-encoder cpu|gpu`, setting `bc7Encoder`, CPU by default), and
+  is verified before anything is replaced; each original is backed up, as for FLVER files. The DDS warning and a
+  large-map warning (BC7 over 2,048 pixels a side) print in full once in a run, then a line for each later map
+  (`--no-dds-warning`, `--no-large-map-warning`; settings `warnBeforeDdsReencode`, `warnBeforeLargeBc7`).
+- `ercc fix <folder>` now also takes the folder's `*_n.dds` maps, as `ercc check` does, so its exit code can be 1 or 2
+  because of them: 2 for each map when no texconv is set. `--checks` takes `layout` and `dds_format`, and with
+  `--checks` the FLVER files are taken only when it names a FLVER check, the maps only when it names a map check.
+- `ercc to-dds <images or folders>` saves images (named, or `*_n.png`, `*_n.tga`, `*_n.tif` and `*_n.tiff` in folders)
+  as `<image name>.dds` beside them, with a full chain of mip levels; a wrong layout is fixed in the DDS only, with
+  `--confirm-layout`, and the image is never written. An existing DDS of that name is backed up and replaced.
+- texconv's time limits are settings, read by `ercc` and set for one run with an option: a decode stops after
+  `decodeTimeoutMinutes` (1, 2, 5, 10 or 30, or 0 for none; 5 by default; `--decode-timeout`, which `ercc check` takes
+  too), an encode after `encodeTimeoutMinutes` (5, 10, 20, 30 or 60, or 0; 20 by default; `--encode-timeout`).
+  `ercc check` now honours the decode setting, whose default is the 5 minutes it used before.
+
 - `ercc check` checks normal maps: `*_n.dds` files in the folders given, and `.dds`, `.png`, `.tga`, `.tif` or
   `.tiff` files named directly, through texconv (not included; `--texconv <path>` or the saved path). Each map gets
   three rows: Normal-map layout (a port of er_conventions' layout test; another layout read strongly is Fail, at
@@ -10,7 +32,7 @@
   or a mask). On the game's own maps the layout test gives er_conventions' outcomes and tile counts, except one map
   whose red equals its green, which is Inconclusive here. A map's header is checked before texconv runs (a cubemap,
   volume or array, a side over 16,384 pixels, more mip levels than a full chain, or data shorter than announced is
-  refused); texconv runs under the memory limit and is stopped after 5 minutes. The window's Normal maps tab shows
+  refused); texconv runs under the memory limit and is stopped after the decode time limit (5 minutes by default). The window's Normal maps tab shows
   them in a later build.
 - `ercc check` on a folder holding `_n.dds` files now exits 2 when no texconv is set: each map is reported as
   texconv not set, where before the maps were ignored.

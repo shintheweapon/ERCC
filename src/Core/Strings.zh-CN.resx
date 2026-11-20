@@ -36,12 +36,21 @@
   <data name="culling.off" xml:space="preserve"><value>关闭</value></data>
   <data name="culling.mixed" xml:space="preserve"><value>部分面集开启，部分关闭</value></data>
   <data name="cli.usage" xml:space="preserve"><value>用法：ercc check &lt;文件或文件夹&gt;... [--json] [--lang en|zh-CN] [--memory-limit 2|4|8|16|32|unlimited]
-           [--texconv &lt;路径&gt;]
+           [--texconv &lt;路径&gt;] [--decode-timeout 1|2|5|10|30|unlimited]
       （文件夹中取 .flver 文件和 *_n.dds 法线贴图；直接指定的文件：.flver，或 .dds、.png、.tga、.tif、.tiff 贴图）
       ercc fix &lt;文件或文件夹&gt;... [--select all|failing|failing-high|failing-high-medium|low-or-inconclusive]
-           [--checks winding,tangent,w_rule,cloth_w,normal_w] [--confirm-inconclusive] [--confirm-version]
+           [--checks winding,tangent,w_rule,cloth_w,normal_w,layout,dds_format] [--confirm-inconclusive] [--confirm-version]
            [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]
-            [--memory-limit 2|4|8|16|32|unlimited]</value></data>
+           [--memory-limit 2|4|8|16|32|unlimited]
+           用于贴图：[--texconv &lt;路径&gt;] [--source &lt;dds&gt; &lt;图像&gt;]... [--use-source &lt;dds&gt;]... [--use-dds &lt;dds&gt;]...
+           [--dds-only] [--confirm-layout] [--confirm-not-normal] [--accept-alpha] [--dds-format r8g8b8a8|bc7]
+           [--bc7-encoder cpu|gpu] [--decode-timeout 1|2|5|10|30|unlimited] [--encode-timeout 5|10|20|30|60|unlimited]
+           [--no-dds-warning] [--no-large-map-warning]
+      ercc to-dds &lt;图像或文件夹&gt;... [--texconv &lt;路径&gt;] [--confirm-layout] [--confirm-not-normal]
+           [--dds-format r8g8b8a8|bc7] [--bc7-encoder cpu|gpu] [--decode-timeout 1|2|5|10|30|unlimited]
+           [--encode-timeout 5|10|20|30|60|unlimited] [--no-large-map-warning] [--dry-run] [--lang en|zh-CN]
+           [--memory-limit 2|4|8|16|32|unlimited]
+      （文件夹中取 *_n.png、*_n.tga、*_n.tif 和 *_n.tiff 图像；每张图像另存为同一文件夹中的 &lt;图像名&gt;.dds）</value></data>
   <data name="cli.read_error" xml:space="preserve"><value>无法读取：{message}</value></data>
   <data name="cli.internal" xml:space="preserve"><value>{reason}（{message}）</value></data>
   <data name="cli.log" xml:space="preserve"><value>详情：{log}</value></data>
@@ -131,6 +140,21 @@
   <data name="cli.fix.summary" xml:space="preserve"><value>{files} 个文件：{fixed} 个已修复，{nothing} 个无需更改，{not_fixed} 个未修复</value></data>
   <data name="cli.fix.summary_dry" xml:space="preserve"><value>{files} 个文件：{fixed} 个将修复，{nothing} 个无需更改，{not_fixed} 个将不修复</value></data>
   <data name="cli.fix.dry_run_hint" xml:space="preserve"><value>预演：未写入任何文件。如需修复这些文件，请去掉 --dry-run 后运行同一命令。</value></data>
+  <data name="cli.fix.dds_warning" xml:space="preserve"><value>DDS 警告：{file} 将单独修正。该 DDS 会先解码，再重新写入为 {format}。32 位格式无损，但每像素占 4 字节，BC7 只占 1 字节；BC7（--dds-format bc7，或设置 fixedMapFormat）体积更小，也是游戏自身的格式，但每次写入都有少量损失。若之后从未修正的源图像重新导出该 DDS，修正就会被抵消；指定源图像（--source &lt;dds&gt; &lt;图像&gt;）可将两者一并修正。--no-dds-warning 可在本次运行中省略这段提示，窗口的设置中可将其关闭。</value></data>
+  <data name="cli.fix.dds_warning_again" xml:space="preserve"><value>{file}：单独修正，见上方的 DDS 警告</value></data>
+  <data name="cli.fix.large_map_warning" xml:space="preserve"><value>大尺寸贴图警告：{file} 为 {width} x {height}。边长超过 2,048 像素的贴图写为 BC7 可能需要很多分钟，texconv 超过编码时间上限（--encode-timeout，或设置 encodeTimeoutMinutes）后会被终止。32 位格式（--dds-format r8g8b8a8）很快，GPU 编码器（--bc7-encoder gpu）也更快。--no-large-map-warning 可在本次运行中省略这段提示，窗口的设置中可将其关闭。</value></data>
+  <data name="cli.fix.large_map_again" xml:space="preserve"><value>{file}：{width} x {height}，见上方的大尺寸贴图警告</value></data>
+  <data name="cli.fix.format_rgba32" xml:space="preserve"><value>32 位格式</value></data>
+  <data name="cli.fix.format_bc7" xml:space="preserve"><value>BC7</value></data>
+  <data name="cli.fix.unconfirmed" xml:space="preserve"><value>加上 --confirm-layout 即会修正：{detail}</value></data>
+  <data name="cli.fix.unconfirmed_source" xml:space="preserve"><value>加上 --confirm-layout，并指定 --source &lt;dds&gt; &lt;图像&gt; 或 --dds-only，即会修正：{detail}</value></data>
+  <data name="cli.fix.confirm_hint" xml:space="preserve"><value>每项通道修正都需先确认：如需执行上面列出的修正，请加上 --confirm-layout 后运行同一命令。</value></data>
+  <data name="cli.fix.choose_pair" xml:space="preserve"><value>请用 --use-source {dds} 或 --use-dds {dds} 选择使用哪一个</value></data>
+  <data name="cli.to_dds.saved" xml:space="preserve"><value>已另存为 {name}</value></data>
+  <data name="cli.to_dds.summary" xml:space="preserve"><value>{files} 张图像：{fixed} 张已另存为 DDS，{not_fixed} 张未保存</value></data>
+  <data name="cli.to_dds.summary_dry" xml:space="preserve"><value>{files} 张图像：{fixed} 张将另存为 DDS，{not_fixed} 张不会保存</value></data>
+  <data name="cli.to_dds.dry_run_hint" xml:space="preserve"><value>预演：未写入任何文件。如需将这些图像另存为 DDS 文件，请去掉 --dry-run 后运行同一命令。</value></data>
+  <data name="cli.no_image_files" xml:space="preserve"><value>未找到 PNG、TGA 或 TIF 图像。</value></data>
   <data name="fix.kind.changed" xml:space="preserve"><value>文件在检查后已被更改</value></data>
   <data name="fix.kind.missing" xml:space="preserve"><value>文件不存在</value></data>
   <data name="fix.kind.read_only" xml:space="preserve"><value>文件为只读</value></data>
@@ -240,7 +264,7 @@
   <data name="fix.kind.out_of_memory" xml:space="preserve"><value>所需内存超出内存上限；文件未改动；调高上限可能有帮助</value></data>
   <data name="fix.kind.verify_failed" xml:space="preserve"><value>修复后的文件读回后不一致；文件未改动</value></data>
   <data name="fix.kind.bad_source" xml:space="preserve"><value>源图像就是该 DDS 本身，或不是 PNG、TGA 或 TIF</value></data>
-  <data name="fix.kind.needs_source" xml:space="preserve"><value>修正该 DDS 需要其源图像，或改用只修正 DDS 的方式（--dds-only）</value></data>
+  <data name="fix.kind.needs_source" xml:space="preserve"><value>修正该 DDS 需要其源图像（--source &lt;dds&gt; &lt;图像&gt;），或改用只修正 DDS 的方式（--dds-only）</value></data>
   <data name="fix.kind.not_normal" xml:space="preserve"><value>它可能不是法线贴图；如需修正，请加上 --confirm-not-normal</value></data>
   <data name="fix.kind.source_differs" xml:space="preserve"><value>DDS 与其源图像不一致；请选择使用哪一个</value></data>
   <data name="fix.kind.layout_unconfirmed" xml:space="preserve"><value>源图像的修正未经确认（--confirm-layout）</value></data>

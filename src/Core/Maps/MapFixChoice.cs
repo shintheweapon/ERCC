@@ -42,6 +42,18 @@ public static class MapFixChoice
     }
 
     /// <summary>
+    /// The detail key of the fix a wrong layout outcome gets (<c>layout.fix_green_inverted</c> and so on), as the fix's
+    /// outcome words it; null for an outcome no fix undoes.
+    /// </summary>
+    public static string? FixDetailKey(string? outcome) => outcome switch
+    {
+        "directx-" => "layout.fix_green_inverted",
+        "swapped+" => "layout.fix_swapped",
+        "swapped-" => "layout.fix_swapped_inverted",
+        _ => null,
+    };
+
+    /// <summary>
     /// The layout test outcome a layout row's detail key stands for (<c>directx+</c>, <c>directx-</c>, <c>swapped+</c>,
     /// <c>swapped-</c>, <c>tie</c> or <c>untestable</c>), or null for another key.
     /// </summary>

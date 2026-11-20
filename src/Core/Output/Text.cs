@@ -70,6 +70,6 @@ public static partial class Text
         ? Fill(Get("cli.log", culture), new Dictionary<string, object> { ["log"] = written.Path })
         : Fill(Get("cli.log_failed", culture), new Dictionary<string, object> { ["message"] = written.Failure ?? "" });
 
-    [GeneratedRegex(@"\{([a-z_]+)(%|:X)?\}")]
+    [GeneratedRegex(@"\{([a-z_][a-z0-9_]*)(%|:X)?\}")]
     private static partial Regex Placeholder();
 }

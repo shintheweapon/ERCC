@@ -138,6 +138,70 @@ public sealed class MapAloneTests(ITestOutputHelper log) : IDisposable
         Assert.False(Directory.Exists(Path.Combine(folder, "logs")), "a crash log was written");
     }
 
+    static int FixTempFolders() => Directory.EnumerateDirectories(Path.GetTempPath(), MapFixRunner.TempPrefix + "*").Count();
+
+    /// <summary>
+    /// Phase 5b part 3: 20 rounds of <c>ercc fix</c> on maps (a dry run, then a fix, DDS-only and through a source) and
+    /// <c>ercc to-dds</c>, with the fake codec, give back their memory and handles, and leave no temporary folder, no
+    /// temp file beside the files and no crash log.
+    /// </summary>
+    [Fact]
+    public void TwentyRoundsOfMapFixesAndSavesGiveBackTheirMemoryAndHandles()
+    {
+        string texconvPath = Write("texconv.exe", new byte[] { 0 });
+        var wrong = MapTransform.InvertGreen(MapTransformTests.Image("directx+", 256, 128, 8, 8));
+        byte[] Dds32(MapImage m)
+        {
+            using var s = new MemoryStream();
+            DdsWriter.WriteRgba32(s, m);
+            return s.ToArray();
+        }
+        var top = wrong.Levels[0];
+        var png = ImageBytes.Png(top.Width, top.Height, 3, 8, (x, y, c) => DdsWriter.To8((c switch { 0 => top.Red, 1 => top.Green, _ => top.Blue })[y * top.Width + x]));
+        var settings = new AppSettings { TexconvPath = texconvPath, CrashLogFolder = Path.Combine(folder, "logs") };
+        int temps = FixTempFolders();
+        void Round(int round)
+        {
+            string files = Directory.CreateDirectory(Path.Combine(folder, $"fix{round:D2}")).FullName;
+            string alone = Path.Combine(files, "a_n.dds"), pair = Path.Combine(files, "b_n.dds"), source = Path.Combine(files, "b_n.png"), save = Path.Combine(files, "c_n.png");
+            File.WriteAllBytes(alone, Dds32(wrong));
+            File.WriteAllBytes(pair, Dds32(wrong));
+            File.WriteAllBytes(source, png);
+            File.WriteAllBytes(save, png);
+            var codec = new FakeCodec { RealImages = true };
+            CliApp.TestTexconv.Value = (_, _) => codec;
+            try
+            {
+                foreach (var args in new[]
+                {
+                    new[] { "fix", alone, pair, "--source", pair, source, "--select", "all", "--confirm-layout", "--dds-only", "--dry-run" },
+                    new[] { "fix", alone, pair, "--source", pair, source, "--select", "all", "--confirm-layout", "--dds-only" },
+                    new[] { "to-dds", save, "--confirm-layout" },
+                })
+                    Assert.NotEqual(CliApp.Error, CliApp.Run(args, TextWriter.Null, TextWriter.Null, CultureInfo.GetCultureInfo("en-GB"), settings));
+            }
+            finally
+            {
+                CliApp.TestTexconv.Value = null;
+            }
+            var left = Directory.EnumerateFiles(files, "*", SearchOption.AllDirectories).Select(Path.GetFileName)
+                .Where(n => n!.Contains(".ercc-")).ToList();
+            Assert.True(left.Count == 0, string.Join("\n", left));
+            Assert.True(File.Exists(Path.Combine(files, "c_n.dds")));
+            Directory.Delete(files, true);
+        }
+        Round(0);
+        var before = Measure();
+        for (int round = 1; round <= 20; round++)
+            Round(round);
+        var after = Measure();
+        log.WriteLine($"heap {before.Heap >> 10} KiB to {after.Heap >> 10} KiB, handles {before.Handles} to {after.Handles}");
+        Assert.True(after.Heap - before.Heap <= 20 * MiB, $"the heap grew from {before.Heap} to {after.Heap} bytes");
+        Assert.True(after.Handles - before.Handles <= 20, $"handles grew from {before.Handles} to {after.Handles}");
+        Assert.Equal(temps, FixTempFolders());
+        Assert.False(Directory.Exists(Path.Combine(folder, "logs")), "a crash log was written");
+    }
+
     /// <summary>Opt-in (ERCC_PARTS and ERCC_TEXCONV): damaged copies of a game map through the real texconv.</summary>
     [Fact]
     public void DamagedCopiesOfAGameMapGiveRowsOrAReadErrorThroughTheRealTexconv()

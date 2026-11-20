@@ -115,7 +115,8 @@ public sealed class MapFixRunner(IFileSystem files, ITexconv texconv, DateTime s
         }
     }
 
-    internal static bool IsImage(string path) => Path.GetExtension(path).ToLowerInvariant() is ".png" or ".tga" or ".tif" or ".tiff";
+    /// <summary>Whether a path names an image the map fixes take: PNG, TGA or TIF.</summary>
+    public static bool IsImage(string path) => Path.GetExtension(path).ToLowerInvariant() is ".png" or ".tga" or ".tif" or ".tiff";
 
     internal static CheckResult? Row(IReadOnlyList<CheckResult> rows, string check) => rows.FirstOrDefault(r => r.CheckId == check);
 

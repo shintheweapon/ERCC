@@ -185,6 +185,7 @@ public class MemoryLimitOptionTests
     public void TheUsageNamesTheOption()
     {
         foreach (var culture in new[] { ERConventionChecker.Core.Output.Text.English, ERConventionChecker.Core.Output.Text.Chinese })
-            Assert.Equal(2, ERConventionChecker.Core.Output.Text.Get("cli.usage", culture).Split("[--memory-limit 2|4|8|16|32|unlimited]").Length - 1);
+            // check, fix and to-dds (phase 5b part 3).
+            Assert.Equal(3, ERConventionChecker.Core.Output.Text.Get("cli.usage", culture).Split("[--memory-limit 2|4|8|16|32|unlimited]").Length - 1);
     }
 }

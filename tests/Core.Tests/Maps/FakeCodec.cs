@@ -26,6 +26,13 @@ sealed class FakeCodec : ITexconv
     /// <summary>A result to give instead of the call's own, by the call ("decode" or "encode") and the input's name; null goes on.</summary>
     public Func<string, string, TexconvResult?> Interfere { get; init; } = (_, _) => null;
 
+    /// <summary>
+    /// Whether an image encode writes a real image file (<see cref="FakeImages.Write"/>), as texconv does, rather than R16
+    /// DDS bytes under the image's extension; real image files are read either way. Off for part 2's tests, which
+    /// compare the R16 bytes.
+    /// </summary>
+    public bool RealImages { get; init; }
+
     /// <summary>Changes the top level of a chain an encode makes (a texconv that doesn't keep the image's values); none by default.</summary>
     public Func<MapLevel, MapLevel> AlterChainTop { get; init; } = top => top;
 
@@ -61,7 +68,12 @@ sealed class FakeCodec : ITexconv
         if (target.Format == "BC7_UNORM")
             File.WriteAllBytes(output, FakeBc7(new MapImage(image.Levels.Take(target.Levels).ToList())));
         else if (target.FileType != "dds")
-            Save(output, new MapImage(new[] { image.Levels[0] }));
+        {
+            if (RealImages && FakeImages.Write(target.FileType, target.Format, image.Levels[0]) is { } real)
+                File.WriteAllBytes(output, real);
+            else
+                Save(output, new MapImage(new[] { image.Levels[0] }));
+        }
         else
         {
             var chain = Chain(image.Levels[0], target.Width ?? image.Width, target.Height ?? image.Height);
@@ -101,6 +113,8 @@ sealed class FakeCodec : ITexconv
     (MapImage Image, string Format) Load(string path, bool isImage)
     {
         var bytes = File.ReadAllBytes(path);
+        if (!bytes.AsSpan().StartsWith("DDS "u8) && FakeImages.Read(path, bytes) is { } real)
+            return real;
         var info = DdsHeader.Read(Path.GetFileName(path), bytes);
         int at = info.Dx10 ? 148 : 128;
         var levels = new List<MapLevel>();

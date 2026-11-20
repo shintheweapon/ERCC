@@ -8,8 +8,8 @@ using ERConventionChecker.Core.Settings;
 namespace ERConventionChecker.Cli;
 
 /// <summary>
-/// ercc check &lt;files or folders&gt;... [--json] [--lang en|zh-CN] [--texconv &lt;path&gt;], and ercc fix
-/// (<see cref="FixCommand"/>). check takes FLVER files and normal maps (<see cref="InputFiles.Split"/>); a map needs
+/// ercc check &lt;files or folders&gt;... [--json] [--lang en|zh-CN] [--texconv &lt;path&gt;] [--decode-timeout ...], ercc fix
+/// (<see cref="FixCommand"/>) and ercc to-dds (<see cref="ToDdsCommand"/>). check takes FLVER files and normal maps (<see cref="InputFiles.Split"/>); a map needs
 /// texconv, from --texconv or the saved setting, and without it is that map's read error.
 /// check: exit code 0 when every result is Pass or Info,
 /// 1 when any is Fail or Inconclusive (Need User Review alone gives 0), 2 on a read error or a bad argument. Without --lang, the text follows the
@@ -34,6 +34,12 @@ public static class CliApp
 
     /// <summary>The clock the slow-file notice times files with: the system's, or a test's.</summary>
     internal static TimeProvider Clock => TestClock.Value ?? TimeProvider.System;
+
+    /// <summary>
+    /// For tests only: the texconv a run uses in this flow, made from the path and the time limits in force, in place of
+    /// the real one (<see cref="Texconv"/>); nothing else sets it. The path must still name a file.
+    /// </summary>
+    internal static readonly AsyncLocal<Func<string, Core.Maps.TexconvTimes, Core.Maps.ITexconv>?> TestTexconv = new();
 
     /// <summary>
     /// Runs <paramref name="body"/>; an unexpected exception writes a crash log, prints one line to
@@ -94,41 +100,37 @@ public static class CliApp
     {
         var culture = Text.ForSetting(settings.Language, systemCulture);
         bool json = false;
-        string? texconvOption = null;
         var inputs = new List<string>();
         if (args.Length > 0 && args[0] == "fix")
             return FixCommand.Run(args, output, error, culture, settings);
+        if (args.Length > 0 && args[0] == "to-dds")
+            return ToDdsCommand.Run(args, output, error, culture, settings);
         if (args.Length == 0 || args[0] != "check")
             return Usage(error, culture);
-        for (int i = 1; i < args.Length; i++)
+        var (rest, mapOptions, bad) = MapOptions.Take(args[1..], settings, writing: false);
+        if (bad)
+            return Usage(error, culture);
+        for (int i = 0; i < rest.Length; i++)
         {
-            switch (args[i])
+            switch (rest[i])
             {
                 case "--json":
                     json = true;
                     break;
-                case "--lang" when i + 1 < args.Length && args[i + 1] is "en" or "zh-CN":
-                    culture = args[++i] == "en" ? Text.English : Text.Chinese;
-                    break;
-                case "--texconv" when i + 1 < args.Length:
-                    texconvOption = args[++i];
+                case "--lang" when i + 1 < rest.Length && rest[i + 1] is "en" or "zh-CN":
+                    culture = rest[++i] == "en" ? Text.English : Text.Chinese;
                     break;
                 case var a when a.StartsWith("--", StringComparison.Ordinal):
                     return Usage(error, culture);
                 default:
-                    inputs.Add(args[i]);
+                    inputs.Add(rest[i]);
                     break;
             }
         }
         if (inputs.Count == 0)
             return Usage(error, culture);
-        if (ReportMissing(inputs, error, culture))
+        if (ReportMissing(inputs, error, culture) || ReportMissingTexconv(mapOptions.Texconv, error, culture))
             return Error;
-        if (texconvOption != null && !File.Exists(texconvOption))
-        {
-            error.WriteLine(Text.Fill(Text.Get("cli.texconv_missing", culture), new Dictionary<string, object> { ["path"] = texconvOption }));
-            return Error;
-        }
         var (flverInputs, mapInputs) = InputFiles.Split(inputs);
         var files = FileDiscovery.FlverFiles(flverInputs);
         var maps = FileDiscovery.NormalMapFiles(mapInputs);
@@ -137,7 +139,7 @@ public static class CliApp
             error.WriteLine(Text.Get("cli.no_check_files", culture));
             return Error;
         }
-        var (texconv, noTexconv) = Texconv(texconvOption ?? settings.TexconvPath);
+        var (texconv, noTexconv) = Texconv(mapOptions.TexconvPath(settings), mapOptions.Times);
         List<ResultsJson.FileOutcome> outcomes;
         using (var slow = new SlowFileNotice(error, culture, Clock))
             outcomes = files.Select(file =>
@@ -164,11 +166,23 @@ public static class CliApp
         return outcomes.SelectMany(o => o.Results).Any(r => r.Verdict is Verdict.Fail or Verdict.Inconclusive) ? Found : AllPass;
     }
 
-    /// <summary>texconv at <paramref name="path"/>, or none, with the message a map then gets: not set, or not found at the path.</summary>
-    static (Core.Maps.ITexconv? Texconv, string NoTexconv) Texconv(string path) =>
+    /// <summary>
+    /// texconv at <paramref name="path"/> under the time limits <paramref name="times"/>, or none, with the message a map
+    /// then gets: not set, or not found at the path.
+    /// </summary>
+    internal static (Core.Maps.ITexconv? Texconv, string NoTexconv) Texconv(string path, Core.Maps.TexconvTimes times) =>
         path.Length == 0 ? (null, Core.Maps.MapFiles.NotSet)
-        : File.Exists(path) ? (new Core.Maps.TexconvProcess(path), Core.Maps.MapFiles.NotSet)
+        : File.Exists(path) ? (TestTexconv.Value?.Invoke(path, times) ?? new Core.Maps.TexconvProcess(path, times), Core.Maps.MapFiles.NotSet)
         : (null, $"texconv not found at {path}");
+
+    /// <summary>Writes a line when <c>--texconv</c> names no file; true when it did.</summary>
+    internal static bool ReportMissingTexconv(string? texconvOption, TextWriter error, CultureInfo culture)
+    {
+        if (texconvOption == null || File.Exists(texconvOption))
+            return false;
+        error.WriteLine(Text.Fill(Text.Get("cli.texconv_missing", culture), new Dictionary<string, object> { ["path"] = texconvOption }));
+        return true;
+    }
 
     /// <summary>Writes a line for each input that is neither a file nor a folder; true when there was one.</summary>
     internal static bool ReportMissing(IEnumerable<string> inputs, TextWriter error, CultureInfo culture)
