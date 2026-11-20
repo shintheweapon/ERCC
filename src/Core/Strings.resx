@@ -97,7 +97,7 @@
   <data name="gui.settings.browse" xml:space="preserve"><value>Browse</value></data>
   <data name="gui.settings.texconv_note" xml:space="preserve"><value>Not included with this tool. Needed for the Normal maps tab.</value></data>
   <data name="gui.settings.warnings" xml:space="preserve"><value>Warnings</value></data>
-  <data name="gui.settings.dds_warning" xml:space="preserve"><value>Warn before re-encoding a DDS</value></data>
+  <data name="gui.settings.dds_warning" xml:space="preserve"><value>Warn before fixing a DDS by itself</value></data>
   <data name="gui.settings.backups" xml:space="preserve"><value>Backups</value></data>
   <data name="gui.settings.backup_note" xml:space="preserve"><value>Originals are copied to _backup\&lt;date and time&gt;\ next to each file before any fix.</value></data>
   <data name="gui.settings.theme" xml:space="preserve"><value>Theme</value></data>
@@ -231,6 +231,26 @@
   <data name="gui.settings.memory.unlimited" xml:space="preserve"><value>No limit</value></data>
   <data name="gui.settings.memory_note" xml:space="preserve"><value>This computer has {total} of memory; the limit in force now is {now}. A file that needs more than the limit is reported and the other files go on; a higher limit may let it through. With no limit, one file may use all of this computer's memory.</value></data>
   <data name="gui.settings.memory_later" xml:space="preserve"><value>The lower memory limit applies the next time the tool starts.</value></data>
+  <data name="gui.settings.tab.general" xml:space="preserve"><value>General</value></data>
+  <data name="gui.settings.tab.flver" xml:space="preserve"><value>FLVER fixes</value></data>
+  <data name="gui.settings.tab.maps" xml:space="preserve"><value>Normal maps</value></data>
+  <data name="gui.settings.map_format" xml:space="preserve"><value>Fixed maps are written as</value></data>
+  <data name="gui.settings.map_format.r8g8b8a8" xml:space="preserve"><value>32 bpp R8G8B8A8_UNORM: exact, about 4 times the size of BC7 (default)</value></data>
+  <data name="gui.settings.map_format.bc7" xml:space="preserve"><value>BC7_UNORM: smaller, the game's own format, with a little loss each time it is written</value></data>
+  <data name="gui.settings.bc7_encoder" xml:space="preserve"><value>BC7 encoder</value></data>
+  <data name="gui.settings.bc7_encoder.cpu" xml:space="preserve"><value>CPU: slower, closer to the original (default)</value></data>
+  <data name="gui.settings.bc7_encoder.gpu" xml:space="preserve"><value>GPU: faster, with a little more loss</value></data>
+  <data name="gui.settings.bc7_encoder_note" xml:space="preserve"><value>Used only when BC7 is chosen above.</value></data>
+  <data name="gui.settings.decode_time" xml:space="preserve"><value>Time limit to read a map</value></data>
+  <data name="gui.settings.encode_time" xml:space="preserve"><value>Time limit to write a map</value></data>
+  <data name="gui.settings.minutes" xml:space="preserve"><value>{minutes} min</value></data>
+  <data name="gui.settings.no_time_limit" xml:space="preserve"><value>No limit</value></data>
+  <data name="gui.settings.time_note" xml:space="preserve"><value>texconv is stopped after this long, and that map is reported and left unchanged; the other files go on.</value></data>
+  <data name="gui.settings.large_map_warning" xml:space="preserve"><value>Warn before a BC7 write of a map over 2,048 pixels a side</value></data>
+  <data name="gui.settings.texconv_version" xml:space="preserve"><value>Version found: {version}</value></data>
+  <data name="gui.settings.texconv_checking" xml:space="preserve"><value>Checking the version...</value></data>
+  <data name="gui.settings.texconv_no_file" xml:space="preserve"><value>No file at this path</value></data>
+  <data name="gui.settings.texconv_no_version" xml:space="preserve"><value>texconv didn't report a version</value></data>
   <data name="gui.file_in_folder" xml:space="preserve"><value>{name} ({folder})</value></data>
   <data name="gui.status.slow" xml:space="preserve"><value>{file} has taken over {seconds} s; it may be very large or damaged. Cancel stops after this file.</value></data>
   <data name="gui.status.stopping" xml:space="preserve"><value>Stopping after the current file.</value></data>

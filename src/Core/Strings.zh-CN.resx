@@ -97,7 +97,7 @@
   <data name="gui.settings.browse" xml:space="preserve"><value>浏览</value></data>
   <data name="gui.settings.texconv_note" xml:space="preserve"><value>本工具不附带。法线贴图页需要它。</value></data>
   <data name="gui.settings.warnings" xml:space="preserve"><value>警告</value></data>
-  <data name="gui.settings.dds_warning" xml:space="preserve"><value>重新编码 DDS 前提醒</value></data>
+  <data name="gui.settings.dds_warning" xml:space="preserve"><value>单独修正 DDS 前提醒</value></data>
   <data name="gui.settings.backups" xml:space="preserve"><value>备份</value></data>
   <data name="gui.settings.backup_note" xml:space="preserve"><value>修复前，原文件会复制到各文件旁的 _backup\&lt;日期时间&gt;\ 中。</value></data>
   <data name="gui.settings.theme" xml:space="preserve"><value>主题</value></data>
@@ -231,6 +231,26 @@
   <data name="gui.settings.memory.unlimited" xml:space="preserve"><value>不限</value></data>
   <data name="gui.settings.memory_note" xml:space="preserve"><value>本机内存 {total}，当前生效的上限为 {now}。所需内存超出上限的文件会单独报告，其他文件照常处理；调高上限可能让它通过。不限时，单个文件可能占满本机内存。</value></data>
   <data name="gui.settings.memory_later" xml:space="preserve"><value>调低的内存上限将在下次启动时生效。</value></data>
+  <data name="gui.settings.tab.general" xml:space="preserve"><value>常规</value></data>
+  <data name="gui.settings.tab.flver" xml:space="preserve"><value>FLVER 修复</value></data>
+  <data name="gui.settings.tab.maps" xml:space="preserve"><value>法线贴图</value></data>
+  <data name="gui.settings.map_format" xml:space="preserve"><value>修复后的贴图写为</value></data>
+  <data name="gui.settings.map_format.r8g8b8a8" xml:space="preserve"><value>32 位 R8G8B8A8_UNORM：无损，大小约为 BC7 的 4 倍（默认）</value></data>
+  <data name="gui.settings.map_format.bc7" xml:space="preserve"><value>BC7_UNORM：体积更小，与游戏自带格式相同，每次写入略有损失</value></data>
+  <data name="gui.settings.bc7_encoder" xml:space="preserve"><value>BC7 编码器</value></data>
+  <data name="gui.settings.bc7_encoder.cpu" xml:space="preserve"><value>CPU：较慢，更接近原图（默认）</value></data>
+  <data name="gui.settings.bc7_encoder.gpu" xml:space="preserve"><value>GPU：较快，损失略多</value></data>
+  <data name="gui.settings.bc7_encoder_note" xml:space="preserve"><value>仅在上方选择 BC7 时使用。</value></data>
+  <data name="gui.settings.decode_time" xml:space="preserve"><value>读取贴图的时间上限</value></data>
+  <data name="gui.settings.encode_time" xml:space="preserve"><value>写入贴图的时间上限</value></data>
+  <data name="gui.settings.minutes" xml:space="preserve"><value>{minutes} 分钟</value></data>
+  <data name="gui.settings.no_time_limit" xml:space="preserve"><value>不限</value></data>
+  <data name="gui.settings.time_note" xml:space="preserve"><value>texconv 超过此时长即被终止，该贴图会单独报告且保持不变，其他文件照常处理。</value></data>
+  <data name="gui.settings.large_map_warning" xml:space="preserve"><value>以 BC7 写入边长超过 2048 像素的贴图前提醒</value></data>
+  <data name="gui.settings.texconv_version" xml:space="preserve"><value>检测到的版本：{version}</value></data>
+  <data name="gui.settings.texconv_checking" xml:space="preserve"><value>正在检查版本…</value></data>
+  <data name="gui.settings.texconv_no_file" xml:space="preserve"><value>此路径下没有文件</value></data>
+  <data name="gui.settings.texconv_no_version" xml:space="preserve"><value>texconv 未报告版本</value></data>
   <data name="gui.file_in_folder" xml:space="preserve"><value>{name}（{folder}）</value></data>
   <data name="gui.status.slow" xml:space="preserve"><value>{file} 已用时超过 {seconds} 秒，可能过大或已损坏。点“取消”会在此文件完成后停止。</value></data>
   <data name="gui.status.stopping" xml:space="preserve"><value>将在当前文件完成后停止。</value></data>

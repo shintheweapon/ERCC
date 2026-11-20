@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Settings is in three tabs: General (language, theme, memory limit, backups), FLVER fixes (the second tangent) and
+  Normal maps. The Normal maps tab has the texconv path with the version texconv reports, and controls for every
+  normal-map setting: the format fixed maps are written in (32 bpp or BC7), the BC7 encoder (CPU or GPU), the time
+  limits to read and to write a map, and both warnings. The DDS warning's checkbox now reads "Warn before fixing a DDS
+  by itself" (it was "Warn before re-encoding a DDS"); the setting is the same.
+
 - `ercc fix` fixes normal maps (`docs/CHECKS.md`, Normal-map fixes): a wrong layout (green inverted, red and green
   swapped, or both) is undone at 16 bits per channel on every level, and an sRGB-typed DDS is relabelled as UNORM.
   Every layout fix asks first, once for the run (`--confirm-layout`); without it the fixes are listed and nothing is

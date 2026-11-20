@@ -208,12 +208,20 @@ internal partial class MainWindow : Window
     /// </summary>
     internal Func<int, MemoryLimit.Outcome> ApplyMemoryLimit { get; init; } = _ => MemoryLimit.Outcome.FromEnvironment;
 
+    /// <summary>
+    /// How Settings finds texconv's version (<see cref="SettingsWindow.TexconvVersion"/>); null keeps Settings' own,
+    /// which runs texconv. Tests give their own, so no window test runs a program.
+    /// </summary>
+    internal Func<string, string?>? TexconvVersion { get; init; }
+
     /// <summary>Raised when Settings has loaded, so a test can answer it as a user would.</summary>
     internal event Action<SettingsWindow>? SettingsOpened;
 
     void OnSettings(object sender, RoutedEventArgs e)
     {
-        var dialog = new SettingsWindow(settings, culture, systemCulture, system);
+        var dialog = TexconvVersion is { } version
+            ? new SettingsWindow(settings, culture, systemCulture, system) { TexconvVersion = version }
+            : new SettingsWindow(settings, culture, systemCulture, system);
         // A window can own a dialog only once it is shown (tests build windows they never show).
         if (IsVisible)
             dialog.Owner = this;

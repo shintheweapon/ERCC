@@ -105,12 +105,20 @@ public sealed class ScreenshotTests : IDisposable
             await run;
             window.Close();
 
-            var dialog = new SettingsWindow(settings, Core.Output.Text.ForSetting(language, SystemCulture), SystemCulture, () => new SystemLook(false, false))
+            // Each tab; the Normal maps tab with a texconv path and its version line (the seam's: no texconv runs).
+            var dialog = new SettingsWindow(settings with { TexconvPath = texconv }, Core.Output.Text.ForSetting(language, SystemCulture),
+                SystemCulture, () => new SystemLook(false, false))
             {
                 WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40,
+                TexconvVersion = _ => "2026.5.8.1",
             };
             dialog.Show();
-            Save(dialog, $"settings_{name}");
+            await dialog.VersionShown;
+            foreach (var (tab, tabName) in dialog.TabItems.Zip(new[] { "general", "flver", "maps" }))
+            {
+                tab.IsSelected = true;
+                Save(dialog, $"settings_{tabName}_{name}");
+            }
             dialog.Close();
 
             // The longest second-tangent label, as the box shows it when chosen.
@@ -120,6 +128,7 @@ public sealed class ScreenshotTests : IDisposable
                 WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40,
             };
             dialog.Show();
+            dialog.TabItems[1].IsSelected = true;
             Save(dialog, $"settings_second_tangent_matched_{name}");
             dialog.Close();
         }
@@ -227,13 +236,13 @@ public sealed class ScreenshotTests : IDisposable
         Sta.Settle(System.Windows.Threading.DispatcherPriority.ContextIdle);
         // A busy machine can give a capture before the window has drawn (seen once in a full run, and again with the
         // Core regressions running beside this test): wait, let it draw, and capture again.
-        var image = Capture(handle);
+        var image = SteadyCapture(handle);
         for (int retry = 0; retry < CaptureRetries && IsBlank(image); retry++)
         {
             Thread.Sleep(200);
             Sta.Settle(System.Windows.Threading.DispatcherPriority.Render);
             Sta.Settle(System.Windows.Threading.DispatcherPriority.ContextIdle);
-            image = Capture(handle);
+            image = SteadyCapture(handle);
         }
         Assert.False(IsBlank(image), $"{name}: the picture is still blank below the title bar after {CaptureRetries} more captures");
         var encoder = new PngBitmapEncoder();
@@ -242,8 +251,43 @@ public sealed class ScreenshotTests : IDisposable
         encoder.Save(file);
     }
 
+    /// <summary>
+    /// A capture once the window's picture holds still: captures a moment apart until two in a row are the same, at most
+    /// <see cref="SteadyTries"/> times. WPF draws on its own render thread, which an idle dispatcher doesn't wait for: a
+    /// Settings tab selected just before was captured as the previous tab, even after the dispatcher settled (5c part 2
+    /// probe), likely because that thread hadn't drawn the new tab yet.
+    /// </summary>
+    internal static BitmapSource SteadyCapture(IntPtr handle)
+    {
+        var image = Capture(handle);
+        for (int i = 0; i < SteadyTries; i++)
+        {
+            Thread.Sleep(100);
+            Sta.Settle(System.Windows.Threading.DispatcherPriority.ContextIdle);
+            var next = Capture(handle);
+            if (SamePixels(image, next))
+                return next;
+            image = next;
+        }
+        return image;
+    }
+
+    const int SteadyTries = 20;
+
+    static bool SamePixels(BitmapSource a, BitmapSource b)
+    {
+        if (a.PixelWidth != b.PixelWidth || a.PixelHeight != b.PixelHeight)
+            return false;
+        int stride = a.PixelWidth * 4;
+        var pa = new byte[stride * a.PixelHeight];
+        var pb = new byte[pa.Length];
+        new FormatConvertedBitmap(a, System.Windows.Media.PixelFormats.Bgra32, null, 0).CopyPixels(pa, stride, 0);
+        new FormatConvertedBitmap(b, System.Windows.Media.PixelFormats.Bgra32, null, 0).CopyPixels(pb, stride, 0);
+        return pa.AsSpan().SequenceEqual(pb);
+    }
+
     /// <summary>The window as PrintWindow draws it, title bar included.</summary>
-    static BitmapSource Capture(IntPtr handle)
+    internal static BitmapSource Capture(IntPtr handle)
     {
         Assert.True(GetWindowRect(handle, out var r));
         int width = r.Right - r.Left, height = r.Bottom - r.Top;

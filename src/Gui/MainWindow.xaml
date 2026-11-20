@@ -6,32 +6,12 @@
         Width="1200" Height="680" MinWidth="820" MinHeight="460"
         WindowStartupLocation="CenterScreen" AllowDrop="True">
   <Window.Resources>
+    <ResourceDictionary>
+    <ResourceDictionary.MergedDictionaries>
+      <ResourceDictionary Source="Styles.xaml" />
+    </ResourceDictionary.MergedDictionaries>
     <BooleanToVisibilityConverter x:Key="Visible" />
     <local:NonEmptyToVisible x:Key="NonEmpty" />
-
-    <!-- Tabs as plain text: the selected one is underlined in the accent colour. -->
-    <Style x:Key="PlainTab" TargetType="TabItem">
-      <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="TabItem">
-            <Border x:Name="Line" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,2"
-                    Padding="2,4,2,6" Margin="0,0,24,0">
-              <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" />
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="Line" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-              </Trigger>
-              <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
 
     <!-- Cell text: centred vertically, cut with an ellipsis. -->
     <Style x:Key="CellText" TargetType="TextBlock">
@@ -180,6 +160,7 @@
         </DataTrigger>
       </DataTemplate.Triggers>
     </DataTemplate>
+    </ResourceDictionary>
   </Window.Resources>
 
   <DockPanel Margin="16,12,16,10">

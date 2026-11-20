@@ -206,6 +206,30 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
     });
 
     [ScreenshotFact]
+    public void RealClicksOpenTheNormalMapsTabAndMoveTheReadTimeSlider() => Sta.Run(async () =>
+    {
+        // From 5 minutes (the third of six stops) the middle of the track is to the right, so the first click moves the
+        // thumb to 10 minutes; the thumb is then past the middle, so the second click moves it back.
+        var dialog = new SettingsWindow(new AppSettings(), Core.Output.Text.English, English, () => new SystemLook(false, false))
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40,
+            TexconvVersion = _ => null,
+        };
+        dialog.Show();
+        Sta.Settle();
+        await RealMouse.Click(dialog.TabItems[2]);
+        Assert.True(dialog.TabItems[2].IsSelected, "the click didn't open the Normal maps tab");
+        var limits = new List<int>();
+        for (int i = 0; i < 2; i++)
+        {
+            await RealMouse.Click(dialog.DecodeChoice.Control);
+            limits.Add(dialog.Result.DecodeTimeoutMinutes);
+        }
+        Assert.Equal(new[] { 10, 5 }, limits);
+        dialog.Close();
+    });
+
+    [ScreenshotFact]
     public void TheRealWheelScrollsALongListBothWaysAndLeavesEveryFileOpen() => Sta.Run(async () =>
     {
         var window = await Shown(Samples.ManyOutcomes(20));

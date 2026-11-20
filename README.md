@@ -78,9 +78,13 @@ name too.
   status line: it may be very large or damaged.
 - The Normal maps tab asks for the path to texconv, which is not included. `ercc check` already checks normal maps
   (below); the tab shows them in a later build.
-- Settings has the language (System, English or 中文) and the theme (System, Light or Dark), both shown at once, the
-  texconv path, the DDS warning, what fixes do with the second tangent (the three choices of `--second-tangent`,
-  below) and a note on backups.
+- Settings has three tabs:
+  - **General:** the language (System, English or 中文) and the theme (System, Light or Dark), both shown at once,
+    the memory limit and a note on backups;
+  - **FLVER fixes:** what fixes do with the second tangent (the three choices of `--second-tangent`, below);
+  - **Normal maps:** the texconv path, with the version texconv reports (or why there is none); the format fixed maps
+    are written in; the BC7 encoder; the time limits to read and to write a map; and the two warnings (see
+    [Settings](#settings)).
 
 ### The command line
 
@@ -190,10 +194,11 @@ the folders, is saved as `<image name>.dds` beside it, with a full chain of mip 
 ## Settings
 The window saves the settings, when Settings is closed with OK, in `%APPDATA%\ERConventionChecker\settings.json`.
 Without that file, or when it can't be read, the defaults apply: the system language, the system theme, no texconv
-path, and a warning before a DDS is re-encoded. The second-tangent choice is saved as `secondTangent`
-(`always`, `copy-where-matched` or `leave`; `always` by default), which `ercc fix` reads too.
+path, and both warnings on: before a DDS is fixed by itself, and before a BC7 write of a map over 2,048 pixels a
+side. The second-tangent choice is saved as `secondTangent` (`always`, `copy-where-matched` or `leave`; `always` by
+default), which `ercc fix` reads too.
 
-The normal-map settings, which `ercc` reads too (the window's controls for them come in a later build):
+The normal-map settings, which `ercc` reads too, and which Settings' Normal maps tab sets:
 - `fixedMapFormat`: `r8g8b8a8` (the default) or `bc7`, the format a fixed map's DDS is written in;
 - `bc7Encoder`: `cpu` (the default) or `gpu`;
 - `decodeTimeoutMinutes`: 1, 2, 5 (the default), 10 or 30, or 0 for no limit;
