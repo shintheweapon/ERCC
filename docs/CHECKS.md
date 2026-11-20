@@ -1,6 +1,7 @@
 # The checks
 
-Every check looks at one mesh at a time and gives one result: Pass, Need User Review (unusual, but seen in the game's
+Every FLVER check looks at one mesh at a time and gives one result (normal maps are checked as a whole: see
+[Normal maps](#normal-maps)): Pass, Need User Review (unusual, but seen in the game's
 own files), Fail (a real deviation), Inconclusive (nothing could be counted) or Info (a value with no right or
 wrong). The conventions, and how widely they hold on the game's own files, are in
 er_conventions' table of conventions. The code is in `src/Core/Checks`.
@@ -62,6 +63,36 @@ Each Pass, Need User Review or Fail gets the lowest of three levels:
     puts no cap.
 
 Inconclusive and Info results have no confidence.
+
+## Normal maps
+`ercc check` checks normal maps too: `*_n.dds` files in the folders it is given, and `.dds`, `.png`, `.tga`, `.tif`
+or `.tiff` files named directly. texconv (not included) decodes each map's top level; the checks read the stored
+values, 8 or 16 bits per channel, as numbers from 0 to 1. The code is in `src/Core/Maps`. Each map gets three rows,
+with no mesh index:
+
+| Check | Result |
+| --- | --- |
+| Normal-map layout | Pass when the map reads as DirectX (red along +U, green along +V). Another layout read strongly is Fail, at most Medium; read weakly, Need User Review, Low. Inconclusive when the map is too flat to test, or when red and green move alike so the two pairings can't be told apart. |
+| Texture format | Info naming a DDS's format, or an image's file type and bits per channel. Fail, at most Medium, for a DDS stored as sRGB: the game likely reads it through a gamma curve, which bends the normals (not verified in game). Inconclusive for a signed format, which isn't supported; the other two rows aren't given. |
+| Looks like a normal map | Need User Review, Low, when the map is tilted enough to tell (a mean tilt of 0.05 or more) and red and green move together (a correlation of 0.6 or more, or one of them doesn't vary), as in a colour map or a mask. Pass otherwise. |
+
+**The layout test** is a port of er_conventions' `checks/layout.py`. For a height field, the partial derivative of
+red along V equals that of green along U in the DirectX layout. The test compares two pairings over the pixels with
+the most detail: the DirectX pairing (red along V with green along U) and the swapped pairing (red along U with green
+along V). The stronger correlation wins, and its sign says whether green runs along +V or is inverted. The whole map
+gives the reading, and tiles of 256 x 256 pixels are tested the same way; a tile whose two channels are both nearly
+flat (standard deviation under 0.03), or that is under 2 pixels across, is skipped.
+
+A reading other than DirectX is strong when the margin between the two pairings' correlations (as sizes) is at
+least 0.10 and at least 90% of the tested tiles agree with the whole map. Some of the game's own maps read strongly
+as another layout, so a Fail here is worth a look in game before a fix.
+
+**Layout confidence** is the lowest of three caps, set on the game's own maps:
+- **Tiles tested:** under 2 gives Low, 2 to 7 gives Medium.
+- **The margin:** under 0.05 gives Low, 0.05 to under 0.10 gives Medium.
+- **Tiles agreeing with the whole map:** under 75% gives Low, 75% to under 90% gives Medium.
+
+A Fail is capped at Medium.
 
 ## Select buttons
 In the window, each button replaces the ticks with the rows it names, among the rows the filters show; rows the
@@ -134,4 +165,4 @@ comes back byte for byte, except where two materials' GX lists share their last 
 are written in full, with the same content.
 
 ## Numbers
-The checks read the stored 32-bit floats exactly and compute in double precision.
+The checks read the stored 32-bit floats exactly and compute in double precision. A normal map's values are decoded to 16 bits per channel (an 8-bit value v as v x 257, exactly v / 255 once divided by 65,535) and computed in double precision.

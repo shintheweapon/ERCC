@@ -36,6 +36,8 @@
   <data name="culling.off" xml:space="preserve"><value>off</value></data>
   <data name="culling.mixed" xml:space="preserve"><value>on in some face sets, off in others</value></data>
   <data name="cli.usage" xml:space="preserve"><value>Usage: ercc check &lt;files or folders&gt;... [--json] [--lang en|zh-CN] [--memory-limit 2|4|8|16|32|unlimited]
+            [--texconv &lt;path&gt;]
+       (folders give .flver files and *_n.dds normal maps; files named: .flver, or .dds, .png, .tga, .tif, .tiff maps)
        ercc fix &lt;files or folders&gt;... [--select all|failing|failing-high|failing-high-medium|low-or-inconclusive]
             [--checks winding,tangent,w_rule,cloth_w,normal_w] [--confirm-inconclusive] [--confirm-version]
             [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]
@@ -46,6 +48,8 @@
   <data name="cli.log_failed" xml:space="preserve"><value>the details couldn't be saved: {message}</value></data>
   <data name="cli.crash" xml:space="preserve"><value>ercc stopped: something went wrong ({message}). {details}</value></data>
   <data name="cli.no_files" xml:space="preserve"><value>No .flver files found.</value></data>
+  <data name="cli.no_check_files" xml:space="preserve"><value>No .flver files or normal maps found.</value></data>
+  <data name="cli.texconv_missing" xml:space="preserve"><value>texconv not found: {path}</value></data>
   <data name="cli.summary" xml:space="preserve"><value>{files} files: {pass} pass, {review} need user review, {fail} fail, {inconclusive} inconclusive, {errors} not read</value></data>
   <data name="cli.mesh" xml:space="preserve"><value>mesh</value></data>
   <data name="gui.title" xml:space="preserve"><value>ER Convention Checker</value></data>

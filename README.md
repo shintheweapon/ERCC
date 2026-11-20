@@ -76,7 +76,8 @@ name too.
   end while the files are being found), and Cancel stops it and keeps the list as it was. Cancel stops a check or
   fix after the file in hand, never halfway through a file. A file that has taken over a minute is named in the
   status line: it may be very large or damaged.
-- The Normal maps tab asks for the path to texconv, which is not included; its checks come in a later build.
+- The Normal maps tab asks for the path to texconv, which is not included. `ercc check` already checks normal maps
+  (below); the tab shows them in a later build.
 - Settings has the language (System, English or 中文) and the theme (System, Light or Dark), both shown at once, the
   texconv path, the DDS warning, what fixes do with the second tangent (the three choices of `--second-tangent`,
   below) and a note on backups.
@@ -85,6 +86,7 @@ name too.
 
 ```
 ercc check <files or folders>... [--json] [--lang en|zh-CN] [--memory-limit 2|4|8|16|32|unlimited]
+           [--texconv <path>]
 ercc fix <files or folders>... [--select <rule>] [--checks <id,...>] [--confirm-inconclusive] [--confirm-version]
          [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]
          [--memory-limit 2|4|8|16|32|unlimited]
@@ -92,13 +94,20 @@ ercc fix <files or folders>... [--select <rule>] [--checks <id,...>] [--confirm-
 
 - Folders are searched for `.flver` files, including subfolders, except `_backup` folders, where backups go; of files
   with the same name, the first in sorted order is checked. A file named directly is checked wherever it is.
+- `check` also takes normal maps: `*_n.dds` files in the folders, by the same rules, and `.dds`, `.png`, `.tga`,
+  `.tif` or `.tiff` files named directly. Each map gets three rows, the layout, the texture format and whether it
+  looks like a normal map ([`docs/CHECKS.md`](docs/CHECKS.md#normal-maps)). The maps need texconv, which is not
+  included: `--texconv <path>` for one run, or the path saved in Settings. Without it, each map is reported as
+  texconv not set, and the exit code is 2. texconv runs under the same memory limit as `ercc`, and is stopped after
+  5 minutes on one map.
 - A file larger than 512 MiB is not read: it is reported as too large (the game's largest part is about 6 MB).
 - `ercc` uses at most the memory limit (see [Settings](#settings)); `--memory-limit` sets it for one run, in GB or
   `unlimited`. A file that needs more is reported as needing more memory than the limit, and the other files are
   still checked; a higher limit may let it through.
 - A file that has taken over a minute is named on standard error, once: it may be very large or damaged.
 - The text is in English or Simplified Chinese: the language given with `--lang`, or else the saved language setting
-  (see [Settings](#settings)), which by default follows the system language. `--json` writes JSON with English keys; a row for the whole file has `mesh` null.
+  (see [Settings](#settings)), which by default follows the system language. `--json` writes JSON with English keys;
+  each file has a `kind`, `flver` or `normal_map`; a row for the whole file, and every row of a map, has `mesh` null.
 - The exit code of `check` is 0 when every result is Pass, Need User Review or Info, 1 when any is Fail or
   Inconclusive, and 2 when a file can't be read, a file hits an unexpected error, or an argument is wrong.
 - A file that hits an unexpected error is reported as "could not be checked", with the path of its crash log (see
@@ -174,8 +183,13 @@ part. They run only when `ERCC_PARTS` names a folder of unpacked parts and `ERCC
 `ERCC_SCREENSHOTS` names a folder, a screenshot test saves every tab and dialog there in English and Chinese, and with
 `ERCC_PARTS` also the results on the game's parts.
 
-Leak tests run `ercc` and the window's check, Settings and Fix selected 20 times over: afterwards the memory must be
-given back, every closed window collected, and no file left beside the checked files. The window's tests compare the
-handles they keep with what WPF keeps for as many plain windows.
+The normal-map tests use maps made from a known height field and a stand-in for texconv. When `ERCC_TEXCONV` names
+texconv.exe, more tests run it; with `ERCC_PARTS` and `ERCC_CONVENTIONS` as well, one compares the layout test on
+every game normal map with er_conventions' `layout_maps.csv`, and damaged copies of a game map go through texconv.
+
+Leak tests run `ercc` (FLVER files and normal maps) and the window's check, Settings and Fix selected 20 times over:
+afterwards the memory must be given back, every closed window collected, and no file left beside the checked files,
+no temporary folder and no texconv still running. The window's tests compare the handles they keep with what WPF
+keeps for as many plain windows.
 
 Licence: GPL-3 (see [`LICENSE`](LICENSE)). SoulsFormatsNEXT is also GPL-3.

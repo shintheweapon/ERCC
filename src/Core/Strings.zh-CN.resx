@@ -36,6 +36,8 @@
   <data name="culling.off" xml:space="preserve"><value>关闭</value></data>
   <data name="culling.mixed" xml:space="preserve"><value>部分面集开启，部分关闭</value></data>
   <data name="cli.usage" xml:space="preserve"><value>用法：ercc check &lt;文件或文件夹&gt;... [--json] [--lang en|zh-CN] [--memory-limit 2|4|8|16|32|unlimited]
+           [--texconv &lt;路径&gt;]
+      （文件夹中取 .flver 文件和 *_n.dds 法线贴图；直接指定的文件：.flver，或 .dds、.png、.tga、.tif、.tiff 贴图）
       ercc fix &lt;文件或文件夹&gt;... [--select all|failing|failing-high|failing-high-medium|low-or-inconclusive]
            [--checks winding,tangent,w_rule,cloth_w,normal_w] [--confirm-inconclusive] [--confirm-version]
            [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]
@@ -46,6 +48,8 @@
   <data name="cli.log_failed" xml:space="preserve"><value>无法保存详情：{message}</value></data>
   <data name="cli.crash" xml:space="preserve"><value>ercc 已停止：出现意外错误（{message}）。{details}</value></data>
   <data name="cli.no_files" xml:space="preserve"><value>未找到 .flver 文件。</value></data>
+  <data name="cli.no_check_files" xml:space="preserve"><value>未找到 .flver 文件或法线贴图。</value></data>
+  <data name="cli.texconv_missing" xml:space="preserve"><value>找不到 texconv：{path}</value></data>
   <data name="cli.summary" xml:space="preserve"><value>{files} 个文件：通过 {pass} 项，需用户复核 {review} 项，未通过 {fail} 项，无法判定 {inconclusive} 项，{errors} 个文件无法读取</value></data>
   <data name="cli.mesh" xml:space="preserve"><value>网格</value></data>
   <data name="gui.title" xml:space="preserve"><value>ER Convention Checker</value></data>

@@ -133,6 +133,13 @@ public class LayoutTestTests
 /// <summary>Normal maps made from a known height field, in each layout.</summary>
 static class Synthetic
 {
+    /// <summary><see cref="Map"/> as texconv's 16-bit output file.</summary>
+    public static byte[] R16Bytes(string layout, int width, int height, int bits = 8)
+    {
+        var map = Map(layout, width, height, bits);
+        return DdsBytes.R16(width, height, (x, y) => (map.Red[y * width + x], map.Green[y * width + x]));
+    }
+
     /// <summary>
     /// A map of the height field h(u, v) = sin(u / 17) cos(v / 23) + 0.6 sin((u + 2v) / 31), its slopes stored as
     /// 0.5 + 4 x slope (DirectX: red dh/du, green dh/dv; green inverted negates green; swapped exchanges them).

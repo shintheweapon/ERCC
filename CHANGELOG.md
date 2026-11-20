@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- `ercc check` checks normal maps: `*_n.dds` files in the folders given, and `.dds`, `.png`, `.tga`, `.tif` or
+  `.tiff` files named directly, through texconv (not included; `--texconv <path>` or the saved path). Each map gets
+  three rows: Normal-map layout (a port of er_conventions' layout test; another layout read strongly is Fail, at
+  most Medium, weakly Need User Review), Texture format (an sRGB-typed DDS is Fail, at most Medium; a signed one is
+  Inconclusive) and Looks like a normal map (Need User Review when red and green move together, as in a colour map
+  or a mask). On the game's own maps the layout test gives er_conventions' outcomes and tile counts, except one map
+  whose red equals its green, which is Inconclusive here. A map's header is checked before texconv runs (a cubemap,
+  volume or array, a side over 16,384 pixels, more mip levels than a full chain, or data shorter than announced is
+  refused); texconv runs under the memory limit and is stopped after 5 minutes. The window's Normal maps tab shows
+  them in a later build.
+- `ercc check` on a folder holding `_n.dds` files now exits 2 when no texconv is set: each map is reported as
+  texconv not set, where before the maps were ignored.
+- JSON: every file has a `kind`, `flver` or `normal_map`; a map's rows have `mesh` null. `read_error_kind` gains
+  `no_texconv`, `not_image`, `not_dds`, `truncated`, `not_2d`, `texconv_failed` and `texconv_timed_out`.
 - A memory limit: the window and `ercc` cap the memory they use at 2 GB by default (setting `memoryLimitGb`: 2, 4,
   8, 16 or 32, or 0 for no limit; `ercc --memory-limit 2|4|8|16|32|unlimited` for one run). A file that needs more
   is that file's error, "it needs more memory than the memory limit" (`read_error_kind` `out_of_memory` in the JSON;
