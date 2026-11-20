@@ -43,6 +43,44 @@ public static class Thresholds
 
     /// <summary>Margins of the tangent median cosine: under the first, Low; under the second, Medium.</summary>
     public const double CosMarginLow = 0.02, CosMarginMedium = 0.05;
+
+    // Normal maps (phase 5a). The caps were set on the game's own maps (er_conventions' results/integrability_maps.json):
+    // among the maps that read as DirectX, the 5th and 25th percentiles of tiles tested are 2 and 8, the 5th percentile
+    // of the margin 0.093, and of the share of tiles agreeing 0.875.
+
+    /// <summary>Layout: tiles tested below which confidence is at most Low, then at most Medium.</summary>
+    public const int LayoutTilesLow = 2, LayoutTilesMedium = 8;
+
+    /// <summary>Layout: margins (abs(directx) minus abs(swapped), either way) below which confidence is at most Low, then Medium.</summary>
+    public const double LayoutMarginLow = 0.05, LayoutMarginMedium = 0.10;
+
+    /// <summary>Layout: shares of tested tiles agreeing with the whole map below which confidence is at most Low, then Medium.</summary>
+    public const double LayoutAgreeLow = 0.75, LayoutAgreeMedium = 0.90;
+
+    /// <summary>
+    /// Layout: a reading other than DirectX is strong, so Fail (at most Medium), at this margin and share of tiles
+    /// agreeing or more; weaker, it is Need User Review, Low. Some of the game's own maps read strongly as another layout.
+    /// </summary>
+    public const double LayoutStrongMargin = 0.10, LayoutStrongAgree = 0.90;
+
+    /// <summary>
+    /// Layout: the pairings' correlations (as sizes) closer than this are a tie, so Inconclusive. With red and green
+    /// alike the two are the same number summed in another order; on such a game map numpy's two differ by 1.4e-17.
+    /// </summary>
+    public const double LayoutTie = 1e-12;
+
+    /// <summary>
+    /// Looks like a normal map: a map is tilted enough to judge at this mean tilt (length of red and green as a vector
+    /// from the flat colour) or more. Nearly flat normal maps of the game's own have red and green moving together.
+    /// </summary>
+    public const double NormalLikeTilt = 0.05;
+
+    /// <summary>
+    /// Looks like a normal map: red and green moving together at this correlation or more reads as a colour map or a
+    /// mask. Chosen by the user over every unique vanilla texture: it flags few of the game's normal maps and most of
+    /// its colour maps and every mask.
+    /// </summary>
+    public const double NormalLikeCorrelation = 0.6;
 }
 
 /// <summary>The confidence rules: the lowest of the check's reliability, the sample-size cap and the margin cap.</summary>

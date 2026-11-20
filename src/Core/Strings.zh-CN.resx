@@ -215,6 +215,24 @@
   <data name="read.not_2d" xml:space="preserve"><value>无法读取：是立方体贴图、体积纹理或纹理数组，而不是单张 2D 纹理</value></data>
   <data name="read.texconv_failed" xml:space="preserve"><value>无法读取：texconv 运行失败</value></data>
   <data name="read.texconv_timed_out" xml:space="preserve"><value>无法读取：texconv 运行超过 5 分钟，已被停止</value></data>
+  <data name="check.layout" xml:space="preserve"><value>法线贴图布局</value></data>
+  <data name="check.dds_format" xml:space="preserve"><value>纹理格式</value></data>
+  <data name="check.normal_like" xml:space="preserve"><value>是否像法线贴图</value></data>
+  <data name="layout.directx" xml:space="preserve"><value>判定为 DirectX（绿色沿 +V）：DirectX 配对 {directx}，交换配对 {swapped}；{tiles} 个分块中 {agree%} 一致</value></data>
+  <data name="layout.green_inverted" xml:space="preserve"><value>判定为绿色反转（OpenGL 贴图即如此）：DirectX 配对 {directx}，交换配对 {swapped}；{tiles} 个分块中 {agree%} 一致；游戏自带的部分贴图也会这样判定</value></data>
+  <data name="layout.swapped" xml:space="preserve"><value>判定为红绿互换：DirectX 配对 {directx}，交换配对 {swapped}；{tiles} 个分块中 {agree%} 一致；游戏自带的部分贴图也会这样判定</value></data>
+  <data name="layout.swapped_inverted" xml:space="preserve"><value>判定为红绿互换且反转：DirectX 配对 {directx}，交换配对 {swapped}；{tiles} 个分块中 {agree%} 一致；游戏自带的部分贴图也会这样判定</value></data>
+  <data name="layout.tie" xml:space="preserve"><value>红色与绿色同向变化，无法区分布局（两种配对都得到 {directx}）；未检测</value></data>
+  <data name="layout.untestable" xml:space="preserve"><value>过于平坦，无法检测（有细节的分块：{tiles} 个）</value></data>
+  <data name="dds_format.dds" xml:space="preserve"><value>{format}</value></data>
+  <data name="dds_format.srgb" xml:space="preserve"><value>{format}：以 sRGB 存储，游戏很可能会对其做伽马解码（未在游戏中验证）；各项检查按存储值读取</value></data>
+  <data name="dds_format.signed" xml:space="preserve"><value>{format}：有符号格式，不支持；其他检查未运行</value></data>
+  <data name="dds_format.image" xml:space="preserve"><value>{type} 图像，每通道 {bits} 位（{format}）</value></data>
+  <data name="dds_format.image_format" xml:space="preserve"><value>{type} 图像（{format}）</value></data>
+  <data name="normal_like.yes" xml:space="preserve"><value>红绿相关系数 {correlation}，平均倾斜 {tilt}</value></data>
+  <data name="normal_like.flat" xml:space="preserve"><value>平坦：平均倾斜 {tilt}</value></data>
+  <data name="normal_like.colour" xml:space="preserve"><value>可能不是法线贴图：红色与绿色同向变化（相关系数 {correlation}，平均倾斜 {tilt}），像颜色或遮罩纹理</value></data>
+  <data name="normal_like.one_flat" xml:space="preserve"><value>可能不是法线贴图：红色或绿色没有变化（平均倾斜 {tilt}），像遮罩纹理</value></data>
   <data name="fix.kind.out_of_memory" xml:space="preserve"><value>所需内存超出内存上限；文件未改动；调高上限可能有帮助</value></data>
   <data name="fix.kind.verify_failed" xml:space="preserve"><value>修复后的文件读回后不一致；文件未改动</value></data>
 </root>

@@ -43,6 +43,11 @@ public sealed record CheckResult(
 {
     /// <summary>The mesh's material name, shown next to the mesh index in the window; empty when unknown.</summary>
     public string Material { get; init; } = "";
+
+    /// <summary>Text values the detail shows besides its numbers (for example a format name); none by default.</summary>
+    public IReadOnlyDictionary<string, string> Words { get; init; } = NoWords;
+
+    static readonly IReadOnlyDictionary<string, string> NoWords = new Dictionary<string, string>();
 }
 
 /// <summary>A check that looks at every mesh of a FLVER and gives zero or more results per mesh.</summary>
