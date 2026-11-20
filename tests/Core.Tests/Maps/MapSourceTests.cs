@@ -178,10 +178,13 @@ public sealed class MapSourceTests : IDisposable
 
         public string? Version() => null;
 
-        public TexconvResult Decode(string input, string outputFolder, bool isImage)
+        public TexconvResult Decode(string input, string outputFolder, bool isImage, int levels)
         {
             Input = input;
             return new TexconvResult(0, "", false);
         }
+
+        public TexconvResult Encode(string input, string outputFolder, TexconvTarget target) =>
+            throw new NotSupportedException("only decodes");
     }
 }

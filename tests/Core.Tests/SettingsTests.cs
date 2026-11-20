@@ -22,7 +22,8 @@ public sealed class SettingsTests : IDisposable
     [Fact]
     public void EveryFieldReadsBackExactly()
     {
-        var saved = new AppSettings { Language = "zh-CN", Theme = "dark", TexconvPath = @"tools\texconv 中文.exe", WarnBeforeDdsReencode = false, SecondTangent = "copy-where-matched", MemoryLimitGb = 8 };
+        var saved = new AppSettings { Language = "zh-CN", Theme = "dark", TexconvPath = @"tools\texconv 中文.exe", WarnBeforeDdsReencode = false, SecondTangent = "copy-where-matched", MemoryLimitGb = 8,
+            FixedMapFormat = "bc7", Bc7Encoder = "gpu", DecodeTimeoutMinutes = 0, EncodeTimeoutMinutes = 60, WarnBeforeLargeBc7 = false };
         saved.Save(SettingsFile);
         Assert.Equal(saved, AppSettings.Load(SettingsFile));
         Assert.False(File.Exists(SettingsFile + ".tmp"));
@@ -39,6 +40,11 @@ public sealed class SettingsTests : IDisposable
         Assert.True(read.WarnBeforeDdsReencode);
         Assert.Equal("always", read.SecondTangent);
         Assert.Equal(2, read.MemoryLimitGb);
+        Assert.Equal("r8g8b8a8", read.FixedMapFormat);
+        Assert.Equal("cpu", read.Bc7Encoder);
+        Assert.Equal(5, read.DecodeTimeoutMinutes);
+        Assert.Equal(20, read.EncodeTimeoutMinutes);
+        Assert.True(read.WarnBeforeLargeBc7);
     }
 
     [Theory]
@@ -60,6 +66,36 @@ public sealed class SettingsTests : IDisposable
         File.WriteAllText(SettingsFile, "{\"language\": \"fr\", \"theme\": \"blue\", \"texconvPath\": null, \"warnBeforeDdsReencode\": false, \"secondTangent\": \"sideways\", \"memoryLimitGb\": 3}");
         Assert.Equal(new AppSettings { WarnBeforeDdsReencode = false }, AppSettings.Load(SettingsFile));
         Assert.Equal("always", AppSettings.Load(SettingsFile).SecondTangent);
+    }
+
+    /// <summary>Phase 5b: an unknown or missing value of each map setting reads as its default.</summary>
+    [Theory]
+    [InlineData("{\"fixedMapFormat\": \"png\", \"bc7Encoder\": \"npu\", \"decodeTimeoutMinutes\": 3, \"encodeTimeoutMinutes\": 1}")]
+    [InlineData("{\"fixedMapFormat\": null, \"bc7Encoder\": null, \"decodeTimeoutMinutes\": -1, \"encodeTimeoutMinutes\": 61}")]
+    [InlineData("{\"fixedMapFormat\": \"BC7\", \"bc7Encoder\": \"GPU\"}")]
+    public void UnknownMapSettingsReadAsTheirDefaults(string content)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(SettingsFile)!);
+        File.WriteAllText(SettingsFile, content);
+        Assert.Equal(new AppSettings(), AppSettings.Load(SettingsFile));
+    }
+
+    [Fact]
+    public void TheMapSettingsGiveTheWriteOptionsAndTimeLimits()
+    {
+        var settings = new AppSettings { FixedMapFormat = "bc7", Bc7Encoder = "gpu", DecodeTimeoutMinutes = 1, EncodeTimeoutMinutes = 0 };
+        Assert.Equal(new Core.Maps.MapWriteOptions("bc7", "gpu"), settings.MapWrite);
+        Assert.Equal(new Core.Maps.TexconvTimes(TimeSpan.FromMinutes(1), Timeout.InfiniteTimeSpan), settings.TexconvTimes);
+    }
+
+    [Fact]
+    public void TheWriteOptionsAndTimeLimitsAreNotSaved()
+    {
+        new AppSettings().Save(SettingsFile);
+        string json = File.ReadAllText(SettingsFile);
+        Assert.DoesNotContain("mapWrite", json);
+        Assert.DoesNotContain("texconvTimes", json);
+        Assert.Contains("\"warnBeforeLargeBc7\": true", json);
     }
 
     [Theory]

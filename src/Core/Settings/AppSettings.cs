@@ -43,6 +43,32 @@ public sealed record AppSettings
     public int MemoryLimitGb { get; init; } = Diagnostics.MemoryLimit.DefaultGb;
 
     /// <summary>
+    /// The format a fixed normal map's DDS is written in: <see cref="Maps.MapWriteOptions.Rgba32"/> (32 bpp, exact) or
+    /// <see cref="Maps.MapWriteOptions.Bc7"/>.
+    /// </summary>
+    public string FixedMapFormat { get; init; } = Maps.MapWriteOptions.Rgba32;
+
+    /// <summary>texconv's BC7 encoder: <see cref="Maps.MapWriteOptions.Cpu"/> or <see cref="Maps.MapWriteOptions.Gpu"/>.</summary>
+    public string Bc7Encoder { get; init; } = Maps.MapWriteOptions.Cpu;
+
+    /// <summary>How long a texconv decode may take, in minutes (<see cref="Maps.TexconvLimits.DecodeChoices"/>; 0 for no limit).</summary>
+    public int DecodeTimeoutMinutes { get; init; } = Maps.TexconvLimits.DefaultDecodeMinutes;
+
+    /// <summary>How long a texconv encode may take, in minutes (<see cref="Maps.TexconvLimits.EncodeChoices"/>; 0 for no limit).</summary>
+    public int EncodeTimeoutMinutes { get; init; } = Maps.TexconvLimits.DefaultEncodeMinutes;
+
+    /// <summary>Whether to warn before a BC7 write of a map with a side over 2,048, which can take minutes.</summary>
+    public bool WarnBeforeLargeBc7 { get; init; } = true;
+
+    /// <summary>The write options these settings give. Not saved: it is made from the two settings above it.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Maps.MapWriteOptions MapWrite => new(FixedMapFormat, Bc7Encoder);
+
+    /// <summary>The texconv time limits these settings give. Not saved.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Maps.TexconvTimes TexconvTimes => Maps.TexconvTimes.FromMinutes(DecodeTimeoutMinutes, EncodeTimeoutMinutes);
+
+    /// <summary>
     /// Where crash logs go (<see cref="Diagnostics.CrashLog.DefaultFolder"/> unless a test sets its own). Never saved
     /// or read from the settings file.
     /// </summary>
@@ -85,5 +111,11 @@ public sealed record AppSettings
         TexconvPath = TexconvPath ?? "",
         SecondTangent = Fixes.FixOptions.FromName(SecondTangent ?? "") != null ? SecondTangent! : "always",
         MemoryLimitGb = Diagnostics.MemoryLimit.Choices.Contains(MemoryLimitGb) ? MemoryLimitGb : Diagnostics.MemoryLimit.DefaultGb,
+        FixedMapFormat = Maps.MapWriteOptions.Formats.Contains(FixedMapFormat) ? FixedMapFormat : Maps.MapWriteOptions.Rgba32,
+        Bc7Encoder = Maps.MapWriteOptions.Encoders.Contains(Bc7Encoder) ? Bc7Encoder : Maps.MapWriteOptions.Cpu,
+        DecodeTimeoutMinutes = Maps.TexconvLimits.DecodeChoices.Contains(DecodeTimeoutMinutes)
+            ? DecodeTimeoutMinutes : Maps.TexconvLimits.DefaultDecodeMinutes,
+        EncodeTimeoutMinutes = Maps.TexconvLimits.EncodeChoices.Contains(EncodeTimeoutMinutes)
+            ? EncodeTimeoutMinutes : Maps.TexconvLimits.DefaultEncodeMinutes,
     };
 }

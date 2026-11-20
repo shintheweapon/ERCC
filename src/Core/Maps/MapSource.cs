@@ -44,7 +44,7 @@ public static class MapSource
             // texconv doesn't create its output folder (HRESULT 80070003).
             Directory.CreateDirectory(output);
             File.WriteAllBytes(input, dds is null ? bytes : DdsHeader.AsUnorm(bytes, dds));
-            var result = texconv.Decode(input, output, isImage);
+            var result = texconv.Decode(input, output, isImage, 1);
             Diagnostics.Guard.Hook(name, "read");
             if (result.TimedOut)
                 throw new FlverReadException(name, ReadErrorKind.TexconvTimedOut, "texconv was stopped after its time limit", null);

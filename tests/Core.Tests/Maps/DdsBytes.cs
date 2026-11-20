@@ -73,6 +73,32 @@ static class DdsBytes
         return Join(Header(width, height, 1, 0x4, 36, 0, 0, 0, 0, 0, 0), data);
     }
 
+    /// <summary>
+    /// texconv's R16G16B16A16_UNORM output with <paramref name="mips"/> levels, each level's pixel (x, y) given as its
+    /// four 16-bit values; <paramref name="shortBy"/> bytes cut off the end.
+    /// </summary>
+    public static byte[] R16Levels(int width, int height, int mips, Func<int, int, int, (ushort R, ushort G, ushort B, ushort A)> pixel, int shortBy = 0)
+    {
+        var data = new List<byte>();
+        var value = new byte[8];
+        for (int level = 0; level < mips; level++)
+        {
+            int w = Math.Max(1, width >> level), h = Math.Max(1, height >> level);
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    var (r, g, b, a) = pixel(level, x, y);
+                    BinaryPrimitives.WriteUInt16LittleEndian(value, r);
+                    BinaryPrimitives.WriteUInt16LittleEndian(value.AsSpan(2), g);
+                    BinaryPrimitives.WriteUInt16LittleEndian(value.AsSpan(4), b);
+                    BinaryPrimitives.WriteUInt16LittleEndian(value.AsSpan(6), a);
+                    data.AddRange(value);
+                }
+        }
+        var bytes = Join(Header(width, height, mips, 0x4, 36, 0, 0, 0, 0, 0, 0), data.ToArray());
+        return bytes[..(bytes.Length - shortBy)];
+    }
+
     static byte[] Header(int width, int height, int mips, uint pfFlags, uint fourCC, int bits, uint r, uint g, uint b, uint a, uint caps2)
     {
         var h = new byte[128];

@@ -154,7 +154,7 @@ public sealed class MapCliTests : IDisposable
         foreach (var (format, bits) in new[] { ("R8G8B8A8_UNORM", 8), ("R16G16B16A16_UNORM", 16) })
         {
             string out_ = Directory.CreateDirectory(Path.Combine(folder, $"png{bits}")).FullName;
-            var made = ProcessRun.Run(TexconvFactAttribute.Path, new[] { "-nologo", "-f", format, "-ft", "png", "-y", "-o", out_, source }, TexconvProcess.TimeLimit, 1L << 30);
+            var made = ProcessRun.Run(TexconvFactAttribute.Path, new[] { "-nologo", "-f", format, "-ft", "png", "-y", "-o", out_, source }, TexconvLimits.DefaultDecode, 1L << 30);
             Assert.Equal(0, made.ExitCode);
             string png = Path.Combine(out_, "m_n.png");
             var (code, output, error) = Run("check", "--texconv", TexconvFactAttribute.Path, png);

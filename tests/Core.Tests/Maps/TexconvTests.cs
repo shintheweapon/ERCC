@@ -3,7 +3,7 @@ using Xunit;
 
 namespace ERConventionChecker.Tests.Maps;
 
-/// <summary>Phase 5a: what texconv prints (lines as the 5a probes saw them) and the arguments it is given.</summary>
+/// <summary>Phases 5a and 5b: what texconv prints (lines as the 5a probes saw them) and the arguments it is given.</summary>
 public class TexconvTests
 {
     [Theory]
@@ -31,11 +31,49 @@ public class TexconvTests
     public void TheVersionComesFromTheBanner(string output, string? version) => Assert.Equal(version, TexconvOutput.Version(output));
 
     [Fact]
-    public void DecodeAsksForTheTopLevelIn16BitsAndIgnoresAnImagesGamma()
+    public void DecodeAsksForTheGivenLevelsIn16BitsAndIgnoresAnImagesGamma()
     {
         Assert.Equal(new[] { "-nologo", "-m", "1", "-f", "R16G16B16A16_UNORM", "-ft", "dds", "-y", "-o", "out", "in.dds" },
-            TexconvProcess.DecodeArguments("in.dds", "out", false));
+            TexconvProcess.DecodeArguments("in.dds", "out", false, 1));
+        Assert.Equal(new[] { "-nologo", "-m", "12", "-f", "R16G16B16A16_UNORM", "-ft", "dds", "-y", "-o", "out", "in.dds" },
+            TexconvProcess.DecodeArguments("in.dds", "out", false, 12));
         Assert.Equal(new[] { "-nologo", "-m", "1", "-f", "R16G16B16A16_UNORM", "-ft", "dds", "-y", "-o", "out", "--ignore-srgb", "in.png" },
-            TexconvProcess.DecodeArguments("in.png", "out", true));
+            TexconvProcess.DecodeArguments("in.png", "out", true, 1));
+    }
+
+    /// <summary>Phase 5b: BC7 keeps the given levels, with the CPU encoder unless the GPU one is chosen.</summary>
+    [Fact]
+    public void Bc7KeepsItsLevelsAndUsesTheCpuUnlessTheGpuIsChosen()
+    {
+        Assert.Equal(new[] { "-nologo", "-m", "9", "-f", "BC7_UNORM", "-ft", "dds", "-y", "-nogpu", "-o", "out", "in.dds" },
+            TexconvProcess.EncodeArguments("in.dds", "out", TexconvTarget.Bc7(9, useGpu: false)));
+        Assert.Equal(new[] { "-nologo", "-m", "9", "-f", "BC7_UNORM", "-ft", "dds", "-y", "-o", "out", "in.dds" },
+            TexconvProcess.EncodeArguments("in.dds", "out", TexconvTarget.Bc7(9, useGpu: true)));
+    }
+
+    [Theory]
+    [InlineData("png", "R16G16B16A16_UNORM")]
+    [InlineData("tga", "B8G8R8A8_UNORM")]
+    [InlineData("tif", "R8G8B8A8_UNORM")]
+    public void AnImageIsWrittenInItsTypeAndFormatAsOneLevel(string type, string format) =>
+        Assert.Equal(new[] { "-nologo", "-m", "1", "-f", format, "-ft", type, "-y", "-o", "out", "in.dds" },
+            TexconvProcess.EncodeArguments("in.dds", "out", TexconvTarget.Image(type, format)));
+
+    /// <summary>A chain made from an image: <c>-m 0</c> (a full chain), and the image's gamma ignored as for a decode.</summary>
+    [Fact]
+    public void AnR16ChainFromAnImageAsksForAFullChain()
+    {
+        Assert.Equal(new[] { "-nologo", "-m", "0", "-f", "R16G16B16A16_UNORM", "-ft", "dds", "-y", "-o", "out", "--ignore-srgb", "in.png" },
+            TexconvProcess.EncodeArguments("in.png", "out", TexconvTarget.R16Chain));
+        Assert.Equal(new[] { "-nologo", "-m", "0", "-f", "R16G16B16A16_UNORM", "-ft", "dds", "-y", "-o", "out", "--ignore-srgb", "in.TIFF" },
+            TexconvProcess.EncodeArguments("in.TIFF", "out", TexconvTarget.R16Chain));
+    }
+
+    [Fact]
+    public void TexconvTakesTheDefaultLimitsUnlessGivenOthers()
+    {
+        Assert.Equal(TexconvTimes.Default, new TexconvProcess("t.exe").Times);
+        var times = new TexconvTimes(TimeSpan.FromMinutes(1), Timeout.InfiniteTimeSpan);
+        Assert.Equal(times, new TexconvProcess("t.exe", times).Times);
     }
 }

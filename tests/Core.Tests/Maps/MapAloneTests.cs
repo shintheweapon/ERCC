@@ -48,11 +48,14 @@ public sealed class MapAloneTests(ITestOutputHelper log) : IDisposable
     {
         public string? Version() => null;
 
-        public TexconvResult Decode(string input, string outputFolder, bool isImage)
+        public TexconvResult Decode(string input, string outputFolder, bool isImage, int levels)
         {
             File.Copy(decoded, Path.Combine(outputFolder, Path.GetFileNameWithoutExtension(input) + ".dds"));
             return new TexconvResult(0, "", false);
         }
+
+        public TexconvResult Encode(string input, string outputFolder, TexconvTarget target) =>
+            throw new NotSupportedException("only decodes");
     }
 
     /// <summary>A 6,144 x 6,144 map needs about 1.4 GB to check; under a limit 300 MB above what the process holds, it runs out.</summary>

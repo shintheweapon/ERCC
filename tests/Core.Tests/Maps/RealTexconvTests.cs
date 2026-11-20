@@ -52,12 +52,12 @@ public sealed class RealTexconvTests : IDisposable
         string input = System.IO.Path.Combine(folder, "input.dds");
         File.WriteAllBytes(input, bytes);
         Directory.CreateDirectory(System.IO.Path.Combine(folder, "out"));
-        var result = ProcessRun.Run(TexconvFactAttribute.Path, TexconvProcess.DecodeArguments(input, System.IO.Path.Combine(folder, "out"), false),
-            TexconvProcess.TimeLimit, 16L << 20);
+        var result = ProcessRun.Run(TexconvFactAttribute.Path, TexconvProcess.DecodeArguments(input, System.IO.Path.Combine(folder, "out"), false, 1),
+            TexconvLimits.DefaultDecode, 16L << 20);
         Assert.True(result.InJob);
         Assert.Equal((1, "8007000E"), (result.ExitCode, TexconvOutput.FailCode(result.Output)));
-        var uncapped = ProcessRun.Run(TexconvFactAttribute.Path, TexconvProcess.DecodeArguments(input, System.IO.Path.Combine(folder, "out"), false),
-            TexconvProcess.TimeLimit, 1L << 30);
+        var uncapped = ProcessRun.Run(TexconvFactAttribute.Path, TexconvProcess.DecodeArguments(input, System.IO.Path.Combine(folder, "out"), false, 1),
+            TexconvLimits.DefaultDecode, 1L << 30);
         Assert.Equal(0, uncapped.ExitCode);
     }
 
@@ -78,5 +78,118 @@ public sealed class RealTexconvTests : IDisposable
             Assert.Equal(plain[148 + p * 4] * 257, read.Pixels!.Red[p]);
             Assert.Equal(64 * 257, read.Pixels.Green[p]);
         }
+    }
+
+    /// <summary>Phase 5b: a map of 16-bit values in every channel, every level different.</summary>
+    static MapImage Sixteen(int width, int height, int levels, bool eightBit = false) =>
+        new(Enumerable.Range(0, levels).Select(level =>
+        {
+            int w = Math.Max(1, width >> level), h = Math.Max(1, height >> level);
+            ushort[] Channel(int k) => Enumerable.Range(0, w * h).Select(i =>
+            {
+                int v = (i * 7919 + level * 104729 + k * 1237) % 65536;
+                return (ushort)(eightBit ? v % 256 * 257 : v);
+            }).ToArray();
+            return new MapLevel(w, h, Channel(0), Channel(1), Channel(2), Channel(3));
+        }).ToList());
+
+    string WriteR16(string name, MapImage image)
+    {
+        string path = System.IO.Path.Combine(folder, name);
+        using var stream = File.Create(path);
+        DdsWriter.WriteR16(stream, image);
+        return path;
+    }
+
+    string Out()
+    {
+        string path = System.IO.Path.Combine(folder, "out_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(path);
+        return path;
+    }
+
+    static void Same(MapImage expected, MapImage actual)
+    {
+        Assert.Equal(expected.Levels.Count, actual.Levels.Count);
+        for (int i = 0; i < expected.Levels.Count; i++)
+        {
+            Assert.Equal(expected.Levels[i].Red, actual.Levels[i].Red);
+            Assert.Equal(expected.Levels[i].Green, actual.Levels[i].Green);
+            Assert.Equal(expected.Levels[i].Blue, actual.Levels[i].Blue);
+            Assert.Equal(expected.Levels[i].Alpha, actual.Levels[i].Alpha);
+        }
+    }
+
+    /// <summary>Phase 5b: Core's 32 bpp header equals texconv's, with one level and with a chain.</summary>
+    [TexconvFact]
+    public void Core32BppHeaderEqualsTexconvs()
+    {
+        foreach (var (width, height, levels) in new[] { (64, 32, 7), (16, 16, 1), (5, 3, 3) })
+        {
+            var image = Sixteen(width, height, levels, eightBit: true);
+            string input = WriteR16("h.dds", image), output = Out();
+            var made = ProcessRun.Run(TexconvFactAttribute.Path, new[] { "-nologo", "-m", levels.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                "-f", "R8G8B8A8_UNORM", "-ft", "dds", "-y", "-o", output, input }, TexconvLimits.DefaultDecode, 1L << 30);
+            Assert.Equal(0, made.ExitCode);
+            var theirs = File.ReadAllBytes(System.IO.Path.Combine(output, "h.dds"));
+            using var ours = new MemoryStream();
+            DdsWriter.WriteRgba32(ours, image);
+            Assert.Equal(theirs, ours.ToArray());
+        }
+    }
+
+    /// <summary>Phase 5b: decoding every level gives each level's values back.</summary>
+    [TexconvFact]
+    public void DecodingEveryLevelGivesThemBack()
+    {
+        var image = Sixteen(64, 32, 7);
+        string output = Out();
+        var result = Texconv.Decode(WriteR16("d.dds", image), output, false, 7);
+        Assert.Equal(0, result.ExitCode);
+        Same(image, MapImage.ReadDecoded("d.dds", System.IO.Path.Combine(output, "d.dds"), 64, 32, 7));
+    }
+
+    /// <summary>Phase 5b: BC7 keeps the levels it is given, with either encoder.</summary>
+    [TexconvFact]
+    public void Bc7KeepsItsLevels()
+    {
+        foreach (bool gpu in new[] { false, true })
+        {
+            string output = Out();
+            var result = Texconv.Encode(WriteR16("b.dds", Sixteen(64, 32, 4, eightBit: true)), output, TexconvTarget.Bc7(4, gpu));
+            Assert.Equal(0, result.ExitCode);
+            var info = DdsHeader.Read("b.dds", File.ReadAllBytes(System.IO.Path.Combine(output, "b.dds")));
+            Assert.Equal(("BC7_UNORM", 4, 64, 32), (info.Format.Name, info.Mips, info.Width, info.Height));
+        }
+    }
+
+    /// <summary>Phase 5b: an image written in its own type and format decodes to the same values.</summary>
+    [TexconvFact]
+    public void AnImageInItsOwnFormatRoundTripsExactly()
+    {
+        foreach (var (type, format, eightBit) in new[] { ("png", "R16G16B16A16_UNORM", false), ("png", "R8G8B8A8_UNORM", true),
+            ("tif", "R16G16B16A16_UNORM", false), ("tif", "R8G8B8A8_UNORM", true), ("tga", "R8G8B8A8_UNORM", true) })
+        {
+            var image = Sixteen(17, 9, 1, eightBit);
+            string output = Out();
+            Assert.Equal(0, Texconv.Encode(WriteR16("i.dds", image), output, TexconvTarget.Image(type, format)).ExitCode);
+            string written = System.IO.Path.Combine(output, "i." + type), decoded = Out();
+            Assert.Equal(0, Texconv.Decode(written, decoded, true, 1).ExitCode);
+            Same(image, MapImage.ReadDecoded("i." + type, System.IO.Path.Combine(decoded, "i.dds"), 17, 9, 1));
+        }
+    }
+
+    /// <summary>Phase 5b: a chain made from an image has every level, its top level the image's values.</summary>
+    [TexconvFact]
+    public void AChainFromAnImageHasEveryLevel()
+    {
+        var image = Sixteen(64, 32, 1);
+        string output = Out();
+        Assert.Equal(0, Texconv.Encode(WriteR16("c.dds", image), output, TexconvTarget.Image("png", "R16G16B16A16_UNORM")).ExitCode);
+        string chain = Out();
+        Assert.Equal(0, Texconv.Encode(System.IO.Path.Combine(output, "c.png"), chain, TexconvTarget.R16Chain).ExitCode);
+        var read = MapImage.ReadDecoded("c.dds", System.IO.Path.Combine(chain, "c.dds"), 64, 32, 7);
+        Assert.Equal(image.Levels[0].Red, read.Levels[0].Red);
+        Assert.Equal(image.Levels[0].Green, read.Levels[0].Green);
     }
 }
