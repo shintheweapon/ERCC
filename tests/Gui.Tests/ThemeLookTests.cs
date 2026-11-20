@@ -1,0 +1,135 @@
+using System.Globalization;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using ERConventionChecker.Core.Settings;
+using Xunit;
+using Strings = ERConventionChecker.Core.Output.Text;
+
+namespace ERConventionChecker.Gui.Tests;
+
+/// <summary>
+/// Every control keeps the Fluent look: each button, tick box, radio button, slider, drop-down and text box in a shown
+/// window, unless the window gives it a template of its own, draws with the template of the theme's own style for its
+/// type. Why (5c part 2): a style based on the implicit radio-button style resolved to the classic style, because the
+/// Fluent theme comes with <c>ThemeMode</c>, set after the XAML loads; 137 tests passed and only a screenshot showed it.
+/// </summary>
+public sealed class ThemeLookTests : IDisposable
+{
+    static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-GB");
+    readonly Samples samples = new();
+
+    public void Dispose() => samples.Dispose();
+
+    static readonly Type[] Themed =
+        { typeof(Button), typeof(CheckBox), typeof(RadioButton), typeof(Slider), typeof(ComboBox), typeof(TextBox) };
+
+    /// <summary>
+    /// The template an unstyled control of <paramref name="type"/> gets in <paramref name="window"/>: one is added to the
+    /// window's root panel, laid out, read and taken out again. (Reading the theme style's template setter is not enough:
+    /// the theme's slider style picks its template by orientation, likely through a trigger.)
+    /// </summary>
+    static ControlTemplate? ThemeTemplate(Window window, Type type)
+    {
+        var panel = (Panel)window.Content;
+        var probe = (Control)Activator.CreateInstance(type)!;
+        panel.Children.Add(probe);
+        window.UpdateLayout();
+        var template = probe.Template;
+        panel.Children.Remove(probe);
+        return template;
+    }
+
+    static IEnumerable<DependencyObject> Tree(DependencyObject node)
+    {
+        yield return node;
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+            foreach (var child in Tree(VisualTreeHelper.GetChild(node, i)))
+                yield return child;
+    }
+
+    /// <summary>
+    /// The themed controls in the window's visual tree that draw with another template than the theme's, as lines. Left
+    /// out: parts of another control's template (a drop-down's own button), and controls the window gives a template of
+    /// its own (the file header row's button, in the main window's <c>HeaderRow</c>).
+    /// </summary>
+    static List<string> OffTheme(Window window)
+    {
+        var lines = new List<string>();
+        int checkedControls = 0;
+        var controls = Tree(window).OfType<Control>().Where(c => Themed.Contains(c.GetType())).ToList();
+        var expectedOf = controls.Select(c => c.GetType()).Distinct().ToDictionary(t => t, t => ThemeTemplate(window, t));
+        foreach (var control in controls)
+        {
+            if (control.TemplatedParent != null || control.ReadLocalValue(Control.TemplateProperty) != DependencyProperty.UnsetValue)
+                continue;
+            checkedControls++;
+            var expected = expectedOf[control.GetType()];
+            if (expected == null || !ReferenceEquals(control.Template, expected))
+                lines.Add($"{control.GetType().Name} {(control as FrameworkElement).Name} '{Label(control)}'");
+        }
+        Assert.True(checkedControls > 0, "no themed control was found: the walk reached nothing");
+        return lines;
+    }
+
+    static string Label(Control control) => control switch
+    {
+        ContentControl { Content: TextBlock t } => t.Text,
+        ContentControl { Content: string s } => s,
+        _ => "",
+    };
+
+    [Theory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    public void EverySettingsTabKeepsTheThemesLook(string theme) => Sta.Run(async () =>
+    {
+        var dialog = new SettingsWindow(new AppSettings { Theme = theme }, Strings.English, English, () => new SystemLook(false, false))
+        {
+            TexconvVersion = _ => null,
+        };
+        dialog.Show();
+        await dialog.VersionShown;
+        var off = new List<string>();
+        foreach (var tab in dialog.TabItems)
+        {
+            tab.IsSelected = true;
+            Sta.Settle();
+            off.AddRange(OffTheme(dialog).Select(line => $"{tab.Header}: {line}"));
+        }
+        Assert.True(off.Count == 0, string.Join("\n", off.Distinct()));
+        dialog.Close();
+    });
+
+    [Theory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    public void TheMainWindowKeepsTheThemesLook(string theme) => Sta.Run(async () =>
+    {
+        var outcomes = Samples.Outcomes();
+        var window = new MainWindow(new FixedSource(outcomes), new AppSettings { Theme = theme }, Path.Combine(samples.Folder, "settings.json"),
+            English, () => new SystemLook(false, false));
+        window.Show();
+        await window.CheckAsync(samples.Files(outcomes));
+        Sta.Settle();
+        var off = OffTheme(window);
+        Assert.True(off.Count == 0, string.Join("\n", off.Distinct()));
+        window.Close();
+    });
+
+    [Theory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    public void TheFixDialogKeepsTheThemesLook(string theme) => Sta.Run(() =>
+    {
+        var (preview, inconclusive) = FixWindowTests.EveryPart();
+        var dialog = new FixDialog(FixWindowTests.Preview(preview, inconclusive), new AppSettings { Theme = theme }, Strings.English,
+            new SystemLook(false, false));
+        dialog.Show();
+        Sta.Settle();
+        var off = OffTheme(dialog);
+        Assert.True(off.Count == 0, string.Join("\n", off.Distinct()));
+        dialog.Close();
+    });
+}

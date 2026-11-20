@@ -192,8 +192,8 @@ the folders, is saved as `<image name>.dds` beside it, with a full chain of mip 
   when an image waited for `--confirm-layout`, or a new DDS's check is Fail or Inconclusive, and otherwise 0.
 
 ## Settings
-The window saves the settings, when Settings is closed with OK, in `%APPDATA%\ERConventionChecker\settings.json`.
-Without that file, or when it can't be read, the defaults apply: the system language, the system theme, no texconv
+The window saves the settings, when Settings is closed with OK, in `%APPDATA%\ERConventionChecker\settings.json`
+(or in the folder `ERCC_SETTINGS_DIR` names, see [Tests](#tests)). Without that file, or when it can't be read, the defaults apply: the system language, the system theme, no texconv
 path, and both warnings on: before a DDS is fixed by itself, and before a BC7 write of a map over 2,048 pixels a
 side. The second-tangent choice is saved as `secondTangent` (`always`, `copy-where-matched` or `leave`; `always` by
 default), which `ercc fix` reads too.
@@ -214,7 +214,8 @@ higher limit, or no limit, applies on OK; a lower one may need the tool to start
 
 ## Crash logs
 When something unexpected goes wrong, the window and `ercc` say so briefly and write the details to a crash log in
-`%LOCALAPPDATA%\ERConventionChecker\logs\`:
+`%LOCALAPPDATA%\ERConventionChecker\logs\` (or the `logs` folder in the folder `ERCC_SETTINGS_DIR` names, see
+[Tests](#tests)):
 - one file per incident, named by its date and time (`yyyyMMdd-HHmmss-fff.log`);
 - every log is kept; the tool never deletes one;
 - a log holds the time, the tool's version, what was being done, the file's name, and the error with its stack
@@ -256,5 +257,13 @@ Leak tests run `ercc` (FLVER files and normal maps) and the window's check, Sett
 afterwards the memory must be given back, every closed window collected, and no file left beside the checked files,
 no temporary folder and no texconv still running. The window's tests compare the handles they keep with what WPF
 keeps for as many plain windows.
+
+The window's controls are checked for the theme's look: each button, tick box, radio button, slider, drop-down and text
+box must draw with the same template as one with no style of the window's own. The screenshot capture is checked to
+show each Settings tab as it is when the picture is taken.
+
+When `ERCC_SETTINGS_DIR` names a folder, the window and `ercc` keep their settings file (`settings.json`) and crash
+logs (`logs\`) there instead of in `%APPDATA%` and `%LOCALAPPDATA%`. Set it to a scratch folder to try a build by hand
+without touching your own settings or logs; unset, nothing changes.
 
 Licence: GPL-3 (see [`LICENSE`](LICENSE)). SoulsFormatsNEXT is also GPL-3.

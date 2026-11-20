@@ -7,6 +7,11 @@
   normal-map setting: the format fixed maps are written in (32 bpp or BC7), the BC7 encoder (CPU or GPU), the time
   limits to read and to write a map, and both warnings. The DDS warning's checkbox now reads "Warn before fixing a DDS
   by itself" (it was "Warn before re-encoding a DDS"); the setting is the same.
+- `ERCC_SETTINGS_DIR`: when it names a folder, the window and `ercc` keep their settings file and crash logs there, so
+  a build can be tried by hand without touching your own settings or logs.
+- Tests: every button, tick box, radio button, slider, drop-down and text box in the main window, Settings and the
+  Fix dialog must keep the theme's look; the screenshot capture waits until the window's picture holds still, and a
+  test checks that each Settings tab is captured as itself.
 
 - `ercc fix` fixes normal maps (`docs/CHECKS.md`, Normal-map fixes): a wrong layout (green inverted, red and green
   swapped, or both) is undone at 16 bits per channel on every level, and an sRGB-typed DDS is relabelled as UNORM.

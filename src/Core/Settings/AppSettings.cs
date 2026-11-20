@@ -75,9 +75,11 @@ public sealed record AppSettings
     [System.Text.Json.Serialization.JsonIgnore]
     public string CrashLogFolder { get; init; } = Diagnostics.CrashLog.DefaultFolder;
 
-    /// <summary>The settings file: ERConventionChecker\settings.json in the user's roaming application data folder.</summary>
-    public static string DefaultPath =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ERConventionChecker", "settings.json");
+    /// <summary>
+    /// The settings file: ERConventionChecker\settings.json in the user's roaming application data folder, or in the
+    /// folder <see cref="AppFolders.Variable"/> names.
+    /// </summary>
+    public static string DefaultPath => AppFolders.SettingsFile(Environment.GetEnvironmentVariable);
 
     /// <summary>The settings in a file, or the defaults when it is missing or can't be read.</summary>
     public static AppSettings Load(string path)

@@ -97,7 +97,7 @@ public sealed class FixWindowTests : IDisposable
     // ---- The dialog ----
 
     /// <summary>A preview with every part: a file that will change, a refused file, and items with nothing to do.</summary>
-    static (IReadOnlyList<FileFixReport> Preview, IReadOnlyList<CheckResult> Inconclusive) EveryPart()
+    internal static (IReadOnlyList<FileFixReport> Preview, IReadOnlyList<CheckResult> Inconclusive) EveryPart()
     {
         var body = new FileFixReport(@"samples\body.flver", FileFixStatus.WouldWrite, null, null, new[]
         {
