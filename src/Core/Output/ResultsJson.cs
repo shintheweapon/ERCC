@@ -25,7 +25,10 @@ public static class ResultsJson
         public Exception? Error { get; init; }
     }
 
-    /// <summary>A read-error kind as a key: not_found, not_flver2, unreadable, internal, too_large or out_of_memory.</summary>
+    /// <summary>
+    /// A read-error kind as a key: not_found, not_flver2, unreadable, internal, too_large, out_of_memory, and for normal
+    /// maps no_texconv, not_image, not_dds, truncated, not_2d, texconv_failed or texconv_timed_out.
+    /// </summary>
     public static string KindKey(Flver.ReadErrorKind kind) => kind switch
     {
         Flver.ReadErrorKind.NotFound => "not_found",
@@ -33,6 +36,13 @@ public static class ResultsJson
         Flver.ReadErrorKind.Internal => "internal",
         Flver.ReadErrorKind.TooLarge => "too_large",
         Flver.ReadErrorKind.OutOfMemory => "out_of_memory",
+        Flver.ReadErrorKind.NoTexconv => "no_texconv",
+        Flver.ReadErrorKind.NotImage => "not_image",
+        Flver.ReadErrorKind.NotDds => "not_dds",
+        Flver.ReadErrorKind.Truncated => "truncated",
+        Flver.ReadErrorKind.Not2D => "not_2d",
+        Flver.ReadErrorKind.TexconvFailed => "texconv_failed",
+        Flver.ReadErrorKind.TexconvTimedOut => "texconv_timed_out",
         _ => "unreadable",
     };
 

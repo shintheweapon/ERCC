@@ -1,0 +1,42 @@
+using ERConventionChecker.Core.Maps;
+
+namespace ERConventionChecker.Tests.Maps;
+
+/// <summary>
+/// A stand-in for texconv: <see cref="Decode"/> writes the R16 DDS that <see cref="Pixels"/> makes from the input's
+/// bytes, or gives the failure <see cref="Fail"/> names. It records each input it was given, and what was in it.
+/// </summary>
+sealed class FakeTexconv : ITexconv
+{
+    /// <summary>The decoded file's bytes for an input's bytes; by default a 4 x 4 map of mid grey.</summary>
+    public Func<byte[], byte[]> Pixels { get; init; } = _ => DdsBytes.R16(4, 4, (_, _) => (32768, 32768));
+
+    /// <summary>When set, the output text of a failed call (exit code 1), and nothing is written.</summary>
+    public string? Fail { get; init; }
+
+    public bool TimesOut { get; init; }
+
+    /// <summary>The reading line's format for an image input.</summary>
+    public string ImageFormat { get; init; } = "B8G8R8A8_UNORM";
+
+    public List<(string Input, byte[] Bytes, bool IsImage)> Calls { get; } = new();
+
+    public string? Version() => "2026.5.8.1";
+
+    public TexconvResult Decode(string input, string outputFolder, bool isImage)
+    {
+        var bytes = File.ReadAllBytes(input);
+        Calls.Add((input, bytes, isImage));
+        if (TimesOut)
+            return new TexconvResult(-1, "", true);
+        if (Fail != null)
+            return new TexconvResult(1, Fail, false);
+        // As the real texconv: a missing output folder fails (HRESULT 80070003, seen by the opt-in tests).
+        if (!Directory.Exists(outputFolder))
+            return new TexconvResult(1, $"reading {input} (4x4 BC7_UNORM 2D) as (4x4 R16G16B16A16_UNORM 2D) FAILED (80070003: x)", false);
+        var output = Pixels(bytes);
+        int width = BitConverter.ToInt32(output, 16), height = BitConverter.ToInt32(output, 12);
+        File.WriteAllBytes(Path.Combine(outputFolder, Path.GetFileNameWithoutExtension(input) + ".dds"), output);
+        return new TexconvResult(0, $"reading {input} ({width}x{height} {(isImage ? ImageFormat : "BC7_UNORM")} 2D) as ({width}x{height} R16G16B16A16_UNORM 2D)\r\n", false);
+    }
+}

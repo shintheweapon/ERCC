@@ -208,6 +208,13 @@
   <data name="gui.status.stopping" xml:space="preserve"><value>将在当前文件完成后停止。</value></data>
   <data name="cli.slow" xml:space="preserve"><value>{file}：已用时超过 {seconds} 秒，仍在处理；可能过大或已损坏</value></data>
   <data name="read.out_of_memory" xml:space="preserve"><value>无法检查：所需内存超出内存上限；调高上限（在设置中，或用 ercc --memory-limit）可能有帮助</value></data>
+  <data name="read.no_texconv" xml:space="preserve"><value>无法检查：未设置 texconv，或在所设路径找不到它（在设置中设置，或用 ercc --texconv）</value></data>
+  <data name="read.not_image" xml:space="preserve"><value>无法读取：不是 texconv 能读取的图像</value></data>
+  <data name="read.not_dds" xml:space="preserve"><value>无法读取：不是 DDS 文件，或其文件头已损坏</value></data>
+  <data name="read.truncated" xml:space="preserve"><value>无法读取：文件比其文件头所示的短</value></data>
+  <data name="read.not_2d" xml:space="preserve"><value>无法读取：是立方体贴图、体积纹理或纹理数组，而不是单张 2D 纹理</value></data>
+  <data name="read.texconv_failed" xml:space="preserve"><value>无法读取：texconv 运行失败</value></data>
+  <data name="read.texconv_timed_out" xml:space="preserve"><value>无法读取：texconv 运行超过 5 分钟，已被停止</value></data>
   <data name="fix.kind.out_of_memory" xml:space="preserve"><value>所需内存超出内存上限；文件未改动；调高上限可能有帮助</value></data>
   <data name="fix.kind.verify_failed" xml:space="preserve"><value>修复后的文件读回后不一致；文件未改动</value></data>
 </root>

@@ -208,6 +208,13 @@
   <data name="gui.status.stopping" xml:space="preserve"><value>Stopping after the current file.</value></data>
   <data name="cli.slow" xml:space="preserve"><value>{file}: still in progress after {seconds} s; it may be very large or damaged</value></data>
   <data name="read.out_of_memory" xml:space="preserve"><value>could not be checked: it needs more memory than the memory limit; a higher limit (Settings, or ercc --memory-limit) may help</value></data>
+  <data name="read.no_texconv" xml:space="preserve"><value>could not be checked: texconv is not set, or not found where it is set (Settings, or ercc --texconv)</value></data>
+  <data name="read.not_image" xml:space="preserve"><value>could not be read: not an image texconv can read</value></data>
+  <data name="read.not_dds" xml:space="preserve"><value>could not be read: not a DDS file, or its header is damaged</value></data>
+  <data name="read.truncated" xml:space="preserve"><value>could not be read: the file is shorter than its header says</value></data>
+  <data name="read.not_2d" xml:space="preserve"><value>could not be read: a cubemap, volume or texture array, not one 2D texture</value></data>
+  <data name="read.texconv_failed" xml:space="preserve"><value>could not be read: texconv failed</value></data>
+  <data name="read.texconv_timed_out" xml:space="preserve"><value>could not be read: texconv took over 5 minutes and was stopped</value></data>
   <data name="fix.kind.out_of_memory" xml:space="preserve"><value>it needs more memory than the memory limit; the file is unchanged; a higher limit may help</value></data>
   <data name="fix.kind.verify_failed" xml:space="preserve"><value>the fixed file didn't read back the same; the file is unchanged</value></data>
 </root>
