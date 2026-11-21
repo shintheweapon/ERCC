@@ -152,10 +152,7 @@ internal partial class MainWindow
 
     void ShowRows()
     {
-        rows.Show(checkedFiles.Select(f => (f.Path, f.Outcome)));
-        ResultGrid.ItemsSource = rows.View;
-        ShowTickCount();
-        ShowFilterState();
+        FlverList.Show(checkedFiles.Select(f => (f.Path, f.Outcome)));
     }
 
     /// <summary>Check again and Fix selected follow whether a check or fix is running.</summary>

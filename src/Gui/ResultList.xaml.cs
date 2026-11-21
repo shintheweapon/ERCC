@@ -1,0 +1,154 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using ERConventionChecker.Core.Checks;
+using ERConventionChecker.Core.Output;
+using Strings = ERConventionChecker.Core.Output.Text;
+
+namespace ERConventionChecker.Gui;
+
+/// <summary>
+/// A result list (moved out of the main window in 5c part 3, so both tabs can have one): the rows grouped by file, the
+/// filters (ResultList.Filters.cs), the select buttons, the tick count, Expand all and Collapse all, and the confidence
+/// help. The tab's own buttons go in <see cref="Actions"/>. The window sets the language (<see cref="Localize"/>) and
+/// whether the theme is dark (<see cref="ApplyTheme"/>).
+/// </summary>
+internal partial class ResultList : UserControl
+{
+    static readonly string[] HeaderKeys =
+        { "", "gui.column.mesh", "gui.column.check", "gui.column.result", "gui.column.confidence", "gui.column.detail" };
+
+    readonly List<(string Key, Action<string> Set)> texts = new();
+    readonly ResultRows rows = new();
+    readonly List<(SelectionRule Rule, Button Button)> selectButtons = new();
+    CultureInfo culture = Strings.English;
+    bool dark;
+    string helpKey = "gui.confidence_help";
+
+    public ResultList()
+    {
+        InitializeComponent();
+        foreach (var rule in Selection.Rules)
+        {
+            var button = new Button { Margin = new Thickness(0, 0, 6, 6) };
+            button.Click += (_, _) => rows.Tick(rule);
+            Localized($"gui.select.{rule.Id}", s => button.Content = s);
+            selectButtons.Add((rule, button));
+            SelectRow.Children.Add(button);
+        }
+        Localized("gui.confidence_link", s => HelpLinkText.Text = s);
+        Localized("gui.group.expand_all", s => ExpandAllButton.Content = s);
+        Localized("gui.group.collapse_all", s => CollapseAllButton.Content = s);
+        SetUpFilters();
+
+        rows.TicksChanged += (_, _) => ShowTickCount();
+        Loaded += (_, _) => ApplyRowStyle();
+        // Each row takes its file's shade as it is loaded or reused. A local value, because the grid replaces a row
+        // background that comes from a style with its own RowBackground.
+        ResultGrid.LoadingRow += (_, e) => e.Row.SetResourceReference(BackgroundProperty,
+            e.Row.Item is RowView { Group.Shade: 1 } ? "Group.Shade.Odd" : "Group.Shade.Even");
+    }
+
+    /// <summary>Raised when the ticks change, from a select button or a tick box, or when the rows are replaced.</summary>
+    public event EventHandler? TicksChanged;
+
+    /// <summary>The tab's own buttons, at the bottom right.</summary>
+    public object? Actions
+    {
+        get => ActionsHost.Content;
+        set => ActionsHost.Content = value;
+    }
+
+    /// <summary>The key of the text the confidence link shows.</summary>
+    public string HelpKey
+    {
+        get => helpKey;
+        set
+        {
+            helpKey = value;
+            HelpText.Text = Strings.Get(helpKey, culture);
+        }
+    }
+
+    internal ResultRows Rows => rows;
+
+    internal DataGrid Grid => ResultGrid;
+
+    internal Button ExpandAll => ExpandAllButton;
+
+    internal Button CollapseAll => CollapseAllButton;
+
+    internal IReadOnlyList<(SelectionRule Rule, Button Button)> SelectButtons => selectButtons;
+
+    internal string TickCountText => TickCount.Text;
+
+    /// <summary>Shows the outcomes as rows, with nothing ticked (<see cref="ResultRows.Show"/>).</summary>
+    internal void Show(IEnumerable<(string Path, ResultsJson.FileOutcome Outcome)> listed)
+    {
+        rows.Show(listed);
+        ResultGrid.ItemsSource = rows.View;
+        ShowTickCount();
+        ShowFilterState();
+    }
+
+    /// <summary>Sets every text in the list, and the rows', in a language.</summary>
+    internal void Localize(CultureInfo language)
+    {
+        culture = language;
+        foreach (var (key, set) in texts)
+            set(Strings.Get(key, culture));
+        HelpText.Text = Strings.Get(helpKey, culture);
+        rows.Localize(culture);
+        ShowTickCount();
+        ShowFilterState();
+    }
+
+    /// <summary>Whether the window shows the dark theme: the tick column's template follows it.</summary>
+    internal void ApplyTheme(bool isDark)
+    {
+        dark = isDark;
+        if (IsLoaded)
+            ApplyRowStyle();
+    }
+
+    void Localized(string key, Action<string> set) => texts.Add((key, set));
+
+    void ShowTickCount()
+    {
+        int hidden = rows.HiddenTickedCount;
+        TickCount.Text = Strings.Fill(Strings.Get(hidden > 0 ? "gui.ticked_hidden" : "gui.ticked", culture),
+            new Dictionary<string, object> { ["ticked"] = (double)rows.TickedCount, ["hidden"] = (double)hidden });
+        TicksChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    void OnHelp(object sender, RoutedEventArgs e) => HelpPopup.IsOpen = true;
+
+    /// <summary>
+    /// The rows' style, built on the theme's own row style: the header template for a file's header entry. It is built in
+    /// code because the theme's style exists only once the theme is applied. The tick column's template follows the
+    /// theme too: in dark it adds the selected row's accent bar (<c>TickCellDark</c> in the XAML).
+    /// </summary>
+    void ApplyRowStyle()
+    {
+        ((DataGridTemplateColumn)ResultGrid.Columns[0]).CellTemplate = (DataTemplate)FindResource(dark ? "TickCellDark" : "TickCell");
+        var style = new Style(typeof(DataGridRow), ResultGrid.TryFindResource(typeof(DataGridRow)) as Style);
+        var header = new DataTrigger { Binding = new System.Windows.Data.Binding(nameof(RowView.IsHeader)), Value = true };
+        header.Setters.Add(new Setter(TemplateProperty, FindResource("HeaderRow")));
+        style.Triggers.Add(header);
+        ResultGrid.RowStyle = style;
+    }
+
+    /// <summary>
+    /// A header was clicked: opens or closes its file. The change waits until the click is over, as it rebuilds the
+    /// rows, the clicked one included.
+    /// </summary>
+    void OnHeaderClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: RowView { Group: var group } })
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () => group.IsExpanded = !group.IsExpanded);
+    }
+
+    void OnExpandAll(object sender, RoutedEventArgs e) => rows.ExpandAll(true);
+
+    void OnCollapseAll(object sender, RoutedEventArgs e) => rows.ExpandAll(false);
+}
