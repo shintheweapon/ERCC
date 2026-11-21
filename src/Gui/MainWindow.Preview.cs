@@ -140,17 +140,17 @@ internal partial class MainWindow
     }
 
     /// <summary>
-    /// To the right of this window where the screens have room, else to its left, else over its right side; at its top.
-    /// The screens are taken as one area (the virtual screen), so a window may land on another screen.
+    /// Beside this window on its own screen (<see cref="PreviewPlacement"/>); a maximised main window counts as its whole
+    /// work area, so the preview goes over its right side.
     /// </summary>
     void PlaceBeside(MapPreviewWindow window)
     {
-        double left = SystemParameters.VirtualScreenLeft, right = left + SystemParameters.VirtualScreenWidth;
-        double width = window.Width, mainRight = Left + ActualWidth;
-        window.Left = mainRight + width <= right ? mainRight
-            : Left - width >= left ? Left - width
-            : Math.Max(left, mainRight - width);
-        window.Top = Math.Max(SystemParameters.VirtualScreenTop, Top);
+        var work = PreviewPlacement.WorkArea(this);
+        if (work.IsEmpty)
+            return;
+        var main = WindowState == WindowState.Maximized ? work : new Rect(Left, Top, ActualWidth, ActualHeight);
+        var place = PreviewPlacement.Beside(main, new Size(window.Width, window.Height), work);
+        (window.Left, window.Top, window.Width, window.Height) = (place.Left, place.Top, place.Width, place.Height);
     }
 
     /// <summary>

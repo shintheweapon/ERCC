@@ -2,23 +2,24 @@
         x:ClassModifier="internal"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Width="420" Height="700" MinWidth="300" MinHeight="360"
+        Width="420" Height="700" MinWidth="300" MinHeight="600"
         ResizeMode="CanResize" ShowInTaskbar="True" ShowActivated="False" WindowStartupLocation="Manual">
-  <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="14,10,14,14">
-      <DockPanel Margin="0,0,0,8">
-        <!-- The light's mark: a sun at the top left and an arrow the way the light goes. -->
-        <Canvas x:Name="Mark" Width="34" Height="26" Margin="0,0,8,0" DockPanel.Dock="Left" VerticalAlignment="Center">
-          <Ellipse Canvas.Left="3" Canvas.Top="3" Width="8" Height="8" Stroke="#BA7517" StrokeThickness="1.5" />
-          <Line X1="7" Y1="0" X2="7" Y2="1.8" Stroke="#BA7517" StrokeThickness="1.2" />
-          <Line X1="0" Y1="7" X2="1.8" Y2="7" Stroke="#BA7517" StrokeThickness="1.2" />
-          <Line X1="2.2" Y1="2.2" X2="3.4" Y2="3.4" Stroke="#BA7517" StrokeThickness="1.2" />
-          <Line X1="11" Y1="11" X2="26" Y2="20.5" Stroke="{DynamicResource TextFillColorSecondaryBrush}" StrokeThickness="1.5" />
-          <Polygon Points="27,21 21,20 24,16" Fill="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Canvas>
-        <TextBlock x:Name="LabelText" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
-      </DockPanel>
-      <UniformGrid x:Name="Pictures" Rows="1" />
+  <!-- The pictures take what the header and the notes leave, so the notes stay in view and the pictures grow with the
+       window (as FixDialog's list fills its DockPanel). -->
+  <DockPanel x:Name="Root" Margin="14,10,14,14">
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+      <!-- The light's mark: a sun at the top left and an arrow the way the light goes. -->
+      <Canvas x:Name="Mark" Width="34" Height="26" Margin="0,0,8,0" DockPanel.Dock="Left" VerticalAlignment="Center">
+        <Ellipse Canvas.Left="3" Canvas.Top="3" Width="8" Height="8" Stroke="#BA7517" StrokeThickness="1.5" />
+        <Line X1="7" Y1="0" X2="7" Y2="1.8" Stroke="#BA7517" StrokeThickness="1.2" />
+        <Line X1="0" Y1="7" X2="1.8" Y2="7" Stroke="#BA7517" StrokeThickness="1.2" />
+        <Line X1="2.2" Y1="2.2" X2="3.4" Y2="3.4" Stroke="#BA7517" StrokeThickness="1.2" />
+        <Line X1="11" Y1="11" X2="26" Y2="20.5" Stroke="{DynamicResource TextFillColorSecondaryBrush}" StrokeThickness="1.5" />
+        <Polygon Points="27,21 21,20 24,16" Fill="{DynamicResource TextFillColorSecondaryBrush}" />
+      </Canvas>
+      <TextBlock x:Name="LabelText" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+    </DockPanel>
+    <StackPanel DockPanel.Dock="Bottom">
       <Border x:Name="VerdictBand" CornerRadius="6" Padding="8,5" Margin="0,8,0,0" Visibility="Collapsed">
         <TextBlock x:Name="VerdictText" TextWrapping="Wrap" />
       </Border>
@@ -32,5 +33,14 @@
       <TextBlock x:Name="NoteBump" TextWrapping="Wrap" Margin="0,2,0,2" />
       <TextBlock x:Name="NoteUse" TextWrapping="Wrap" Margin="0,2,0,2" />
     </StackPanel>
-  </ScrollViewer>
+    <!-- At the top, so each caption sits under its picture when the pictures are as wide as they can be. -->
+    <!-- At the top, so the captions sit under the pictures when the pictures are as wide as they can be. Columns are
+         added per picture (MapPreviewWindow.ShowContent). -->
+    <Grid x:Name="Pictures" VerticalAlignment="Top">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+    </Grid>
+  </DockPanel>
 </Window>

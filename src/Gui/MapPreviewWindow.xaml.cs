@@ -47,12 +47,16 @@ internal partial class MapPreviewWindow : Window
     internal string LabelShown => LabelText.Text;
 
     /// <summary>The pictures' captions, in order.</summary>
-    internal IReadOnlyList<string> CaptionsShown => Pictures.Children.OfType<StackPanel>()
-        .Select(p => p.Children.OfType<TextBlock>().Single().Text).ToList();
+    internal IReadOnlyList<string> CaptionsShown => Captions.Select(c => c.Text).ToList();
 
     /// <summary>The pictures, in order.</summary>
-    internal IReadOnlyList<BitmapSource> PicturesShown => Pictures.Children.OfType<StackPanel>()
-        .Select(p => (BitmapSource)p.Children.OfType<Image>().Single().Source).ToList();
+    internal IReadOnlyList<BitmapSource> PicturesShown => Images.Select(i => (BitmapSource)i.Source).ToList();
+
+    /// <summary>The pictures' images, by column.</summary>
+    List<Image> Images => Pictures.Children.OfType<Image>().OrderBy(Grid.GetColumn).ToList();
+
+    /// <summary>The pictures' captions, by column.</summary>
+    List<TextBlock> Captions => Pictures.Children.OfType<TextBlock>().OrderBy(Grid.GetColumn).ToList();
 
     /// <summary>The layout line's text, or null when it doesn't show.</summary>
     internal string? VerdictShown => VerdictBand.Visibility == Visibility.Visible ? VerdictText.Text : null;
@@ -69,20 +73,35 @@ internal partial class MapPreviewWindow : Window
     /// <summary>Whether the light's mark shows.</summary>
     internal bool MarkShown => Mark.Visibility == Visibility.Visible && Mark.Children.Count > 0;
 
-    /// <summary>
-    /// The tallest a picture is drawn, so at the window's first size the bump and the notes show under one picture without
-    /// scrolling (a picture as wide as the window pushed them out of view).
-    /// </summary>
-    const double PictureHeight = 240;
+    /// <summary>The pictures' drawn heights, in DIPs, in order.</summary>
+    internal IReadOnlyList<double> PictureHeights
+    {
+        get
+        {
+            UpdateLayout();
+            return Images.Select(i => i.ActualHeight).ToList();
+        }
+    }
 
-    /// <summary>Whether the last note ends inside the visible part of the window, unscrolled.</summary>
+    /// <summary>For each picture, the space between the picture's bottom and its caption's top, in DIPs.</summary>
+    internal IReadOnlyList<double> CaptionGaps
+    {
+        get
+        {
+            UpdateLayout();
+            return Images.Zip(Captions, (image, caption) =>
+                caption.TranslatePoint(new Point(0, 0), Pictures).Y - image.TranslatePoint(new Point(0, image.ActualHeight), Pictures).Y).ToList();
+        }
+    }
+
+    /// <summary>Whether the last note ends inside the window's content (it was once pushed out of view by a picture).</summary>
     internal bool NotesInView
     {
         get
         {
             UpdateLayout();
-            double bottom = NoteUse.TranslatePoint(new Point(0, NoteUse.ActualHeight), Scroller).Y;
-            return Scroller.VerticalOffset == 0 && bottom <= Scroller.ViewportHeight;
+            double bottom = NoteUse.TranslatePoint(new Point(0, NoteUse.ActualHeight), Root).Y;
+            return NoteUse.ActualHeight > 0 && bottom <= Root.ActualHeight + 0.5;
         }
     }
 
@@ -110,20 +129,25 @@ internal partial class MapPreviewWindow : Window
     internal void ShowContent(PreviewContent content)
     {
         LabelText.Text = content.Label;
+        // A row of pictures filling the height left, over a row of captions as tall as the longest, so each caption sits
+        // under its picture even when another caption wraps to two lines.
         Pictures.Children.Clear();
-        Pictures.Columns = Math.Max(1, content.Pictures.Count);
-        foreach (var picture in content.Pictures)
+        Pictures.ColumnDefinitions.Clear();
+        for (int column = 0; column < content.Pictures.Count; column++)
         {
-            var image = new Image { Source = picture.Image, Stretch = Stretch.Uniform, MaxHeight = PictureHeight, Margin = new Thickness(3, 0, 3, 0) };
+            var picture = content.Pictures[column];
+            Pictures.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var image = new Image { Source = picture.Image, Stretch = Stretch.Uniform, Margin = new Thickness(3, 0, 3, 0), VerticalAlignment = VerticalAlignment.Bottom };
             RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
-            Pictures.Children.Add(new StackPanel
+            var caption = new TextBlock
             {
-                Children =
-                {
-                    image,
-                    new TextBlock { Text = picture.Caption, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Margin = new Thickness(3, 4, 3, 0) },
-                },
-            });
+                Text = picture.Caption, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Margin = new Thickness(3, 4, 3, 0),
+            };
+            Grid.SetColumn(image, column);
+            Grid.SetColumn(caption, column);
+            Grid.SetRow(caption, 1);
+            Pictures.Children.Add(image);
+            Pictures.Children.Add(caption);
         }
         VerdictText.Text = content.Verdict ?? "";
         VerdictIsPass = content.VerdictPass;
