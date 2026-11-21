@@ -50,14 +50,37 @@ public sealed class SteadyCaptureTests
         }
         for (int i = 0; i < first.Count; i++)
             for (int j = i + 1; j < first.Count; j++)
-                Assert.False(first[i].AsSpan().SequenceEqual(first[j]), $"tabs {i} and {j} gave one picture");
+                Assert.False(Alike(first[i], first[j]), $"tabs {i} and {j} gave one picture");
         // Round again: each tab gives the picture it gave before.
         for (int i = 0; i < first.Count; i++)
         {
             dialog.TabItems[i].IsSelected = true;
             Sta.Settle();
-            Assert.True(Body(ScreenshotTests.SteadyCapture(handle)).AsSpan().SequenceEqual(first[i]), $"tab {i} gave another picture the second time");
+            Assert.True(Alike(Body(ScreenshotTests.SteadyCapture(handle)), first[i]), $"tab {i} gave another picture the second time");
         }
         dialog.Close();
     });
+
+    /// <summary>
+    /// Whether two pictures are the same up to anti-aliasing: at most <see cref="FewPixels"/> pixels differ, each by at
+    /// most 2 levels in a channel. Fluent's animated controls (the slider thumb, the radio buttons) end one level apart on
+    /// a few edge pixels when their tab is shown again (5c part 3, seen with either tab style); a picture of another tab
+    /// differs in far more pixels.
+    /// </summary>
+    static bool Alike(byte[] a, byte[] b)
+    {
+        if (a.Length != b.Length)
+            return false;
+        int differing = 0;
+        for (int i = 0; i < a.Length; i += 4)
+        {
+            int most = Math.Max(Math.Abs(a[i] - b[i]), Math.Max(Math.Abs(a[i + 1] - b[i + 1]), Math.Abs(a[i + 2] - b[i + 2])));
+            if (most > 2)
+                return false;
+            differing += most > 0 ? 1 : 0;
+        }
+        return differing <= FewPixels;
+    }
+
+    const int FewPixels = 20;
 }

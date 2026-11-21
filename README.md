@@ -259,8 +259,9 @@ no temporary folder and no texconv still running. The window's tests compare the
 keeps for as many plain windows.
 
 The window's controls are checked for the theme's look: each button, tick box, radio button, slider, drop-down and text
-box must draw with the same template as one with no style of the window's own. The screenshot capture is checked to
-show each Settings tab as it is when the picture is taken.
+box must draw with the same template as one with no style of the window's own. The tabs of both windows are checked
+in pictures of the windows: each tab has an edge, and the chosen tab joins its page. The screenshot capture is checked
+to show each Settings tab as it is when the picture is taken.
 
 When `ERCC_SETTINGS_DIR` names a folder, the window and `ercc` keep their settings file (`settings.json`) and crash
 logs (`logs\`) there instead of in `%APPDATA%` and `%LOCALAPPDATA%`. Set it to a scratch folder to try a build by hand

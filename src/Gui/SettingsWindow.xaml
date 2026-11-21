@@ -23,9 +23,10 @@
     </ResourceDictionary>
   </Window.Resources>
   <StackPanel Margin="20,10,20,16" Width="480">
-    <TabControl x:Name="Tabs" BorderThickness="0" Padding="0" Background="Transparent">
+    <TabControl x:Name="Tabs" BorderThickness="1" Padding="8" BorderBrush="{DynamicResource ControlElevationBorderBrush}"
+                Background="{DynamicResource SolidBackgroundFillColorTertiaryBrush}">
       <!-- General: language, theme, memory limit, backups. -->
-      <TabItem x:Name="GeneralTab" Style="{StaticResource PlainTab}">
+      <TabItem x:Name="GeneralTab" Style="{StaticResource FolderTab}">
         <StackPanel x:Name="GeneralPage">
           <TextBlock x:Name="LanguageHeading" Style="{StaticResource Heading}" />
           <ComboBox x:Name="LanguageBox" Width="220" HorizontalAlignment="Left" />
@@ -45,7 +46,7 @@
         </StackPanel>
       </TabItem>
       <!-- FLVER fixes: the second tangent. -->
-      <TabItem x:Name="FlverTab" Style="{StaticResource PlainTab}">
+      <TabItem x:Name="FlverTab" Style="{StaticResource FolderTab}">
         <StackPanel x:Name="FlverPage">
           <TextBlock x:Name="SecondTangentHeading" Style="{StaticResource Heading}" />
           <StackPanel x:Name="SecondTangentChoices">
@@ -63,7 +64,7 @@
         </StackPanel>
       </TabItem>
       <!-- Normal maps: texconv, the output format, the BC7 encoder, the time limits, the warnings. -->
-      <TabItem x:Name="MapsTab" Style="{StaticResource PlainTab}">
+      <TabItem x:Name="MapsTab" Style="{StaticResource FolderTab}">
         <StackPanel x:Name="MapsPage">
           <TextBlock x:Name="TexconvHeading" Style="{StaticResource Heading}" />
           <DockPanel>

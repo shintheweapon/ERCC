@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The tabs of the main window and of Settings look like tabs: each has an edge, the others are shaded, and the chosen
+  one joins the framed page below it (they were plain text with an underline).
 - Settings is in three tabs: General (language, theme, memory limit, backups), FLVER fixes (the second tangent) and
   Normal maps. The Normal maps tab has the texconv path with the version texconv reports, and controls for every
   normal-map setting: the format fixed maps are written in (32 bpp or BC7), the BC7 encoder (CPU or GPU), the time
@@ -10,8 +12,10 @@
 - `ERCC_SETTINGS_DIR`: when it names a folder, the window and `ercc` keep their settings file and crash logs there, so
   a build can be tried by hand without touching your own settings or logs.
 - Tests: every button, tick box, radio button, slider, drop-down and text box in the main window, Settings and the
-  Fix dialog must keep the theme's look; the screenshot capture waits until the window's picture holds still, and a
-  test checks that each Settings tab is captured as itself.
+  Fix dialog must keep the theme's look; the screenshot capture waits until the window's picture holds still (counted
+  in frames the window draws, so an animation that has just begun isn't taken as still), and a test checks that each
+  Settings tab is captured as itself. A test checks that both windows' tabs have edges and that the chosen tab joins
+  its page.
 
 - `ercc fix` fixes normal maps (`docs/CHECKS.md`, Normal-map fixes): a wrong layout (green inverted, red and green
   swapped, or both) is undone at 16 bits per channel on every level, and an sRGB-typed DDS is relabelled as UNORM.

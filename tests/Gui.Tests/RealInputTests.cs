@@ -230,6 +230,22 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
     });
 
     [ScreenshotFact]
+    public void RealClicksOpenEachOfTheMainWindowsTabs() => Sta.Run(async () =>
+    {
+        foreach (var theme in new[] { AppSettings.LightTheme, AppSettings.DarkTheme })
+        {
+            var window = await Shown(theme: theme);
+            var tabs = ((System.Windows.Controls.TabControl)window.FindName("Tabs")).Items.Cast<System.Windows.Controls.TabItem>().ToList();
+            foreach (int i in new[] { 1, 0 })
+            {
+                await RealMouse.Click(tabs[i]);
+                Assert.True(tabs[i].IsSelected, $"{theme}: the click didn't open {tabs[i].Header}");
+            }
+            window.Close();
+        }
+    });
+
+    [ScreenshotFact]
     public void TheRealWheelScrollsALongListBothWaysAndLeavesEveryFileOpen() => Sta.Run(async () =>
     {
         var window = await Shown(Samples.ManyOutcomes(20));

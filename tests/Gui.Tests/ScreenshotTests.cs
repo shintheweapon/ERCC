@@ -252,17 +252,21 @@ public sealed class ScreenshotTests : IDisposable
     }
 
     /// <summary>
-    /// A capture once the window's picture holds still: captures a moment apart until two in a row are the same, at most
-    /// <see cref="SteadyTries"/> times. WPF draws on its own render thread, which an idle dispatcher doesn't wait for: a
-    /// Settings tab selected just before was captured as the previous tab, even after the dispatcher settled (5c part 2
-    /// probe), likely because that thread hadn't drawn the new tab yet.
+    /// A capture once the window's picture holds still: captures until two in a row are the same, at most
+    /// <see cref="SteadyTries"/> times, with at least <see cref="SteadyGap"/> of drawn frames between them. WPF draws on
+    /// its own render thread, which an idle dispatcher doesn't wait for: a Settings tab selected just before was captured
+    /// as the previous tab, even after the dispatcher settled (5c part 2 probe). The gap is counted in frames the window
+    /// draws, not slept: an animation's first frame draws its starting value, so two captures with a sleep between them
+    /// could both show an animation that had just begun (Fluent's slider thumb, which shrinks over 0.1 s when its tab is
+    /// shown again; 5c part 3).
     /// </summary>
     internal static BitmapSource SteadyCapture(IntPtr handle)
     {
+        WaitForFrames(SteadyGap);
         var image = Capture(handle);
         for (int i = 0; i < SteadyTries; i++)
         {
-            Thread.Sleep(100);
+            WaitForFrames(SteadyGap);
             Sta.Settle(System.Windows.Threading.DispatcherPriority.ContextIdle);
             var next = Capture(handle);
             if (SamePixels(image, next))
@@ -273,6 +277,36 @@ public sealed class ScreenshotTests : IDisposable
     }
 
     const int SteadyTries = 20;
+
+    /// <summary>The drawing time between two captures: longer than Fluent's control animations (0.1 s for the slider thumb).</summary>
+    static readonly TimeSpan SteadyGap = TimeSpan.FromMilliseconds(150);
+
+    /// <summary>
+    /// Runs the dispatcher until WPF has drawn frames spanning <paramref name="span"/> of rendering time (from
+    /// <see cref="System.Windows.Media.CompositionTarget.Rendering"/>, which fires before each frame while it has a
+    /// handler).
+    /// </summary>
+    static void WaitForFrames(TimeSpan span)
+    {
+        var frame = new System.Windows.Threading.DispatcherFrame();
+        TimeSpan? start = null;
+        EventHandler drawn = (_, e) =>
+        {
+            var time = ((System.Windows.Media.RenderingEventArgs)e).RenderingTime;
+            start ??= time;
+            if (time - start >= span)
+                frame.Continue = false;
+        };
+        System.Windows.Media.CompositionTarget.Rendering += drawn;
+        try
+        {
+            System.Windows.Threading.Dispatcher.PushFrame(frame);
+        }
+        finally
+        {
+            System.Windows.Media.CompositionTarget.Rendering -= drawn;
+        }
+    }
 
     static bool SamePixels(BitmapSource a, BitmapSource b)
     {

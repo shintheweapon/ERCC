@@ -183,9 +183,10 @@
       <Button x:Name="CancelButton" Click="OnCancel" Visibility="Collapsed" />
     </StackPanel>
 
-    <TabControl x:Name="Tabs" BorderThickness="0" Padding="0" Background="Transparent">
-      <TabItem x:Name="FlverTab" Style="{StaticResource PlainTab}">
-        <DockPanel Margin="0,8,0,0">
+    <TabControl x:Name="Tabs" BorderThickness="1" Padding="8" BorderBrush="{DynamicResource ControlElevationBorderBrush}"
+                Background="{DynamicResource SolidBackgroundFillColorTertiaryBrush}">
+      <TabItem x:Name="FlverTab" Style="{StaticResource FolderTab}">
+        <DockPanel>
           <Grid DockPanel.Dock="Bottom" Margin="0,8,0,0">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="Auto" />
@@ -238,8 +239,8 @@
           </DataGrid>
         </DockPanel>
       </TabItem>
-      <TabItem x:Name="NormalMapsTab" Style="{StaticResource PlainTab}">
-        <StackPanel Margin="0,8,0,0">
+      <TabItem x:Name="NormalMapsTab" Style="{StaticResource FolderTab}">
+        <StackPanel>
           <Border x:Name="TexconvBand" Padding="14,12" CornerRadius="8" Background="{DynamicResource Band.Back}">
             <TextBlock x:Name="TexconvText" TextWrapping="Wrap" Foreground="{DynamicResource Band.Fore}" />
           </Border>
