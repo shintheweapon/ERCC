@@ -230,6 +230,43 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
     });
 
     [ScreenshotFact]
+    public void RealClicksPickASourceAndCloseAndOpenAMapFile() => Sta.Run(async () =>
+    {
+        string dds = Path.Combine(samples.Folder, "a_n.dds"), image = Path.Combine(samples.Folder, "s.png");
+        File.WriteAllBytes(dds, Array.Empty<byte>());
+        File.WriteAllBytes(image, Array.Empty<byte>());
+        var window = new MainWindow(new FixedSource(Array.Empty<Core.Output.ResultsJson.FileOutcome>()), new AppSettings(),
+            Path.Combine(samples.Folder, "settings.json"), English, () => new SystemLook(false, false))
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40,
+            MapSource = new FixedSource(new[] { MapWindowTests.MapOutcome("a_n.dds"), MapWindowTests.MapOutcome("s.png") }),
+            PickSourceFile = () => image,
+        };
+        window.Show();
+        await window.CheckAsync(new[] { dds });
+        Sta.Settle();
+        Assert.Equal(1, window.TabShown);
+        // A row selected with the real mouse, then Pick source image... clicked.
+        var row = window.MapList.Rows.Items[0];
+        window.MapList.Grid.ScrollIntoView(row);
+        window.MapList.Grid.UpdateLayout();
+        await RealMouse.Click((DataGridRow)window.MapList.Grid.ItemContainerGenerator.ContainerFromItem(row));
+        Assert.True(window.PickSourceButton.IsEnabled, "a click on the DDS's row didn't enable Pick source image...");
+        await RealMouse.Click(window.PickSourceButton);
+        await window.LastPick!;
+        Assert.Contains(window.MapList.Rows.Entries, e => e.IsSourceLine);
+        // The map's header closes and opens its file.
+        var group = window.MapList.Rows.Groups[0];
+        var header = window.MapList.Rows.View.Cast<RowView>().Single(e => e.IsHeader && e.Group == group);
+        window.MapList.Grid.ScrollIntoView(header);
+        window.MapList.Grid.UpdateLayout();
+        await RealMouse.Click(RealMouse.Find<Button>((DataGridRow)window.MapList.Grid.ItemContainerGenerator.ContainerFromItem(header))!);
+        Sta.Settle();
+        Assert.False(group.IsExpanded);
+        window.Close();
+    });
+
+    [ScreenshotFact]
     public void RealClicksOpenEachOfTheMainWindowsTabs() => Sta.Run(async () =>
     {
         foreach (var theme in new[] { AppSettings.LightTheme, AppSettings.DarkTheme })

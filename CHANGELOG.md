@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The window's Normal maps tab lists normal maps: dropped or added `.dds`, `.png`, `.tga`, `.tif` and `.tiff` files,
+  and the `*_n.dds` maps in dropped folders, as `ercc check` finds them, with the FLVER tab's filters and buttons. A
+  `.dds` named directly is now listed there (it was left out). Without texconv each map is listed as "could not be
+  checked: texconv is not set". Pick source image... shows the image a DDS was made from under it, checked, with
+  Remove source. The status line counts both tabs, and a check that adds only one kind shows its tab.
 - The tabs of the main window and of Settings look like tabs: each has an edge, the others are shaded, and the chosen
   one joins the framed page below it (they were plain text with an underline).
 - Settings is in three tabs: General (language, theme, memory limit, backups), FLVER fixes (the second tangent) and

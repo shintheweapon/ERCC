@@ -51,7 +51,7 @@ internal partial class MainWindow : Window
         Localized("gui.fix", s => FixButton.Content = s);
         Localized("gui.cancel", s => CancelButton.Content = s);
         Localized("gui.texconv_missing", s => TexconvText.Text = s);
-        Localized("gui.normal_maps_later", s => NormalMapsLater.Text = s);
+        SetUpMaps();
 
         FlverList.TicksChanged += (_, _) => ShowFixButton();
         DragOver += OnDragOver;
@@ -118,6 +118,7 @@ internal partial class MainWindow : Window
         foreach (var (key, set) in texts)
             set(Strings.Get(key, culture));
         FlverList.Localize(culture);
+        MapList.Localize(culture);
         ShowStatus();
     }
 
@@ -134,6 +135,7 @@ internal partial class MainWindow : Window
     {
         IsDarkTheme = Theme.Apply(this, settings.Theme, system());
         FlverList.ApplyTheme(IsDarkTheme);
+        MapList.ApplyTheme(IsDarkTheme);
     }
 
     void OnWindowsSettingChanged(object sender, UserPreferenceChangedEventArgs e) =>
@@ -145,7 +147,6 @@ internal partial class MainWindow : Window
     {
         bool texconv = settings.TexconvPath.Length > 0 && File.Exists(settings.TexconvPath);
         TexconvBand.Visibility = texconv ? Visibility.Collapsed : Visibility.Visible;
-        NormalMapsLater.Visibility = texconv ? Visibility.Visible : Visibility.Collapsed;
     }
 
     void OnCancel(object sender, RoutedEventArgs e) => CancelCheck();
@@ -154,7 +155,7 @@ internal partial class MainWindow : Window
 
     void OnAddFiles(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Multiselect = true, Filter = Strings.Get("gui.flver_filter", culture) };
+        var dialog = new OpenFileDialog { Multiselect = true, Filter = Strings.Get("gui.add_filter", culture) };
         if (dialog.ShowDialog(this) == true)
             _ = CheckAsync(dialog.FileNames);
     }

@@ -88,12 +88,37 @@ public sealed class ScreenshotTests : IDisposable
             SaveDropDown(window.TickFilterHeader, $"filter_tick_{name}");
             SaveDropDown(window.FilterHeaders[2], $"filter_result_{name}");
             SaveDropDown(window.FilterHeaders[4], $"filter_detail_{name}");
+            // The Normal maps tab without texconv: the band, and each map listed as not checked (the window's own source).
+            string dds = Path.Combine(samples.Folder, "BD_M_1730_n.dds"), other = Path.Combine(samples.Folder, "WP_A_0100_n.dds"),
+                image = Path.Combine(samples.Folder, "BD_M_1730_n.png");
+            foreach (var file in new[] { dds, other, image })
+                File.WriteAllBytes(file, Array.Empty<byte>());
+            await window.CheckAsync(new[] { dds, other });
             window.ShowTab(1);
             Save(window, $"main_normal_maps_no_texconv_{name}");
+            window.Close();
+
+            // With texconv set: maps with their rows, a source under its DDS, a row selected for Pick source image....
             string texconv = Path.Combine(samples.Folder, "texconv.exe");
             File.WriteAllBytes(texconv, Array.Empty<byte>());
-            window.ApplySettings(settings with { TexconvPath = texconv });
-            Save(window, $"main_normal_maps_texconv_set_{name}");
+            window = new MainWindow(new FixedSource(outcomes), settings with { TexconvPath = texconv }, Path.Combine(samples.Folder, "settings.json"),
+                SystemCulture, () => new SystemLook(false, false))
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40,
+                MapSource = new FixedSource(new[]
+                {
+                    MapWindowTests.MapOutcome("BD_M_1730_n.dds"), MapWindowTests.MapOutcome("WP_A_0100_n.dds", Core.Checks.Verdict.Pass),
+                    MapWindowTests.MapOutcome("BD_M_1730_n.png", Core.Checks.Verdict.Pass),
+                }),
+                PickSourceFile = () => image,
+            };
+            window.Show();
+            await window.CheckAsync(new[] { dds, other });
+            window.MapList.Grid.SelectedItem = window.MapList.Rows.Items[0];
+            Sta.Settle();
+            await window.PickSourceAsync();
+            window.MapList.Grid.SelectedItem = window.MapList.Rows.Items[0];
+            Save(window, $"main_normal_maps_{name}");
             window.Close();
 
             var waiting = new WaitingSource(reportDone: 1);

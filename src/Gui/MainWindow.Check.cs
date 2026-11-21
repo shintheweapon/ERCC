@@ -9,7 +9,10 @@ using Strings = ERConventionChecker.Core.Output.Text;
 
 namespace ERConventionChecker.Gui;
 
-/// <summary>The main window's check run: in the background, with a status line and a Cancel button.</summary>
+/// <summary>
+/// The main window's check run: in the background, with a status line and a Cancel button. FLVER files go to the FLVER
+/// tab, normal maps to the Normal maps tab (MainWindow.Maps.cs), found as ercc finds them.
+/// </summary>
 internal partial class MainWindow
 {
     // One outcome per checked file, by full path; checking a file again replaces its outcome.
@@ -31,17 +34,79 @@ internal partial class MainWindow
     /// <summary>Whether a check is running (from finding the files to the last result).</summary>
     internal bool IsChecking => busy;
 
-    /// <summary>The paths of the files in the list.</summary>
+    /// <summary>The paths of the files in the FLVER list.</summary>
     internal IReadOnlyList<string> ListedFiles => checkedFiles.Select(f => f.Path).ToList();
 
     /// <summary>
-    /// Checks the .flver files named or found under the folders named, and adds them to the list. Other files are
-    /// left out. While a check runs, a new one isn't started.
+    /// Checks what is named, as ercc does (<see cref="InputFiles.Split"/>): the .flver files named or found under the
+    /// folders, and the normal maps named or found under them (<see cref="FileDiscovery.NormalMapFiles"/>: a folder gives
+    /// its <c>*_n.dds</c>). Other files are left out. A check that adds only one kind shows that kind's tab. While a check
+    /// runs, a new one isn't started.
     /// </summary>
     internal async Task CheckAsync(IEnumerable<string> inputs)
     {
         if (busy)
             return;
+        await Busy(async () =>
+        {
+            var named = inputs.Where(p => File.Exists(p) || Directory.Exists(p)).ToList();
+            var (flver, maps) = await Task.Run(() =>
+            {
+                var (flverInputs, mapInputs) = InputFiles.Split(named);
+                return (FileDiscovery.FlverFiles(flverInputs).Where(p => p.EndsWith(".flver", StringComparison.OrdinalIgnoreCase)).ToList(),
+                    FileDiscovery.NormalMapFiles(mapInputs));
+            });
+            if (flver.Count == 0 && maps.Count == 0)
+            {
+                SetStatus(c => Strings.Get("cli.no_check_files", c));
+                return;
+            }
+            if (await RunAndShow(flver, maps, withSources: false) && (flver.Count == 0) != (maps.Count == 0))
+                ShowTab(flver.Count == 0 ? 1 : 0);
+        });
+    }
+
+    /// <summary>
+    /// Checks every listed file again, and each map's source image. Files that no longer exist are taken off the lists
+    /// first, a source image that no longer exists is taken off its map, and the status line says how many; a source goes
+    /// with its map, uncounted.
+    /// </summary>
+    internal async Task RecheckAsync()
+    {
+        if (busy || checkedFiles.Count + checkedMaps.Count == 0)
+            return;
+        int removed = checkedFiles.RemoveAll(f => !File.Exists(f.Path)) + checkedMaps.RemoveAll(f => !File.Exists(f.Path));
+        foreach (var dds in sources.Where(s => !File.Exists(s.Value.Path)).Select(s => s.Key).ToList())
+        {
+            sources.Remove(dds);
+            removed++;
+        }
+        foreach (var dds in sources.Keys.Where(d => !checkedMaps.Any(m => SamePath(m.Path, d))).ToList())
+            sources.Remove(dds);
+        if (removed > 0)
+        {
+            ShowRows();
+            ShowMapRows();
+        }
+        var flver = checkedFiles.Select(f => f.Path).ToList();
+        var maps = checkedMaps.Select(f => f.Path).ToList();
+        if (flver.Count + maps.Count > 0)
+            await Busy(() => RunAndShow(flver, maps, withSources: true));
+        ShowCheckAgain();
+        if (removed == 0)
+            return;
+        var after = statusText;
+        bool any = flver.Count + maps.Count > 0;
+        SetStatus(c => Strings.Fill(Strings.Get("gui.status.removed", c), new Dictionary<string, object>
+        {
+            ["summary"] = any && after != null ? after(c) : Summary(c),
+            ["removed"] = (double)removed,
+        }));
+    }
+
+    /// <summary>Runs <paramref name="work"/> as a check: Check again and Fix selected off, the bar running until it ends.</summary>
+    async Task Busy(Func<Task> work)
+    {
         busy = true;
         ShowCheckAgain();
         // While the files are being found, the bar has no end yet.
@@ -50,13 +115,7 @@ internal partial class MainWindow
         SetStatus(c => Strings.Get("gui.status.finding", c));
         try
         {
-            var named = inputs.Where(p => File.Exists(p) || Directory.Exists(p)).ToList();
-            var files = (await Task.Run(() => FileDiscovery.FlverFiles(named)))
-                .Where(p => p.EndsWith(".flver", StringComparison.OrdinalIgnoreCase)).ToList();
-            if (files.Count == 0)
-                SetStatus(c => Strings.Get("cli.no_files", c));
-            else
-                await Run(files);
+            await work();
         }
         finally
         {
@@ -67,32 +126,38 @@ internal partial class MainWindow
     }
 
     /// <summary>
-    /// Checks every listed file again. Files that no longer exist are taken off the list first, and the status line
-    /// says how many.
+    /// Checks the FLVER files and the maps, puts their outcomes in the lists (and, with <paramref name="withSources"/>,
+    /// checks each source image again too), and shows them; false when the run was cancelled or failed.
     /// </summary>
-    internal async Task RecheckAsync()
+    async Task<bool> RunAndShow(List<string> flver, List<string> maps, bool withSources)
     {
-        if (busy || checkedFiles.Count == 0)
-            return;
-        int removed = checkedFiles.RemoveAll(f => !File.Exists(f.Path));
-        if (removed > 0)
-            ShowRows();
-        var listed = checkedFiles.Select(f => f.Path).ToList();
-        if (listed.Count > 0)
-            await CheckAsync(listed);
-        ShowCheckAgain();
-        if (removed == 0)
-            return;
-        var after = statusText;
-        SetStatus(c => Strings.Fill(Strings.Get("gui.status.removed", c), new Dictionary<string, object>
-        {
-            ["summary"] = listed.Count > 0 && after != null ? after(c) : Summary(c),
-            ["removed"] = (double)removed,
-        }));
+        var mapRun = maps.Concat(withSources ? sources.Values.Select(s => s.Path) : Enumerable.Empty<string>())
+            .Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var result = await CheckFiles(flver, mapRun);
+        if (result is not { } done)
+            return false;
+        Merge(checkedFiles, flver, done.Flver);
+        var byPath = mapRun.Zip(done.Maps).ToDictionary(p => p.First, p => p.Second, StringComparer.OrdinalIgnoreCase);
+        Merge(checkedMaps, maps, maps.Select(m => byPath[Path.GetFullPath(m)]).ToList());
+        if (withSources)
+            foreach (var dds in sources.Keys.ToList())
+                sources[dds] = (sources[dds].Path, byPath[sources[dds].Path]);
+        ShowRows();
+        ShowMapRows();
+        SetStatus(Summary);
+        ShowCrashedFiles(flver.Select(Path.GetFullPath).Zip(done.Flver).Concat(mapRun.Zip(done.Maps)));
+        return true;
     }
 
-    async Task Run(List<string> files)
+    /// <summary>
+    /// Checks FLVER files with the window's source, then maps with <see cref="MapSource"/>, as one run: one progress bar,
+    /// the slow-file notice, and Cancel, after which nothing changes. Null when cancelled or failed unexpectedly (the lists
+    /// keep what they showed before; the window stays usable).
+    /// </summary>
+    async Task<(IReadOnlyList<ResultsJson.FileOutcome> Flver, IReadOnlyList<ResultsJson.FileOutcome> Maps)?> CheckFiles(
+        IReadOnlyList<string> flver, IReadOnlyList<string> maps)
     {
+        var files = flver.Concat(maps).ToList();
         running = new CancellationTokenSource();
         var token = running.Token;
         CancelButton.Visibility = Visibility.Visible;
@@ -100,13 +165,14 @@ internal partial class MainWindow
         RunProgress.Minimum = 0;
         RunProgress.Maximum = files.Count;
         RunProgress.Value = 0;
-        // The source checks the files in order, so the file in hand is the one after the last done.
+        // The sources check the files in order, so the file in hand is the one after the last done.
         Slow.Next(files[0]);
         SetStatus(c => Checked(c, 0, files.Count) + Slow.Suffix(c));
-        var progress = new Progress<int>(done =>
+        Progress<int> From(int offset) => new(done =>
         {
             if (running == null || token.IsCancellationRequested)
                 return;
+            done += offset;
             RunProgress.Value = done;
             if (done < files.Count)
                 Slow.Next(files[done]);
@@ -114,11 +180,9 @@ internal partial class MainWindow
         });
         try
         {
-            var outcomes = await source.CheckAsync(files, progress, token);
-            Merge(files, outcomes);
-            ShowRows();
-            SetStatus(Summary);
-            ShowCrashedFiles(files.Select(Path.GetFullPath).Zip(outcomes));
+            var flverOutcomes = flver.Count > 0 ? await source.CheckAsync(flver, From(0), token) : Array.Empty<ResultsJson.FileOutcome>();
+            var mapOutcomes = maps.Count > 0 ? await MapSource.CheckAsync(maps, From(flver.Count), token) : Array.Empty<ResultsJson.FileOutcome>();
+            return (flverOutcomes, mapOutcomes);
         }
         catch (OperationCanceledException)
         {
@@ -126,7 +190,6 @@ internal partial class MainWindow
         }
         catch (Exception e) when (Guard.IsUnexpected(e))
         {
-            // The list keeps what it showed before; the window stays usable.
             ShowCrash("check", e);
         }
         finally
@@ -136,11 +199,12 @@ internal partial class MainWindow
             running = null;
             CancelButton.Visibility = Visibility.Collapsed;
         }
+        return null;
     }
 
     /// <summary>
     /// Stops the running check or fix after the file in hand (a file is never stopped halfway); the status line says
-    /// so until the run ends. A check's list keeps what it showed before.
+    /// so until the run ends. A check's lists keep what they showed before.
     /// </summary>
     internal void CancelCheck()
     {
@@ -150,45 +214,48 @@ internal partial class MainWindow
         SetStatus(c => Strings.Get("gui.status.stopping", c));
     }
 
-    void ShowRows()
-    {
-        FlverList.Show(checkedFiles.Select(f => (f.Path, f.Outcome)));
-    }
+    void ShowRows() => FlverList.Show(checkedFiles.Select(f => (f.Path, f.Outcome)));
 
-    /// <summary>Check again and Fix selected follow whether a check or fix is running.</summary>
+    /// <summary>Check again, Fix selected and Pick source image... follow whether a check or fix is running.</summary>
     void ShowCheckAgain()
     {
-        CheckAgainButton.IsEnabled = !busy && checkedFiles.Count > 0;
+        CheckAgainButton.IsEnabled = !busy && checkedFiles.Count + checkedMaps.Count > 0;
         ShowFixButton();
+        ShowPickSource();
     }
 
-    void Merge(IReadOnlyList<string> files, IReadOnlyList<ResultsJson.FileOutcome> outcomes)
+    /// <summary>Puts each file's outcome in <paramref name="list"/>: replacing the entry with its full path, or adding one.</summary>
+    static void Merge(List<(string Path, ResultsJson.FileOutcome Outcome)> list, IReadOnlyList<string> files, IReadOnlyList<ResultsJson.FileOutcome> outcomes)
     {
         for (int i = 0; i < files.Count; i++)
         {
             string path = Path.GetFullPath(files[i]);
-            int at = checkedFiles.FindIndex(f => string.Equals(f.Path, path, StringComparison.OrdinalIgnoreCase));
+            int at = list.FindIndex(f => SamePath(f.Path, path));
             if (at >= 0)
-                checkedFiles[at] = (path, outcomes[i]);
+                list[at] = (path, outcomes[i]);
             else
-                checkedFiles.Add((path, outcomes[i]));
+                list.Add((path, outcomes[i]));
         }
     }
+
+    static bool SamePath(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     static string Checked(CultureInfo c, int done, int files) =>
         Strings.Fill(Strings.Get("gui.status.checking", c), new Dictionary<string, object> { ["done"] = (double)done, ["files"] = (double)files });
 
+    /// <summary>Both tabs' files (a map's source image counts as a file) and their rows, by result.</summary>
     string Summary(CultureInfo c)
     {
-        var all = checkedFiles.SelectMany(f => f.Outcome.Results).ToList();
+        var outcomes = checkedFiles.Select(f => f.Outcome).Concat(checkedMaps.Select(f => f.Outcome)).Concat(sources.Values.Select(s => s.Outcome)).ToList();
+        var all = outcomes.SelectMany(o => o.Results).ToList();
         return Strings.Fill(Strings.Get("cli.summary", c), new Dictionary<string, object>
         {
-            ["files"] = (double)checkedFiles.Count,
+            ["files"] = (double)outcomes.Count,
             ["pass"] = (double)all.Count(r => r.Verdict == Verdict.Pass),
             ["review"] = (double)all.Count(r => r.Verdict == Verdict.Review),
             ["fail"] = (double)all.Count(r => r.Verdict == Verdict.Fail),
             ["inconclusive"] = (double)all.Count(r => r.Verdict == Verdict.Inconclusive),
-            ["errors"] = (double)checkedFiles.Count(f => f.Outcome.ReadError != null),
+            ["errors"] = (double)outcomes.Count(o => o.ReadError != null),
         });
     }
 

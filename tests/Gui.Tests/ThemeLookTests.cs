@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using ERConventionChecker.Core.Output;
 using ERConventionChecker.Core.Settings;
 using Xunit;
 using Strings = ERConventionChecker.Core.Output.Text;
@@ -113,6 +114,33 @@ public sealed class ThemeLookTests : IDisposable
         window.Show();
         await window.CheckAsync(samples.Files(outcomes));
         Sta.Settle();
+        var off = OffTheme(window);
+        Assert.True(off.Count == 0, string.Join("\n", off.Distinct()));
+        window.Close();
+    });
+
+    [Theory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    public void TheNormalMapsTabKeepsTheThemesLook(string theme) => Sta.Run(async () =>
+    {
+        string dds = Path.Combine(samples.Folder, "a_n.dds"), image = Path.Combine(samples.Folder, "s.png");
+        File.WriteAllBytes(dds, Array.Empty<byte>());
+        File.WriteAllBytes(image, Array.Empty<byte>());
+        var window = new MainWindow(new FixedSource(Array.Empty<ResultsJson.FileOutcome>()), new AppSettings { Theme = theme },
+            Path.Combine(samples.Folder, "settings.json"), English, () => new SystemLook(false, false))
+        {
+            MapSource = new FixedSource(new[] { MapWindowTests.MapOutcome("a_n.dds"), MapWindowTests.MapOutcome("s.png") }),
+            PickSourceFile = () => image,
+        };
+        window.Show();
+        await window.CheckAsync(new[] { dds });
+        window.MapList.Grid.SelectedItem = window.MapList.Rows.Items[0];
+        Sta.Settle();
+        await window.PickSourceAsync();
+        Sta.Settle();
+        Assert.True(window.PickSourceButton.IsEnabled);
+        Assert.Contains(window.MapList.Rows.Entries, e => e.IsSourceLine);
         var off = OffTheme(window);
         Assert.True(off.Count == 0, string.Join("\n", off.Distinct()));
         window.Close();

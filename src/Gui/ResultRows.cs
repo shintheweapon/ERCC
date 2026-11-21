@@ -14,22 +14,50 @@ namespace ERConventionChecker.Gui;
 /// </summary>
 sealed record ResultRow(string File, CheckResult? Result, string? ReadError, ReadErrorKind? ReadErrorKind = null);
 
+/// <summary>A listed file by its full path, with its outcome and, for a DDS on the Normal maps tab, its source image.</summary>
+sealed record ListedFile(string Path, ResultsJson.FileOutcome Outcome, ListedFile? Source = null);
+
 /// <summary>A row as the grid shows it: its text in the current language, its tags and its tick.</summary>
 sealed class RowView : INotifyPropertyChanged
 {
     readonly ResultRows owner;
     bool ticked;
 
-    public RowView(ResultRow row, ResultRows owner, FileGroup group, bool isHeader = false)
+    public RowView(ResultRow row, ResultRows owner, FileGroup group, bool isHeader = false, string? sourceOf = null, bool isSourceLine = false)
     {
         Row = row;
         this.owner = owner;
         Group = group;
         IsHeader = isHeader;
+        SourceOf = sourceOf;
+        IsSourceLine = isSourceLine;
     }
 
     /// <summary>Whether this entry is a file's header (drawn with the header template), not a result.</summary>
     public bool IsHeader { get; }
+
+    /// <summary>
+    /// The source image's full path, for a source line and the source's rows (in the DDS's group); null for the file's
+    /// own rows.
+    /// </summary>
+    public string? SourceOf { get; }
+
+    /// <summary>Whether this entry is a source line ("Source: name" and Remove source, drawn with its own template).</summary>
+    public bool IsSourceLine { get; }
+
+    /// <summary>Whether this is one of a source's rows, which the Check column indents.</summary>
+    public bool IsSourceRow => SourceOf != null && !IsSourceLine;
+
+    /// <summary>A source line's text: "Source: " and the image's label.</summary>
+    public string SourceText => SourceOf is { } path
+        ? Strings.Fill(Strings.Get("gui.source", owner.Culture), new Dictionary<string, object> { ["name"] = owner.LabelOf(path) })
+        : "";
+
+    /// <summary>The source line's link text.</summary>
+    public string RemoveSourceText => Strings.Get("gui.remove_source", owner.Culture);
+
+    /// <summary>The source image's label (its name, with its folder when another listed file shares it), or empty.</summary>
+    public string SourceLabel => SourceOf is { } path ? owner.LabelOf(path) : "";
 
     /// <summary>Whether the row passes the list's filters (set by <see cref="ResultRows.Refresh"/>).</summary>
     public bool PassesFilter { get; internal set; } = true;
@@ -82,7 +110,8 @@ sealed class RowView : INotifyPropertyChanged
     /// <summary>
     /// The result's detail, why the file couldn't be read, or that the file has no meshes, in the window's language.
     /// </summary>
-    public string Detail => Row.Result is { } r ? Strings.Detail(r, owner.Culture)
+    public string Detail => IsSourceLine ? ""
+        : Row.Result is { } r ? Strings.Detail(r, owner.Culture)
         : Row.ReadErrorKind is { } kind ? Strings.Get($"read.{ResultsJson.KindKey(kind)}", owner.Culture)
         : Row.ReadError is null ? Strings.Get("gui.no_meshes", owner.Culture)
         : Strings.Fill(Strings.Get("cli.read_error", owner.Culture), new Dictionary<string, object> { ["message"] = Row.ReadError ?? "" });
@@ -136,6 +165,9 @@ sealed class FileGroup : INotifyPropertyChanged
 
     /// <summary>The file's result rows (not its header).</summary>
     internal List<RowView> Rows { get; set; } = new();
+
+    /// <summary>The source line, when a source image is shown under this file (its rows are in <see cref="Rows"/>).</summary>
+    internal RowView? SourceLine { get; set; }
 
     /// <summary>Whether any of the file's rows passes the filters; a file without one is hidden, header and all.</summary>
     public bool HasMatch { get; internal set; } = true;
@@ -263,6 +295,9 @@ sealed class ResultRows
             foreach (var row in group.Rows)
                 any |= row.PassesFilter = !active || Filter.Matches(row);
             group.HasMatch = any;
+            // A source line shows while one of its source's rows does.
+            if (group.SourceLine is { } line)
+                line.PassesFilter = group.Rows.Any(r => r.SourceOf != null && r.PassesFilter);
         }
         View.Refresh();
         int shown = 0;
@@ -290,28 +325,40 @@ sealed class ResultRows
     /// The outcomes as rows, with nothing ticked: file by file, and in a file in <see cref="CheckRegistry.Order"/>
     /// (mesh by mesh, the checks in the order of the convention table).
     /// </summary>
-    public void Show(IEnumerable<(string Path, ResultsJson.FileOutcome Outcome)> listed)
+    public void Show(IEnumerable<(string Path, ResultsJson.FileOutcome Outcome)> listed) =>
+        Show(listed.Select(f => new ListedFile(f.Path, f.Outcome)));
+
+    /// <summary>The listed files as rows (stub: sources not shown yet).</summary>
+    /// <summary>
+    /// The listed files as rows, with nothing ticked, as <see cref="Show(IEnumerable{ValueTuple{string, ResultsJson.FileOutcome}})"/>;
+    /// a file's source image follows its own rows in its group: a source line, then the source's rows. The header counts
+    /// both.
+    /// </summary>
+    public void Show(IEnumerable<ListedFile> listedFiles)
     {
         var rows = new List<RowView>();
         var all = new List<RowView>();
         var files = new List<FileGroup>();
-        var pairs = listed.ToList();
-        labels = FileLabels.For(pairs.Select(f => f.Path), Culture);
-        foreach (var (path, o) in pairs)
+        var listed = listedFiles.ToList();
+        labels = FileLabels.For(listed.SelectMany(f => f.Source is { } s ? new[] { f.Path, s.Path } : new[] { f.Path }), Culture);
+        foreach (var file in listed)
         {
-            var group = new FileGroup(path, o.File, o.Results, this);
+            var o = file.Outcome;
+            var group = new FileGroup(file.Path, o.File, o.Results.Concat(file.Source?.Outcome.Results ?? Array.Empty<CheckResult>()), this);
             files.Add(group);
             all.Add(new RowView(new ResultRow(o.File, null, null), this, group, isHeader: true));
-            // A file read fine with no mesh's result has no meshes (every mesh gets a UseBoneWeights row); it gets a note
-            // row after its file rows, as an unreadable file gets its error, so it shows and the filters treat both alike.
-            var fileRows = o.ReadError != null
-                ? new List<RowView> { new(new ResultRow(o.File, null, o.ReadError, o.ReadErrorKind), this, group) }
-                : CheckRegistry.Order(o.Results).Select(r => new RowView(new ResultRow(o.File, r, null), this, group)).ToList();
-            if (o.ReadError == null && o.Results.All(r => r.Mesh == VersionCheck.FileRow))
-                fileRows.Add(new(new ResultRow(o.File, null, null), this, group));
+            var fileRows = RowsOf(o, group, null);
             group.Rows = fileRows;
-            rows.AddRange(fileRows);
             all.AddRange(fileRows);
+            if (file.Source is { } source)
+            {
+                var sourceRows = RowsOf(source.Outcome, group, source.Path);
+                group.SourceLine = new RowView(new ResultRow(source.Outcome.File, null, null), this, group, sourceOf: source.Path, isSourceLine: true);
+                all.Add(group.SourceLine);
+                all.AddRange(sourceRows);
+                fileRows.AddRange(sourceRows);
+            }
+            rows.AddRange(fileRows);
         }
         items = rows;
         entries = all;
@@ -319,6 +366,22 @@ sealed class ResultRows
         View = FlatView(all);
         Refresh();
         OnTicksChanged();
+    }
+
+    /// <summary>
+    /// One file's rows in a group, its results in <see cref="CheckRegistry.Order"/> (mesh by mesh, the checks in the
+    /// convention table's order), or its read error; a file read fine with no mesh's result has no meshes (every mesh
+    /// gets a UseBoneWeights row) and gets a note row after its file rows, so it shows and the filters treat both alike.
+    /// <paramref name="sourceOf"/> marks a source image's rows.
+    /// </summary>
+    List<RowView> RowsOf(ResultsJson.FileOutcome o, FileGroup group, string? sourceOf)
+    {
+        var fileRows = o.ReadError != null
+            ? new List<RowView> { new(new ResultRow(o.File, null, o.ReadError, o.ReadErrorKind), this, group, sourceOf: sourceOf) }
+            : CheckRegistry.Order(o.Results).Select(r => new RowView(new ResultRow(o.File, r, null), this, group, sourceOf: sourceOf)).ToList();
+        if (o.ReadError == null && o.Results.All(r => r.Mesh == VersionCheck.FileRow))
+            fileRows.Add(new(new ResultRow(o.File, null, null), this, group, sourceOf: sourceOf));
+        return fileRows;
     }
 
     /// <summary>
@@ -341,7 +404,10 @@ sealed class ResultRows
         foreach (var row in items)
             row.Relocalize();
         foreach (var group in groups)
+        {
             group.Relocalize();
+            group.SourceLine?.Relocalize();
+        }
         // Mesh index and Detail are matched as shown, so a language switch can change what passes.
         if (Filter.IsActive)
             Refresh();

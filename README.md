@@ -37,10 +37,12 @@ list is sized by it, so a damaged file can't make the reader set aside gigabytes
 ## Use
 
 ### The window
-Start `ERConventionChecker.exe` (built in `src/Gui/bin`). Drop `.flver` files or folders on the window, or use Add
-files: they are checked as soon as they are added. Folders are searched the same way as by `ercc`, and other files are
-left out. Check again checks every listed file again, for example after editing them in another tool; files that no
-longer exist are taken off the list. The window uses the Fluent theme of WPF and follows Windows' light or dark mode
+Start `ERConventionChecker.exe` (built in `src/Gui/bin`). Drop `.flver` files, normal maps (`.dds`, `.png`, `.tga`,
+`.tif`, `.tiff`) or folders on the window, or use Add files: they are checked as soon as they are added. Folders are
+searched the same way as by `ercc` (`.flver` files, and `*_n.dds` maps), and other files are left out. FLVER files are
+listed on the FLVER tab and maps on the Normal maps tab; a check that adds only one kind shows its tab, and the status
+line counts both tabs. Check again checks every listed file again, and each map's source image, for example after
+editing them in another tool; files that no longer exist are taken off the list. The window uses the Fluent theme of WPF and follows Windows' light or dark mode
 unless Settings sets a theme. Its title bar shows the version (set in `src/Directory.Build.props`), which crash logs
 name too.
 - The FLVER tab lists the results file by file: each file has a header row with its name and its counts by result
@@ -76,8 +78,14 @@ name too.
   end while the files are being found), and Cancel stops it and keeps the list as it was. Cancel stops a check or
   fix after the file in hand, never halfway through a file. A file that has taken over a minute is named in the
   status line: it may be very large or damaged.
-- The Normal maps tab asks for the path to texconv, which is not included. `ercc check` already checks normal maps
-  (below); the tab shows them in a later build.
+- The Normal maps tab lists each map's results as the FLVER tab does, with the same filters and buttons, without the
+  mesh index ([`docs/CHECKS.md`](docs/CHECKS.md#normal-maps)). The maps need texconv, which is not included: until its
+  path is set in Settings, a band says so and each map added is listed as "could not be checked: texconv is not set";
+  Check again checks them once it is set.
+- Pick source image... names the image a DDS was made from: select a row of the DDS, click it and pick the image. The
+  image is checked and shown under the DDS (its rows indented under "Source: name"), and Remove source takes it off.
+  Picking again replaces it. An image listed on its own, or picked for two DDS files, shows in each place. Fixing the
+  maps from the window comes in a later build; `ercc fix` fixes them now (below).
 - Settings has three tabs:
   - **General:** the language (System, English or 中文) and the theme (System, Light or Dark), both shown at once,
     the memory limit and a note on backups;

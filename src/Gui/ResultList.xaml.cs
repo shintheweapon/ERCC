@@ -42,6 +42,7 @@ internal partial class ResultList : UserControl
         SetUpFilters();
 
         rows.TicksChanged += (_, _) => ShowTickCount();
+        ResultGrid.SelectionChanged += (_, _) => SelectedRowsChanged?.Invoke(this, EventArgs.Empty);
         Loaded += (_, _) => ApplyRowStyle();
         // Each row takes its file's shade as it is loaded or reused. A local value, because the grid replaces a row
         // background that comes from a style with its own RowBackground.
@@ -82,8 +83,29 @@ internal partial class ResultList : UserControl
 
     internal string TickCountText => TickCount.Text;
 
+    /// <summary>Whether the Mesh index column shows (the FLVER tab's list); the Normal maps tab's has none.</summary>
+    public bool ShowsMesh
+    {
+        get => ResultGrid.Columns[1].Visibility == Visibility.Visible;
+        set => ResultGrid.Columns[1].Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>Raised when the grid's selected rows change.</summary>
+    public event EventHandler? SelectedRowsChanged;
+
+    /// <summary>Raised when a source line's Remove source is clicked, with the DDS's full path.</summary>
+    public event Action<string>? RemoveSourceRequested;
+
+    /// <summary>The files of the selected rows, each once, in list order.</summary>
+    internal IReadOnlyList<FileGroup> SelectedGroups =>
+        rows.Groups.Where(g => ResultGrid.SelectedItems.OfType<RowView>().Any(r => r.Group == g)).ToList();
+
     /// <summary>Shows the outcomes as rows, with nothing ticked (<see cref="ResultRows.Show"/>).</summary>
-    internal void Show(IEnumerable<(string Path, ResultsJson.FileOutcome Outcome)> listed)
+    internal void Show(IEnumerable<(string Path, ResultsJson.FileOutcome Outcome)> listed) =>
+        Show(listed.Select(f => new ListedFile(f.Path, f.Outcome)));
+
+    /// <summary>Shows listed files, a DDS's source under it, as rows with nothing ticked.</summary>
+    internal void Show(IEnumerable<ListedFile> listed)
     {
         rows.Show(listed);
         ResultGrid.ItemsSource = rows.View;
@@ -135,6 +157,9 @@ internal partial class ResultList : UserControl
         var header = new DataTrigger { Binding = new System.Windows.Data.Binding(nameof(RowView.IsHeader)), Value = true };
         header.Setters.Add(new Setter(TemplateProperty, FindResource("HeaderRow")));
         style.Triggers.Add(header);
+        var sourceLine = new DataTrigger { Binding = new System.Windows.Data.Binding(nameof(RowView.IsSourceLine)), Value = true };
+        sourceLine.Setters.Add(new Setter(TemplateProperty, FindResource("SourceLine")));
+        style.Triggers.Add(sourceLine);
         ResultGrid.RowStyle = style;
     }
 
@@ -146,6 +171,13 @@ internal partial class ResultList : UserControl
     {
         if (sender is FrameworkElement { DataContext: RowView { Group: var group } })
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () => group.IsExpanded = !group.IsExpanded);
+    }
+
+    /// <summary>A source line's Remove source was clicked: the window takes the source off its DDS.</summary>
+    void OnRemoveSource(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkContentElement { DataContext: RowView { IsSourceLine: true, Group: var group } })
+            RemoveSourceRequested?.Invoke(group.Path);
     }
 
     void OnExpandAll(object sender, RoutedEventArgs e) => rows.ExpandAll(true);

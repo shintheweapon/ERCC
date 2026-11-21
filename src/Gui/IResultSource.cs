@@ -13,6 +13,32 @@ interface IResultSource
     Task<IReadOnlyList<ResultsJson.FileOutcome>> CheckAsync(IReadOnlyList<string> files, IProgress<int> progress, CancellationToken token);
 }
 
+/// <summary>
+/// Checks normal maps with Core, one after another, on a worker thread, as <see cref="FlverResultSource"/> checks FLVER
+/// files: texconv is found from the settings in force when each run starts (<see cref="Core.Maps.TexconvProcess.At"/>,
+/// as ercc finds it); without it each map's outcome says why. <paramref name="make"/> builds texconv instead of the real
+/// process (tests).
+/// </summary>
+sealed class MapResultSource(Func<Core.Settings.AppSettings> settings, Func<string, Core.Maps.TexconvTimes, Core.Maps.ITexconv>? make = null) : IResultSource
+{
+    public Task<IReadOnlyList<ResultsJson.FileOutcome>> CheckAsync(IReadOnlyList<string> files, IProgress<int> progress, CancellationToken token)
+    {
+        var now = settings();
+        return Task.Run<IReadOnlyList<ResultsJson.FileOutcome>>(() =>
+        {
+            var (texconv, noTexconv) = Core.Maps.TexconvProcess.At(now.TexconvPath, now.TexconvTimes, make);
+            var outcomes = new List<ResultsJson.FileOutcome>(files.Count);
+            foreach (var file in files)
+            {
+                token.ThrowIfCancellationRequested();
+                outcomes.Add(Core.Maps.MapFiles.Check(file, texconv, noTexconv));
+                progress.Report(outcomes.Count);
+            }
+            return outcomes;
+        }, token);
+    }
+}
+
 /// <summary>Checks the files with Core, one after another, on a worker thread.</summary>
 sealed class FlverResultSource : IResultSource
 {

@@ -97,9 +97,9 @@ A Fail is capped at Medium.
 The fixes for these rows are under [Normal-map fixes](#normal-map-fixes).
 
 ## Select buttons
-In the window, each button replaces the ticks with the rows it names, among the rows the filters show; rows the
-filters hide keep their ticks, and the tick count says how many of them are ticked. Info rows and rows for the whole
-file are never ticked.
+In the window, each tab has these buttons for its own list. Each button replaces the ticks with the rows it names,
+among the rows the filters show; rows the filters hide keep their ticks, and the tick count says how many of them are
+ticked. Info rows and rows for the whole file are never ticked.
 
 | Button | Ticks |
 | --- | --- |

@@ -36,14 +36,16 @@ public sealed class WindowLeakTests(ITestOutputHelper log) : IDisposable
     }
 
     /// <summary>
-    /// A fresh folder of small FLVER files, their winding reversed, so each has a fix to make. The names differ from
-    /// round to round: the list holds every round's files.
+    /// A fresh folder of small FLVER files, their winding reversed, so each has a fix to make, and a normal map, which
+    /// the Normal maps tab lists (without texconv: "could not be checked"). The names differ from round to round: the
+    /// lists hold every round's files.
     /// </summary>
     string Files(int round)
     {
         string folder = Directory.CreateDirectory(Path.Combine(samples.Folder, $"round{round:D2}")).FullName;
         for (int i = 0; i < 5; i++)
             FixWindowTests.WriteFlver(Path.Combine(folder, $"r{round:D2}_part{i}.flver"));
+        File.WriteAllBytes(Path.Combine(folder, $"r{round:D2}_map_n.dds"), Array.Empty<byte>());
         return folder;
     }
 

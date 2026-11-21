@@ -96,7 +96,9 @@ sealed class RowFilter
             return false;
         if (confidences != null && (result is null || !confidences.Contains(row.Confidence)))
             return false;
-        return Contains(row.Group.Label, texts[TextColumn.File]) && Contains(row.Mesh, texts[TextColumn.Mesh])
+        // A source's rows match on the DDS's name or the image's.
+        bool file = Contains(row.Group.Label, texts[TextColumn.File]) || row.SourceOf != null && Contains(row.SourceLabel, texts[TextColumn.File]);
+        return file && Contains(row.Mesh, texts[TextColumn.Mesh])
             && Contains(row.Detail, texts[TextColumn.Detail]);
     }
 

@@ -40,12 +40,14 @@
         <local:ResultList x:Name="FlverList" HelpKey="gui.confidence_help" />
       </TabItem>
       <TabItem x:Name="NormalMapsTab" Style="{StaticResource FolderTab}">
-        <StackPanel>
-          <Border x:Name="TexconvBand" Padding="14,12" CornerRadius="8" Background="{DynamicResource Band.Back}">
+        <DockPanel>
+          <Border x:Name="TexconvBand" DockPanel.Dock="Top" Margin="0,0,0,8" Padding="14,12" CornerRadius="8"
+                  Background="{DynamicResource Band.Back}">
             <TextBlock x:Name="TexconvText" TextWrapping="Wrap" Foreground="{DynamicResource Band.Fore}" />
           </Border>
-          <TextBlock x:Name="NormalMapsLater" Margin="2,4,0,0" />
-        </StackPanel>
+          <!-- Pick source image... goes in its Actions from the window's code, as Fix selected does on the FLVER tab. -->
+          <local:ResultList x:Name="MapList" HelpKey="gui.map_confidence_help" ShowsMesh="False" />
+        </DockPanel>
       </TabItem>
     </TabControl>
   </DockPanel>

@@ -36,7 +36,7 @@ internal partial class MainWindow
     void ShowCrashedFiles(IEnumerable<(string Path, ResultsJson.FileOutcome Outcome)> files)
     {
         var lines = files.Where(f => f.Outcome.Error != null)
-            .Select(f => Item(rows.LabelOf(f.Path), CrashLog.Write("check", f.Outcome.File, f.Outcome.Error!))).ToList();
+            .Select(f => Item(LabelOf(f.Path), CrashLog.Write("check", f.Outcome.File, f.Outcome.Error!))).ToList();
         if (lines.Count > 0)
             ShowMessage(Strings.Fill(Strings.Get("gui.crash.files", culture), new Dictionary<string, object> { ["list"] = string.Join("\n", lines) }));
     }

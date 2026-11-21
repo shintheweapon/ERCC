@@ -25,6 +25,14 @@
       <Style x:Key="MeshText" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
         <Setter Property="ToolTip" Value="{Binding Mesh}" />
       </Style>
+      <!-- The check's name; a source image's rows are indented under their source line. -->
+      <Style x:Key="CheckText" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
+        <Style.Triggers>
+          <DataTrigger Binding="{Binding IsSourceRow}" Value="True">
+            <Setter Property="Margin" Value="24,0,6,0" />
+          </DataTrigger>
+        </Style.Triggers>
+      </Style>
 
       <DataTemplate x:Key="TickCell">
         <CheckBox IsChecked="{Binding IsTicked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -105,6 +113,23 @@
             <Setter TargetName="Arrow" Property="Text" Value="&#xE76C;" />
           </DataTrigger>
         </ControlTemplate.Triggers>
+      </ControlTemplate>
+
+      <!--
+        A source line: under a DDS's own rows, "Source: name" for the image picked as its source, and Remove source. The
+        image's rows follow it. Like a header row, it holds no state of its own.
+      -->
+      <ControlTemplate x:Key="SourceLine" TargetType="DataGridRow">
+        <Border Background="{TemplateBinding Background}" BorderThickness="0,0,0,1"
+                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+          <StackPanel Orientation="Horizontal" Margin="50,0,0,0" VerticalAlignment="Center">
+            <TextBlock Text="&#x21B3; " VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <TextBlock Text="{Binding SourceText}" VerticalAlignment="Center" />
+            <TextBlock VerticalAlignment="Center" Margin="16,0,0,0">
+              <Hyperlink Click="OnRemoveSource"><Run Text="{Binding RemoveSourceText, Mode=OneWay}" /></Hyperlink>
+            </TextBlock>
+          </StackPanel>
+        </Border>
       </ControlTemplate>
 
       <DataTemplate x:Key="ResultTag">
@@ -206,7 +231,7 @@
       <DataGrid.Columns>
         <DataGridTemplateColumn Width="44" MinWidth="44" CellTemplate="{StaticResource TickCell}" />
         <DataGridTextColumn Width="200" MinWidth="200" Binding="{Binding Mesh}" ElementStyle="{StaticResource MeshText}" IsReadOnly="True" />
-        <DataGridTextColumn Width="170" MinWidth="170" Binding="{Binding CheckText}" ElementStyle="{StaticResource CellText}" IsReadOnly="True" />
+        <DataGridTextColumn Width="170" MinWidth="170" Binding="{Binding CheckText}" ElementStyle="{StaticResource CheckText}" IsReadOnly="True" />
         <DataGridTemplateColumn Width="150" MinWidth="150" CellTemplate="{StaticResource ResultTag}" IsReadOnly="True" />
         <DataGridTemplateColumn Width="96" MinWidth="96" CellTemplate="{StaticResource ConfidenceTag}" IsReadOnly="True" />
         <DataGridTextColumn Width="*" MinWidth="160" Binding="{Binding Detail}" ElementStyle="{StaticResource DetailText}" IsReadOnly="True" />

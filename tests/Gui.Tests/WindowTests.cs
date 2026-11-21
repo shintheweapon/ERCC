@@ -573,16 +573,8 @@ public sealed class WindowTests : IDisposable
         Assert.Equal("Check cancelled; the list is unchanged.", window.StatusText);
     });
 
-    [Fact]
-    public void OtherFilesAreLeftOut() => Sta.Run(async () =>
-    {
-        var window = Window(new FixedSource(Samples.Outcomes()));
-        string dds = Path.Combine(samples.Folder, "a_n.dds");
-        File.WriteAllBytes(dds, Array.Empty<byte>());
-        await window.CheckAsync(new[] { dds });
-        Assert.Empty(window.Rows.Items);
-        Assert.Equal(Strings.Get("cli.no_files", Strings.English), window.StatusText);
-    });
+    // OtherFilesAreLeftOut (a .dds named was left out) became MapWindowTests.MapsNamedDirectlyAreListedAndOtherFilesLeftOut
+    // in 5c part 3: a map named directly is now listed on the Normal maps tab.
 
     [Fact]
     public void TheNormalMapsTabShowsTheTexconvBandUntilAPathIsSet() => Sta.Run(() =>

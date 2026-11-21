@@ -96,6 +96,16 @@ public sealed class TexconvProcess(string path, TexconvTimes? times = null) : IT
     public TexconvTimes Times { get; } = times ?? TexconvTimes.Default;
 
     /// <summary>
+    /// texconv at <paramref name="path"/> under the time limits <paramref name="times"/>, or none, with the message a map
+    /// then gets: not set (an empty path), or not found at the path. <paramref name="make"/> builds it instead of the real
+    /// process (tests). The command line and the window both find texconv this way.
+    /// </summary>
+    public static (ITexconv? Texconv, string NoTexconv) At(string path, TexconvTimes times, Func<string, TexconvTimes, ITexconv>? make = null) =>
+        path.Length == 0 ? (null, MapFiles.NotSet)
+        : File.Exists(path) ? (make?.Invoke(path, times) ?? new TexconvProcess(path, times), MapFiles.NotSet)
+        : (null, $"texconv not found at {path}");
+
+    /// <summary>
     /// Runs texconv with no arguments, which prints its banner, under the default decode limit whatever the settings;
     /// null when it doesn't run or say.
     /// </summary>

@@ -64,7 +64,7 @@
   <data name="gui.title" xml:space="preserve"><value>ER Convention Checker</value></data>
   <data name="gui.add_files" xml:space="preserve"><value>Add files</value></data>
   <data name="gui.settings" xml:space="preserve"><value>Settings</value></data>
-  <data name="gui.drop" xml:space="preserve"><value>Drop .flver files or folders here to check them</value></data>
+  <data name="gui.drop" xml:space="preserve"><value>Drop .flver files, normal maps (.dds, .png, .tga, .tif) or folders here to check them</value></data>
   <data name="gui.tab.flver" xml:space="preserve"><value>FLVER</value></data>
   <data name="gui.tab.normal_maps" xml:space="preserve"><value>Normal maps</value></data>
   <data name="gui.column.file" xml:space="preserve"><value>File</value></data>
@@ -87,9 +87,13 @@
   <data name="gui.status.cancelled" xml:space="preserve"><value>Check cancelled; the list is unchanged.</value></data>
   <data name="gui.cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="gui.ok" xml:space="preserve"><value>OK</value></data>
-  <data name="gui.texconv_missing" xml:space="preserve"><value>Set the path to texconv in Settings to use this tab. texconv is not included: download it from Microsoft's DirectXTex releases.</value></data>
-  <data name="gui.normal_maps_later" xml:space="preserve"><value>Normal-map checks come in a later build.</value></data>
-  <data name="gui.flver_filter" xml:space="preserve"><value>FLVER files (*.flver)|*.flver</value></data>
+  <data name="gui.texconv_missing" xml:space="preserve"><value>Set the path to texconv in Settings to use this tab. texconv is not included: download it from Microsoft's DirectXTex releases. Maps added now are listed as "could not be checked: texconv is not set"; Check again checks them once it is set.</value></data>
+  <data name="gui.add_filter" xml:space="preserve"><value>FLVER files and normal maps (*.flver, *.dds, *.png, *.tga, *.tif, *.tiff)|*.flver;*.dds;*.png;*.tga;*.tif;*.tiff|FLVER files (*.flver)|*.flver|Normal maps (*.dds, *.png, *.tga, *.tif, *.tiff)|*.dds;*.png;*.tga;*.tif;*.tiff</value></data>
+  <data name="gui.pick_source" xml:space="preserve"><value>Pick source image...</value></data>
+  <data name="gui.source_filter" xml:space="preserve"><value>Images (*.png, *.tga, *.tif, *.tiff)|*.png;*.tga;*.tif;*.tiff</value></data>
+  <data name="gui.source" xml:space="preserve"><value>Source: {name}</value></data>
+  <data name="gui.remove_source" xml:space="preserve"><value>Remove source</value></data>
+  <data name="gui.map_confidence_help" xml:space="preserve"><value>Normal-map layout: the lowest of three levels: tiles tested (under 2 low, 2 to 7 medium), the margin between the two pairings (under 0.05 low, under 0.10 medium), and tiles agreeing with the whole map (under 75% low, under 90% medium); a Fail is at most Medium. Looks like a normal map: Need User Review is Low. Texture format: a DDS stored as sRGB is Fail, Medium.</value></data>
   <data name="gui.settings_not_saved" xml:space="preserve"><value>The settings could not be saved: {message}</value></data>
   <data name="gui.settings.language" xml:space="preserve"><value>Language</value></data>
   <data name="gui.settings.language.system" xml:space="preserve"><value>System</value></data>

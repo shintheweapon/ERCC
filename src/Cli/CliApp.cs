@@ -168,12 +168,11 @@ public static class CliApp
 
     /// <summary>
     /// texconv at <paramref name="path"/> under the time limits <paramref name="times"/>, or none, with the message a map
-    /// then gets: not set, or not found at the path.
+    /// then gets (<see cref="Core.Maps.TexconvProcess.At"/>, which the window uses too); tests give their own through
+    /// <see cref="TestTexconv"/>.
     /// </summary>
     internal static (Core.Maps.ITexconv? Texconv, string NoTexconv) Texconv(string path, Core.Maps.TexconvTimes times) =>
-        path.Length == 0 ? (null, Core.Maps.MapFiles.NotSet)
-        : File.Exists(path) ? (TestTexconv.Value?.Invoke(path, times) ?? new Core.Maps.TexconvProcess(path, times), Core.Maps.MapFiles.NotSet)
-        : (null, $"texconv not found at {path}");
+        Core.Maps.TexconvProcess.At(path, times, TestTexconv.Value);
 
     /// <summary>Writes a line when <c>--texconv</c> names no file; true when it did.</summary>
     internal static bool ReportMissingTexconv(string? texconvOption, TextWriter error, CultureInfo culture)
