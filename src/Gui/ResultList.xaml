@@ -233,7 +233,8 @@
         <DataGridTextColumn Width="200" MinWidth="200" Binding="{Binding Mesh}" ElementStyle="{StaticResource MeshText}" IsReadOnly="True" />
         <DataGridTextColumn Width="170" MinWidth="170" Binding="{Binding CheckText}" ElementStyle="{StaticResource CheckText}" IsReadOnly="True" />
         <DataGridTemplateColumn Width="150" MinWidth="150" CellTemplate="{StaticResource ResultTag}" IsReadOnly="True" />
-        <DataGridTemplateColumn Width="96" MinWidth="96" CellTemplate="{StaticResource ConfidenceTag}" IsReadOnly="True" />
+        <!-- Sized to its header, so "Confidence" and its funnel fit in any language; at least as wide as before. -->
+        <DataGridTemplateColumn Width="SizeToHeader" MinWidth="96" CellTemplate="{StaticResource ConfidenceTag}" IsReadOnly="True" />
         <DataGridTextColumn Width="*" MinWidth="160" Binding="{Binding Detail}" ElementStyle="{StaticResource DetailText}" IsReadOnly="True" />
       </DataGrid.Columns>
     </DataGrid>

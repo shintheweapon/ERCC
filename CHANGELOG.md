@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- After a theme switch in Settings, the main window's title bar takes the new theme at once (it kept the old colour
+  until the window lost and regained the focus).
+- The Confidence column is as wide as its header, so "Confidence" and its filter button fit (in English the header
+  read "Confidenc").
 - The window's Normal maps tab lists normal maps: dropped or added `.dds`, `.png`, `.tga`, `.tif` and `.tiff` files,
   and the `*_n.dds` maps in dropped folders, as `ercc check` finds them, with the FLVER tab's filters and buttons. A
   `.dds` named directly is now listed there (it was left out). Without texconv each map is listed as "could not be
