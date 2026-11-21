@@ -119,6 +119,7 @@ internal partial class MainWindow : Window
             set(Strings.Get(key, culture));
         FlverList.Localize(culture);
         MapList.Localize(culture);
+        LocalizePreview();
         ShowStatus();
     }
 
@@ -136,6 +137,7 @@ internal partial class MainWindow : Window
         IsDarkTheme = Theme.Apply(this, settings.Theme, system());
         FlverList.ApplyTheme(IsDarkTheme);
         MapList.ApplyTheme(IsDarkTheme);
+        ThemePreview();
     }
 
     void OnWindowsSettingChanged(object sender, UserPreferenceChangedEventArgs e) =>

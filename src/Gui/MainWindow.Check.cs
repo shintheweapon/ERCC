@@ -222,6 +222,7 @@ internal partial class MainWindow
         CheckAgainButton.IsEnabled = !busy && checkedFiles.Count + checkedMaps.Count > 0;
         ShowFixButton();
         ShowPickSource();
+        ShowPreviewState();
     }
 
     /// <summary>Puts each file's outcome in <paramref name="list"/>: replacing the entry with its full path, or adding one.</summary>

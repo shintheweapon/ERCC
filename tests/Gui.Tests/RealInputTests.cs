@@ -305,6 +305,42 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
         window.Close();
     });
 
+    /// <summary>
+    /// The lit preview's button with the real mouse: a map's row clicked, then Lit preview, opens the window (the app
+    /// doesn't turn on its opening by itself here). Its caption buttons are outside WPF's tree and are left to the
+    /// window's properties (MapPreviewWindowTests) and the hand run.
+    /// </summary>
+    [ScreenshotFact]
+    public void RealClicksOpenTheLitPreview() => Sta.Run(async () =>
+    {
+        string dds = Path.Combine(samples.Folder, "a_n.dds");
+        File.WriteAllBytes(dds, Array.Empty<byte>());
+        var window = new MainWindow(new FixedSource(Array.Empty<Core.Output.ResultsJson.FileOutcome>()), new AppSettings(),
+            Path.Combine(samples.Folder, "settings.json"), English, () => new SystemLook(false, false))
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40,
+            MapSource = new FixedSource(new[] { MapWindowTests.MapOutcome("a_n.dds") }),
+            MapPreviews = new FakePreviews(),
+        };
+        window.Show();
+        await window.CheckAsync(new[] { dds });
+        Sta.Settle();
+        var row = window.MapList.Rows.Items[0];
+        window.MapList.Grid.ScrollIntoView(row);
+        window.MapList.Grid.UpdateLayout();
+        await RealMouse.Click((DataGridRow)window.MapList.Grid.ItemContainerGenerator.ContainerFromItem(row));
+        Assert.Null(window.PreviewWindow);
+        Assert.True(window.PreviewButton.IsEnabled, "a click on the map's row didn't enable Lit preview");
+        await RealMouse.Click(window.PreviewButton);
+        if (window.LastPreview is { } read)
+            await read;
+        Sta.Settle();
+        Assert.NotNull(window.PreviewWindow);
+        Assert.Equal("a_n.dds", window.PreviewWindow!.LabelShown);
+        Assert.Equal(new[] { "Before the layout fix", "After the layout fix: green inverted" }, window.PreviewWindow.CaptionsShown);
+        window.Close();
+    });
+
     [ScreenshotFact]
     public void RealClicksOpenEachOfTheMainWindowsTabs() => Sta.Run(async () =>
     {

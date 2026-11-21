@@ -13,8 +13,8 @@ using Xunit.Abstractions;
 namespace ERConventionChecker.Gui.Tests;
 
 /// <summary>
-/// Phase 4d4 in the window: 20 rounds of a check, Check again, Settings opened and closed, and Fix selected on both tabs and Save selected as DDS through their
-/// dialog (cancelled, and every fifth round confirmed on fresh copies) give back what they take. Every closed dialog
+/// Phase 4d4 in the window: 20 rounds of a check, Check again, Settings opened and closed, Fix selected on both tabs and Save selected as DDS through their
+/// dialog (cancelled, and every fifth round confirmed on fresh copies), and the lit preview opened and closed, give back what they take. Every closed dialog
 /// and a closed main window are collected, and the heap stays within a set limit. Handles: WPF itself keeps about five
 /// for every window shown and closed in these tests, a plain Window as much as the app's dialogs, so the rounds may keep
 /// as many as the same number of plain windows does, and only a few more.
@@ -122,6 +122,16 @@ public sealed class WindowLeakTests(ITestOutputHelper log) : IDisposable
         }
         window.SaveDdsDialogOpened += Save;
         await window.SaveDdsSelectedAsync();
+        // The lit preview (5c part 5): opened by its button on the round's map, read, and closed.
+        window.MapList.Grid.SelectedItem = window.MapList.Rows.Items.Last(r => r.SourceOf == null);
+        Sta.Settle();
+        Invoke(window.PreviewButton);
+        if (window.LastPreview is { } read)
+            await read;
+        Sta.Settle();
+        dialogs.Add(new WeakReference(window.PreviewWindow!));
+        window.PreviewWindow!.Close();
+        Sta.Settle();
     }
 
     /// <summary>Made-up rows for every map, by its name: a wrong layout, so each has a fix to ask about.</summary>
@@ -165,6 +175,7 @@ public sealed class WindowLeakTests(ITestOutputHelper log) : IDisposable
             CrashLog = new Core.Diagnostics.CrashLog(Path.Combine(samples.Folder, "logs")),
             MapSource = new NamedMaps(),
             MapFixes = new MadeUpMapFixes(),
+            MapPreviews = new FakePreviews(),
             TexconvVersion = _ => null,
         };
         window.ShowMessage = messages.Add;
@@ -181,14 +192,15 @@ public sealed class WindowLeakTests(ITestOutputHelper log) : IDisposable
         for (int round = 1; round <= 20; round++)
             await Round(window, Files(round), confirm: round % 5 == 0, dialogs);
         var after = await Measure();
-        int plain = await PlainWindowHandles(80);
-        log.WriteLine($"heap {before.Heap >> 10} KiB to {after.Heap >> 10} KiB, handles {before.Handles} to {after.Handles}; 80 plain windows (as many as the rounds showed) kept {plain}");
+        // Five windows a round (Settings, both Fix dialogs, Save as DDS and the lit preview), 20 rounds.
+        int plain = await PlainWindowHandles(100);
+        log.WriteLine($"heap {before.Heap >> 10} KiB to {after.Heap >> 10} KiB, handles {before.Handles} to {after.Handles}; 100 plain windows (as many as the rounds showed) kept {plain}");
         Assert.Empty(messages);
         Assert.False(Directory.Exists(Path.Combine(samples.Folder, "logs")), "a crash log was written");
-        Assert.Equal(84, dialogs.Count);
+        Assert.Equal(105, dialogs.Count);
         Assert.True(dialogs.All(d => !d.IsAlive), $"{dialogs.Count(d => d.IsAlive)} of {dialogs.Count} closed dialogs are still held");
         Assert.True(after.Heap - before.Heap <= HeapGrowth, $"the heap grew from {before.Heap} to {after.Heap} bytes");
-        Assert.True(after.Handles - before.Handles <= plain + HandleGrowth, $"handles grew from {before.Handles} to {after.Handles}; 80 plain windows kept {plain}");
+        Assert.True(after.Handles - before.Handles <= plain + HandleGrowth, $"handles grew from {before.Handles} to {after.Handles}; 100 plain windows kept {plain}");
         Assert.False(window.SlowFileTimerRunning);
         window.Close();
     });

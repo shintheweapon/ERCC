@@ -180,7 +180,8 @@ asks first (`--confirm-not-normal`).
 | Texture format, sRGB | the DDS's format number is changed to its UNORM counterpart; no pixel changes |
 
 A Pass, Inconclusive or Info row has no fix. A map turned by half a turn (both channels inverted) reads as DirectX before
-and after, so no fix is offered for it.
+and after, so no fix is offered for it; in the window, the lit preview shows it: its raised details look dented, lit the
+other way round from the bump beside it.
 
 **Every layout fix asks first** (`--confirm-layout`, once for the run), whatever its confidence: some of the game's own
 maps read strongly as another layout, so a wrong reading isn't proof of a wrong map.

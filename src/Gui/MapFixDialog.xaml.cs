@@ -258,7 +258,11 @@ internal partial class MapFixDialog : Window
             yield return Fill("gui.mapfix.differ_size_unknown", new() { ["dw"] = (double)d.Dds.Width, ["dh"] = (double)d.Dds.Height });
     }
 
-    string Reading(string? detailKey) => T("gui.mapfix.reading." + (detailKey is { } key && key.StartsWith("layout.", StringComparison.Ordinal) ? key["layout.".Length..] : "none"));
+    string Reading(string? detailKey) => ReadingName(detailKey, culture);
+
+    /// <summary>A layout row's reading in a few words ("green inverted"), by its detail key; the lit preview's caption uses it too.</summary>
+    internal static string ReadingName(string? detailKey, CultureInfo language) =>
+        Strings.Get("gui.mapfix.reading." + (detailKey is { } key && key.StartsWith("layout.", StringComparison.Ordinal) ? key["layout.".Length..] : "none"), language);
 
     /// <summary>Will be fixed, the notes, won't be fixed and the Fix button, from the forecasts with the current answers.</summary>
     void Recompute()

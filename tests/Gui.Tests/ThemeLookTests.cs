@@ -146,6 +146,37 @@ public sealed class ThemeLookTests : IDisposable
         window.Close();
     });
 
+    /// <summary>
+    /// The lit preview has no themed control of its own (it only draws), so instead: it takes the theme, and its layout
+    /// line takes the result list's Pass and Inconclusive colours, also after a switch of theme.
+    /// </summary>
+    [Theory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    public void TheLitPreviewTakesTheThemeAndItsLineTheResultColours(string theme) => Sta.Run(() =>
+    {
+        var picture = System.Windows.Media.Imaging.BitmapSource.Create(2, 2, 96, 96, PixelFormats.Gray8, null, new byte[4], 2);
+        picture.Freeze();
+        var window = new MapPreviewWindow(Strings.English, theme, new SystemLook(false, false), picture);
+        window.Show();
+        foreach (var setting in new[] { theme, theme == "dark" ? "light" : "dark" })
+        {
+            window.ApplyTheme(setting, new SystemLook(false, false));
+            bool dark = setting == "dark";
+            Assert.Equal(dark, window.IsDarkTheme);
+            Assert.Equal(dark ? ThemeMode.Dark : ThemeMode.Light, window.ThemeMode);
+            foreach (bool pass in new[] { true, false })
+            {
+                window.ShowContent(new PreviewContent("a_n.dds", new[] { new PreviewPicture(picture, "As the game reads it") }, "line", pass, null));
+                Sta.Settle();
+                string tag = pass ? "Tag.Pass" : "Tag.Inconclusive";
+                Assert.Equal(Theme.ColourOf(tag + ".Back", dark), ((SolidColorBrush)window.VerdictBand.Background).Color);
+                Assert.Equal(Theme.ColourOf(tag + ".Fore", dark), ((SolidColorBrush)window.VerdictText.Foreground).Color);
+            }
+        }
+        window.Close();
+    });
+
     [Theory]
     [InlineData("light")]
     [InlineData("dark")]

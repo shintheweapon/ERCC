@@ -121,6 +121,31 @@ public sealed class ScreenshotTests : IDisposable
             Save(window, $"main_normal_maps_{name}");
             window.Close();
 
+            // The lit preview beside the tab: a map with a layout fix (before and after), then one that passed.
+            window = new MainWindow(new FixedSource(outcomes), settings with { TexconvPath = texconv }, Path.Combine(samples.Folder, "settings.json"),
+                SystemCulture, () => new SystemLook(false, false))
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40,
+                MapSource = new FixedSource(new[] { MapWindowTests.MapOutcome("BD_M_1730_n.dds"), MapWindowTests.MapOutcome("WP_A_0100_n.dds", Core.Checks.Verdict.Pass) }),
+                MapPreviews = new FakePreviews { Answer = (_, fix) => FakePreviews.Bump(fix) },
+                PreviewOpensItself = true,
+            };
+            window.Show();
+            await window.CheckAsync(new[] { dds, other });
+            window.ShowTab(1);
+            foreach (var (path, shot) in new[] { (dds, "fix"), (other, "pass") })
+            {
+                window.MapList.Grid.SelectedItem = window.MapList.Rows.Items.First(r => r.Group.Path == path);
+                Sta.Settle();
+                if (window.LastPreview is { } read)
+                    await read;
+                Sta.Settle();
+                Assert.NotNull(window.PreviewWindow);
+                Save(window.PreviewWindow!, $"preview_{shot}_{name}");
+            }
+            Save(window, $"main_normal_maps_preview_button_{name}");
+            window.Close();
+
             var waiting = new WaitingSource(reportDone: 1);
             window = Show(waiting, settings);
             var run = window.CheckAsync(samples.Files(outcomes));

@@ -85,6 +85,12 @@ name too.
 - Pick source image... names the image a DDS was made from: select a row of the DDS, click it and pick the image. The
   image is checked and shown under the DDS (its rows indented under "Source: name"), and Remove source takes it off.
   Picking again replaces it. An image listed on its own, or picked for two DDS files, shows in each place.
+- The lit preview shows the selected map lit as the game reads it, in a window of its own beside the main window: lit
+  from the top left (the arrow), next to a raised bump lit the same way, with short notes on how to compare them. A map
+  with a layout fix shows two pictures, before and after the fix; a map whose layout check passed says its layout is
+  correct and needs no fix; one the check couldn't tell says so. It opens by itself the first time one map is selected,
+  then follows the selection; once closed, Lit preview (next to Pick source image...) opens it again. A map changed since
+  its check shows as it is, with a note to check it again.
 - The Normal maps tab's Fix selected fixes the ticked maps as `ercc fix` does (below). A tick on a DDS or on its
   source image brings the pair in. Before anything is written, one dialog shows every question at once:
   - will be fixed, with what changes;

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The Normal maps tab has a lit preview, in a window of its own: the selected map lit from the top left as the game
+  reads it, beside a raised bump lit the same way, with notes on how to compare them; before and after its layout fix
+  when it has one; "Correct layout" when the layout check passed, and a line saying so when the check couldn't tell.
+  It opens by itself on the first map selected; Lit preview opens it again after it is closed.
 - The Normal maps tab has Save selected as DDS: the ticked images are saved beside them as `<image name>.dds`, as
   `ercc to-dds` saves them, after one dialog (each layout fix, made in the new DDS only; images that may not be normal
   maps; the large-map warning). Each new DDS is listed with its image as its source. Its Cancel says "Save cancelled;
