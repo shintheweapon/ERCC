@@ -214,10 +214,10 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
         dialog.Top = 40;
         dialog.Show();
         Sta.Settle();
-        Assert.Equal("Save 1 images", dialog.SaveButtonControl.Content);
+        Assert.Equal("Save 1 image(s)", dialog.SaveButtonControl.Content);
         await RealMouse.Click(dialog.LayoutBoxes[0]);
         Assert.True(dialog.LayoutBoxes[0].IsChecked, "a real click didn't tick the layout fix");
-        Assert.Equal("Save 2 images", dialog.SaveButtonControl.Content);
+        Assert.Equal("Save 2 image(s)", dialog.SaveButtonControl.Content);
         dialog.Close();
     });
 
@@ -230,17 +230,17 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
         dialog.Top = 40;
         dialog.Show();
         Sta.Settle();
-        Assert.Equal("Fix 0 files", dialog.FixButtonControl.Content);
+        Assert.Equal("Fix 0 file(s)", dialog.FixButtonControl.Content);
         await RealMouse.Click(dialog.LayoutBoxes[0]);
         Assert.True(dialog.LayoutBoxes[0].IsChecked, "a real click didn't tick the layout fix");
-        Assert.Equal("Fix 1 files", dialog.FixButtonControl.Content);
+        Assert.Equal("Fix 1 file(s)", dialog.FixButtonControl.Content);
         var (_, useSource, _, skip) = dialog.Choices[0];
         dialog.Scroller.ScrollToEnd();
         useSource.BringIntoView();
         Sta.Settle();
         await RealMouse.Click(useSource);
         Assert.True(useSource.IsChecked == true && skip.IsChecked == false, "a real click didn't choose the source image");
-        Assert.Equal("Fix 2 files", dialog.FixButtonControl.Content);
+        Assert.Equal("Fix 2 file(s)", dialog.FixButtonControl.Content);
         dialog.Close();
     });
 

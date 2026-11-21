@@ -96,7 +96,7 @@ internal partial class MainWindow
             dialog.Loaded += (_, _) => SaveDdsDialogOpened?.Invoke(dialog);
             if (dialog.ShowDialog() != true)
             {
-                SetStatus(c => Strings.Get("gui.status.fix_cancelled", c));
+                SetStatus(c => Strings.Get("gui.status.save_cancelled", c));
                 return;
             }
             if (dialog.DontShowLarge)

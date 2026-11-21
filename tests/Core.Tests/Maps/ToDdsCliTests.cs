@@ -19,7 +19,7 @@ public sealed class ToDdsCliTests : MapCliRun
         Assert.True(File.Exists(Path.Combine(folder, "a_n.dds")));
         Assert.Equal(before, File.ReadAllBytes(image));
         Assert.Empty(Backups());
-        Assert.Contains("1 images: 1 saved as DDS, 0 not saved", output);
+        Assert.Contains("1 image(s): 1 saved as DDS, 0 not saved", output);
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed class ToDdsCliTests : MapCliRun
         string image = Write("a_n.png", Png(Directx(levels: 1)));
         var (code, output, _) = Run("to-dds", image, "--dry-run");
         Assert.True(code == CliApp.AllPass, output);
-        Assert.Contains("1 images: 1 would be saved as DDS, 0 would not be saved", output);
+        Assert.Contains("1 image(s): 1 would be saved as DDS, 0 would not be saved", output);
         Assert.Contains("without --dry-run", output);
         Assert.False(File.Exists(Path.Combine(folder, "a_n.dds")));
     }

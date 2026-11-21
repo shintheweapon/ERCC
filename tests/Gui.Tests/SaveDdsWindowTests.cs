@@ -163,15 +163,15 @@ public sealed class SaveDdsWindowTests : IDisposable
             Assert.Equal(new[] { "r_n.png  as r_n.dds" }, dialog.WillBeSavedLines);
             Assert.Equal(new[]
             {
-                "Normal-map layout: fixed in the new DDS only if you tick it; the image itself is not changed (1 items)",
+                "Normal-map layout: fixed in the new DDS only if you tick it; the image itself is not changed (1 item(s))",
                 "w_n.png  would fix: flipped the green channel back to DirectX",
             }, dialog.AskLines);
             Assert.Equal(new[] { "d_n.dds: already a DDS" }, dialog.WontBeSavedLines);
-            Assert.Equal("Save 1 images", dialog.SaveButtonControl.Content);
+            Assert.Equal("Save 1 image(s)", dialog.SaveButtonControl.Content);
             Invoke(dialog.TickAllButton!);
             // In list order: one add of several files is sorted by path, so r_n.png comes first.
             Assert.Equal(new[] { "r_n.png  as r_n.dds", "w_n.png  as w_n.dds", "  Normal-map layout: flipped the green channel back to DirectX" }, dialog.WillBeSavedLines);
-            Assert.Equal("Save 2 images", dialog.SaveButtonControl.Content);
+            Assert.Equal("Save 2 image(s)", dialog.SaveButtonControl.Content);
             Invoke(dialog.SaveButtonControl);
         });
         var saved = Assert.Single(fixes.Saved);
@@ -188,7 +188,7 @@ public sealed class SaveDdsWindowTests : IDisposable
         TickAll(window);
         await SaveWith(window, dialog =>
         {
-            Assert.Equal("May not be a normal map: saved only if you tick it (1 items)", dialog.AskLines[0]);
+            Assert.Equal("May not be a normal map: saved only if you tick it (1 item(s))", dialog.AskLines[0]);
             Assert.False(dialog.SaveButtonControl.IsEnabled);
             Toggle(Assert.Single(dialog.NotNormalBoxes));
             Invoke(dialog.SaveButtonControl);
@@ -243,7 +243,7 @@ public sealed class SaveDdsWindowTests : IDisposable
         await SaveWith(window, dialog =>
         {
             Assert.True(dialog.LargeNoteShown, "no large-map note for a 4,096 image saved as BC7");
-            Assert.StartsWith("Large-map warning: 1 maps over 2,048 pixels a side will be written as BC7.", dialog.LargeNoteText);
+            Assert.StartsWith("Large-map warning: 1 map(s) over 2,048 pixels a side will be written as BC7.", dialog.LargeNoteText);
             Toggle(dialog.DontShowLargeBox);
             Invoke(dialog.SaveButtonControl);
         });
@@ -263,7 +263,7 @@ public sealed class SaveDdsWindowTests : IDisposable
         string dds = Path.ChangeExtension(image, ".dds");
         Assert.Equal(new[] { image, dds }, window.ListedMaps);
         Assert.Contains(window.MapList.Rows.Entries, e => e.IsSourceLine && e.Group.Path == dds && e.SourceOf == image);
-        Assert.Equal("1 images saved as DDS, 0 not saved; files replaced are in _backup next to each", window.StatusText);
+        Assert.Equal("1 image(s) saved as DDS, 0 not saved; files replaced are in _backup next to each", window.StatusText);
         Assert.Empty(messages);
     });
 
@@ -280,6 +280,23 @@ public sealed class SaveDdsWindowTests : IDisposable
         Assert.Equal(new[] { dds, image }, window.ListedMaps);
         var layout = window.MapList.Rows.Items.First(r => r.Group.Path == dds && r.SourceOf == null && r.Row.Result?.CheckId == LayoutCheck.Id);
         Assert.Equal(Verdict.Pass, layout.Row.Result!.Verdict);
+    });
+
+    /// <summary>Found by commit C's hand run: Save's Cancel said "Fix cancelled".</summary>
+    [Theory]
+    [InlineData(AppSettings.EnglishLanguage, "Save cancelled; nothing was changed.")]
+    [InlineData(AppSettings.ChineseLanguage, "已取消保存；未做任何更改。")]
+    public void CancelLeavesEverythingAndSaysSaveWasCancelled(string language, string status) => Sta.Run(async () =>
+    {
+        string image = File("a_n.png");
+        var fixes = new MapFixWindowTests.FakeMapFixes();
+        var window = Window(new[] { Map("a_n.png", wrong: false) }, fixes, Settings() with { Language = language });
+        await window.CheckAsync(new[] { image });
+        TickAll(window);
+        await SaveWith(window, null);
+        Assert.Empty(fixes.Saved);
+        Assert.Equal(new[] { image }, window.ListedMaps);
+        Assert.Equal(status, window.StatusText);
     });
 
     [Fact]

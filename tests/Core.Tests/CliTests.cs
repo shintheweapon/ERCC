@@ -101,7 +101,7 @@ public sealed class CliTests : IDisposable
         Assert.Equal(CliApp.Found, code);
         Assert.Contains("t.flver", output);
         Assert.Contains("Winding order (front face)  Fail  Low", output);
-        Assert.Contains("1 files:", output);
+        Assert.Contains("1 file(s):", output);
     }
 
     [Fact]

@@ -4,7 +4,10 @@
 
 - The Normal maps tab has Save selected as DDS: the ticked images are saved beside them as `<image name>.dds`, as
   `ercc to-dds` saves them, after one dialog (each layout fix, made in the new DDS only; images that may not be normal
-  maps; the large-map warning). Each new DDS is listed with its image as its source.
+  maps; the large-map warning). Each new DDS is listed with its image as its source. Its Cancel says "Save cancelled;
+  nothing was changed."
+- English counts read right at 1: "file(s)", "image(s)", "item(s)", "tile(s)", "corner(s)" and so on, in the window,
+  in `ercc`'s text and in the details of `ercc --json` (numbers are unchanged).
 - The Normal maps tab has Fix selected: the ticked maps are fixed as `ercc fix` fixes them, with backups, after one
   dialog that asks everything at once (each layout fix, maps that may not be normal maps, which file to use when a DDS
   and its source image differ, the added alpha of a 16-bit RGB image) and shows the DDS and large-map warnings with

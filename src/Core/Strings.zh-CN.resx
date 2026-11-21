@@ -214,6 +214,7 @@
   <data name="gui.status.previewing" xml:space="preserve"><value>正在查看将要更改的内容：{done}/{files} 个文件</value></data>
   <data name="gui.status.fixing" xml:space="preserve"><value>正在修复：{done}/{files} 个文件</value></data>
   <data name="gui.status.fix_cancelled" xml:space="preserve"><value>已取消修复；未做任何更改。</value></data>
+  <data name="gui.status.save_cancelled" xml:space="preserve"><value>已取消保存；未做任何更改。</value></data>
   <data name="gui.status.fixed" xml:space="preserve"><value>{fixed} 个文件已修复，{not_fixed} 个未修复；原文件在各文件旁的 _backup 中</value></data>
   <data name="gui.fix.item" xml:space="preserve"><value>{check}：{text}</value></data>
   <data name="gui.crash.window" xml:space="preserve"><value>出现意外错误（{message}）。窗口仍可使用；{details}</value></data>

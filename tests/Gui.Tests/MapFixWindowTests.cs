@@ -241,22 +241,22 @@ public sealed class MapFixWindowTests : IDisposable
                 dialog.SettingsLine);
             Assert.Equal(new[]
             {
-                "Normal-map layout: fixed only if you tick it (1 items)",
+                "Normal-map layout: fixed only if you tick it (1 item(s))",
                 "a_n.dds  Normal-map layout: would fix: flipped the green channel back to DirectX",
             }, dialog.AskLines);
             Assert.Equal("the DDS by itself: no source image is picked",
                 ((TextBlock)((StackPanel)dialog.LayoutBoxes[0].Content).Children[1]).Text);
             Assert.Empty(dialog.WillBeFixedLines);
             Assert.Equal(new[] { "c_n.dds: nothing to change" }, dialog.WontBeFixedLines);
-            Assert.Equal("Fix 0 files", dialog.FixButtonControl.Content);
+            Assert.Equal("Fix 0 file(s)", dialog.FixButtonControl.Content);
             Assert.False(dialog.FixButtonControl.IsEnabled);
             Assert.False(dialog.DdsNoteShown);
 
             Toggle(dialog.LayoutBoxes[0]);
             Assert.Equal(new[] { "a_n.dds", "  Normal-map layout: flipped the green channel back to DirectX" }, dialog.WillBeFixedLines);
-            Assert.Equal("Fix 1 files", dialog.FixButtonControl.Content);
+            Assert.Equal("Fix 1 file(s)", dialog.FixButtonControl.Content);
             Assert.True(dialog.DdsNoteShown, "the DDS warning doesn't show for a DDS fixed by itself");
-            Assert.StartsWith("DDS warning: 1 DDS files will be fixed by themselves, decoded and written again as 32 bpp R8G8B8A8_UNORM.", dialog.DdsNoteText);
+            Assert.StartsWith("DDS warning: 1 DDS file(s) will be fixed by themselves, decoded and written again as 32 bpp R8G8B8A8_UNORM.", dialog.DdsNoteText);
             answered = true;
             Invoke(dialog.FixButtonControl);
         });
@@ -281,7 +281,7 @@ public sealed class MapFixWindowTests : IDisposable
             Assert.All(dialog.LayoutBoxes, b => Assert.False(b.IsChecked));
             Invoke(dialog.TickAllButton!);
             Assert.All(dialog.LayoutBoxes, b => Assert.True(b.IsChecked));
-            Assert.Equal("Fix 3 files", dialog.FixButtonControl.Content);
+            Assert.Equal("Fix 3 file(s)", dialog.FixButtonControl.Content);
             Invoke(dialog.FixButtonControl);
         });
         Assert.Equal(paths, Assert.Single(fixes.Fixed).Select(r => r.Path));
@@ -300,7 +300,7 @@ public sealed class MapFixWindowTests : IDisposable
         {
             Assert.Equal(new[]
             {
-                "The DDS and its source image differ: choose which to use (1 pairs)",
+                "The DDS and its source image differ: choose which to use (1 pair(s))",
                 "b_n.dds and b_src.png",
                 "Layout: the image reads as DirectX, the DDS as green inverted",
                 "Use the source image: fix it, and rebuild the DDS from it",
@@ -310,7 +310,7 @@ public sealed class MapFixWindowTests : IDisposable
             var (path, useSource, useDds, skip) = Assert.Single(dialog.Choices);
             Assert.Equal(dds, path);
             Assert.True(skip.IsChecked);
-            Assert.Equal("Fix 0 files", dialog.FixButtonControl.Content);
+            Assert.Equal("Fix 0 file(s)", dialog.FixButtonControl.Content);
 
             Choose(useDds);
             Assert.Equal(new[] { "b_n.dds", "  Normal-map layout: flipped the green channel back to DirectX" }, dialog.WillBeFixedLines);
@@ -319,7 +319,7 @@ public sealed class MapFixWindowTests : IDisposable
             Choose(useSource);
             Assert.Equal(new[] { "b_n.dds", "  Normal-map layout: rebuilt from the fixed source image" }, dialog.WillBeFixedLines);
             Assert.False(dialog.DdsNoteShown);
-            Assert.Equal("Fix 1 files", dialog.FixButtonControl.Content);
+            Assert.Equal("Fix 1 file(s)", dialog.FixButtonControl.Content);
             Invoke(dialog.FixButtonControl);
         });
         var request = Assert.Single(Assert.Single(fixes.Fixed));
@@ -341,7 +341,7 @@ public sealed class MapFixWindowTests : IDisposable
             Toggle(dialog.LayoutBoxes[0]);
             Assert.Empty(dialog.WillBeFixedLines);
             Toggle(box);
-            Assert.Equal("Fix 1 files", dialog.FixButtonControl.Content);
+            Assert.Equal("Fix 1 file(s)", dialog.FixButtonControl.Content);
             Invoke(dialog.FixButtonControl);
         });
         Assert.True(Assert.Single(Assert.Single(fixes.Fixed)).ConfirmNotNormal);
@@ -368,7 +368,7 @@ public sealed class MapFixWindowTests : IDisposable
                 "  b_src.png  Normal-map layout: flipped the green channel back to DirectX",
                 "  Normal-map layout: rebuilt from the fixed source image",
             }, dialog.WillBeFixedLines);
-            Assert.Equal("Fix 2 files", dialog.FixButtonControl.Content);
+            Assert.Equal("Fix 2 file(s)", dialog.FixButtonControl.Content);
             Invoke(dialog.FixButtonControl);
         });
         var request = Assert.Single(Assert.Single(fixes.Fixed));
@@ -431,6 +431,8 @@ public sealed class MapFixWindowTests : IDisposable
             dialog.Close();
         });
         Assert.False(System.IO.File.Exists(SettingsPath), "Cancel saved the settings");
+        Assert.Empty(fixes.Fixed);
+        Assert.Equal("Fix cancelled; nothing was changed.", window.StatusText);
 
         TickAll(window);
         await FixWith(window, dialog =>
@@ -496,7 +498,7 @@ public sealed class MapFixWindowTests : IDisposable
         var layoutRows = window.MapList.Rows.Items.Where(r => r.Row.Result?.CheckId == LayoutCheck.Id).ToList();
         Assert.Equal(3, layoutRows.Count);
         Assert.All(layoutRows, r => Assert.Equal(Verdict.Pass, r.Row.Result!.Verdict));
-        Assert.Equal("2 files fixed, 0 not fixed; originals in _backup next to each file", window.StatusText);
+        Assert.Equal("2 file(s) fixed, 0 not fixed; originals in _backup next to each file", window.StatusText);
     });
 
     [Fact]

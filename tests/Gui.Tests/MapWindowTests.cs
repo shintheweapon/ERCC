@@ -208,7 +208,7 @@ public sealed class MapWindowTests : IDisposable
         Assert.Empty(SourceRowsOf(window, a));
         Assert.DoesNotContain(window.MapList.Rows.Entries, e => e.IsSourceLine);
         // b and sa were gone (sc went with c, uncounted): 1 file, its 3 rows.
-        Assert.Equal("1 files: 1 pass, 0 need user review, 1 fail, 0 inconclusive, 0 not read; 3 no longer found and removed from the list",
+        Assert.Equal("1 file(s): 1 pass, 0 need user review, 1 fail, 0 inconclusive, 0 not read; 3 no longer found and removed from the list",
             window.StatusText);
         Assert.Equal(new[] { a }, maps.Runs.Single());
     });
@@ -340,7 +340,7 @@ public sealed class MapWindowTests : IDisposable
         var outcomes = Samples.Outcomes();
         var window = Window(new FixedSource(outcomes), new FixedSource(new[] { MapOutcome("a_n.dds"), MapOutcome("b_n.dds") }));
         await window.CheckAsync(samples.Files(outcomes).Append(File("a_n.dds")).Append(File("b_n.dds")));
-        Assert.Equal("5 files: 6 pass, 1 need user review, 5 fail, 1 inconclusive, 1 not read", window.StatusText);
+        Assert.Equal("5 file(s): 6 pass, 1 need user review, 5 fail, 1 inconclusive, 1 not read", window.StatusText);
     });
 
     [Fact]

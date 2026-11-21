@@ -152,7 +152,7 @@ public sealed class WindowTests : IDisposable
         Assert.Equal(2, source.Runs.Count);
         Assert.Equal(source.Runs[0].OrderBy(p => p), source.Runs[1].OrderBy(p => p));
         Assert.Equal(0, window.Rows.TickedCount);
-        Assert.Equal("3 files: 4 pass, 1 need user review, 3 fail, 1 inconclusive, 1 not read", window.StatusText);
+        Assert.Equal("3 file(s): 4 pass, 1 need user review, 3 fail, 1 inconclusive, 1 not read", window.StatusText);
     });
 
     [Fact]
@@ -168,7 +168,7 @@ public sealed class WindowTests : IDisposable
         Assert.Equal(2, window.ListedFiles.Count);
         Assert.DoesNotContain(window.Rows.Items, r => r.File == outcomes[1].File);
         Assert.DoesNotContain(files[1], source.Runs[1]);
-        Assert.Equal("2 files: 2 pass, 1 need user review, 2 fail, 1 inconclusive, 1 not read; 1 no longer found and removed from the list",
+        Assert.Equal("2 file(s): 2 pass, 1 need user review, 2 fail, 1 inconclusive, 1 not read; 1 no longer found and removed from the list",
             window.StatusText);
     });
 
@@ -263,7 +263,7 @@ public sealed class WindowTests : IDisposable
         Assert.True(window.FilterHeaders[2].ShowsActive);
         Assert.False(window.FilterHeaders[1].ShowsActive);
         Assert.True(window.ClearFiltersShown);
-        Assert.Equal("3 of 13 rows shown", window.FilterInfoText);
+        Assert.Equal("3 of 13 row(s) shown", window.FilterInfoText);
     });
 
     [Fact]
@@ -407,7 +407,7 @@ public sealed class WindowTests : IDisposable
         Assert.Equal(new[] { "sample_cape.flver" }, window.Rows.View.Cast<RowView>().Where(e => e.IsHeader).Select(e => e.Group.File));
         Assert.True(header.ShowsActive);
         Assert.True(window.ClearFiltersShown);
-        Assert.Equal($"1 of {items.Count} rows shown", window.FilterInfoText);
+        Assert.Equal($"1 of {items.Count} row(s) shown", window.FilterInfoText);
 
         // Unticked, the row stays until the list refreshes; a select button doesn't refresh it, Collapse all does.
         cape.IsTicked = false;
@@ -471,7 +471,7 @@ public sealed class WindowTests : IDisposable
     public void TheStatusLineSumsUpTheRun() => Sta.Run(async () =>
     {
         var window = await Filled();
-        Assert.Equal("3 files: 4 pass, 1 need user review, 3 fail, 1 inconclusive, 1 not read", window.StatusText);
+        Assert.Equal("3 file(s): 4 pass, 1 need user review, 3 fail, 1 inconclusive, 1 not read", window.StatusText);
     });
 
     [Fact]
@@ -519,7 +519,7 @@ public sealed class WindowTests : IDisposable
         Assert.False(window.Progress.IsIndeterminate);
         Assert.Equal(3, window.Progress.Maximum);
         Assert.Equal(1, window.Progress.Value);
-        Assert.Equal("Checked 1 of 3 files", window.StatusText);
+        Assert.Equal("Checked 1 of 3 file(s)", window.StatusText);
         window.CancelCheck();
         await run;
         Assert.Equal(Visibility.Collapsed, window.Progress.Visibility);

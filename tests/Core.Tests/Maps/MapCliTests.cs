@@ -103,7 +103,7 @@ public sealed class MapCliTests : IDisposable
         int map = lines.IndexOf("p_n.dds");
         Assert.True(map > 0, output);
         Assert.Contains("texconv is not set", lines[map + 1]);
-        Assert.Equal(alone.Out.Split('\n').Select(l => l.TrimEnd('\r')).TakeWhile(l => !l.Contains("files:")), lines.Take(map));
+        Assert.Equal(alone.Out.Split('\n').Select(l => l.TrimEnd('\r')).TakeWhile(l => !l.Contains("file(s):")), lines.Take(map));
         Assert.Contains("1 not read", output);
     }
 

@@ -33,7 +33,7 @@ public sealed class MapFixCliTests : MapCliRun
         Assert.Contains("texconv is not set", output);
         Assert.Single(Backups(), b => b.EndsWith("x.flver"));
         Assert.Equal(before, File.ReadAllBytes(map));
-        Assert.Contains("2 files:", output);
+        Assert.Contains("2 file(s):", output);
     }
 
     [Theory]

@@ -127,7 +127,7 @@ public sealed class RealMapCliTests(ITestOutputHelper log) : IDisposable
         var (code, output) = Run("fix", damaged, "--select", "all", "--confirm-layout", "--dds-only");
         log.WriteLine(output);
         Assert.DoesNotContain("ercc stopped", output);
-        Assert.Contains($"{cases.Count} files:", output);
+        Assert.Contains($"{cases.Count} file(s):", output);
         foreach (var c in cases)
             Assert.Equal(c.Bytes, File.ReadAllBytes(Path.Combine(damaged, Path.ChangeExtension(c.Name, null) + "_n.dds")));
         Assert.False(Directory.Exists(Path.Combine(folder, "logs")), "a crash log was written");

@@ -108,6 +108,28 @@ public class TextTests
         Assert.Contains("top level mean error 0.358 and 99th percentile 4,", bc7);
     }
 
+    /// <summary>
+    /// No English count reads wrongly at 1 ("1 files"): the user's choice (2026-11-21) is "(s)" after every counted noun,
+    /// "1 file(s)". Every placeholder is set to 1 here with this test's own pattern, and no 1 may be followed by a word
+    /// ending in s, except words that aren't plural nouns or have no "(s)" form.
+    /// </summary>
+    [Fact]
+    public void NoEnglishCountReadsWronglyAtOne()
+    {
+        // After a file name placeholder: "{file} is", "{file} has", "{dds} in this", "{fixed} saved as";
+        // "{pass} pass" is a verb; "{bits} bits" is only ever 8 or 16; "vertices" has no "(s)" form.
+        string[] allowed = { "is", "has", "in this", "saved as", "pass", "bits", "vertices" };
+        var wrong = new List<string>();
+        foreach (var (key, value) in Strings(CultureInfo.InvariantCulture))
+        {
+            string ones = System.Text.RegularExpressions.Regex.Replace(value, @"\{[A-Za-z0-9_]+(%|:X)?\}", "1");
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(ones, @"\b1 ((?:[A-Za-z]+ )?[A-Za-z]+s)\b"))
+                if (!allowed.Contains(m.Groups[1].Value))
+                    wrong.Add($"{key}: {m.Value}");
+        }
+        Assert.True(wrong.Count == 0, $"{wrong.Count} counts read wrongly at 1:\n{string.Join("\n", wrong.OrderBy(w => w))}");
+    }
+
     [Fact]
     public void EveryCheckHasANameAndEveryDetailKeyHasText()
     {
@@ -157,7 +179,7 @@ public class TextTests
     public void DetailsReadInBothLanguages()
     {
         var result = Assert.Single(new WindingCheck().Run(new Core.Flver.FlverView("t", 0, new[] { CheckTests.Quad() })));
-        Assert.Equal("2 of 2 counted triangles against the normals (100.0%); 0 skipped", Text.Detail(result, Text.English));
+        Assert.Equal("2 of 2 counted triangle(s) against the normals (100.0%); 0 skipped", Text.Detail(result, Text.English));
         Assert.Equal("计数的 2 个三角形中有 2 个与法线相反（100.0%），跳过 0 个", Text.Detail(result, Text.Chinese));
         Assert.Equal("环绕顺序（正面）", Text.CheckName("winding", Text.Chinese));
         Assert.Equal("低", Text.ConfidenceName(Confidence.Low, Text.Chinese));
