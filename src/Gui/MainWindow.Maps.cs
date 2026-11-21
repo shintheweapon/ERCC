@@ -9,7 +9,7 @@ namespace ERConventionChecker.Gui;
 
 /// <summary>
 /// The Normal maps tab: its list (MainWindow.Check.cs fills it), the texconv band, and a source image for a DDS: Pick
-/// source image... for the selected DDS, shown under it with Remove source. Fixes and Save as DDS come in a later part.
+/// source image... for the selected DDS, shown under it with Remove source. Fix selected is in MainWindow.MapFix.cs.
 /// </summary>
 internal partial class MainWindow
 {
@@ -57,7 +57,9 @@ internal partial class MainWindow
     {
         Localized("gui.pick_source", s => PickSourceButton.Content = s);
         PickSourceButton.Click += (_, _) => LastPick = PickSourceAsync();
-        MapList.Actions = new StackPanel { Orientation = Orientation.Horizontal, Children = { PickSourceButton } };
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Children = { PickSourceButton } };
+        MapList.Actions = actions;
+        SetUpMapFix(actions);
         MapList.SelectedRowsChanged += (_, _) => ShowPickSource();
         MapList.RemoveSourceRequested += RemoveSource;
     }

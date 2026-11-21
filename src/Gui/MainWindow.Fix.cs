@@ -32,7 +32,11 @@ internal partial class MainWindow
     }
 
     /// <summary>Fix selected is there to click when a row is ticked and no check or fix is running.</summary>
-    void ShowFixButton() => FixButton.IsEnabled = !busy && rows.TickedCount > 0;
+    void ShowFixButton()
+    {
+        FixButton.IsEnabled = !busy && rows.TickedCount > 0;
+        ShowMapFixButton();
+    }
 
     void OnFixSelected(object sender, RoutedEventArgs e) => _ = FixSelectedAsync();
 
@@ -71,7 +75,7 @@ internal partial class MainWindow
             var previewRequests = files.Select(f => new FixRequest(f.Path, f.Outcome.ContentHash!,
                 f.Split.Chosen.Concat(f.Split.SkippedInconclusive.Select(r => (r.Mesh, r.CheckId))).ToList())
                 { ConfirmVersion = unseen.ContainsKey(f.Path) }).ToList();
-            var preview = await Step(previewRequests, "gui.status.previewing", (r, p, t) => FixSource.PreviewAsync(r, options, p, t));
+            var preview = await Step(previewRequests.Select(r => r.Path).ToList(), "gui.status.previewing", (p, t) => FixSource.PreviewAsync(previewRequests, options, p, t));
             if (preview == null)
             {
                 SetStatus(c => Strings.Get("gui.status.fix_cancelled", c));
@@ -97,7 +101,7 @@ internal partial class MainWindow
                     .ToList()) { ConfirmVersion = versions.Contains(f.Path) })
                 .Where(r => r.Chosen.Count > 0).ToList();
             stage = "fix";
-            var reports = await Step(fixRequests, "gui.status.fixing", (r, p, t) => FixSource.FixAsync(r, options, p, t))
+            var reports = await Step(fixRequests.Select(r => r.Path).ToList(), "gui.status.fixing", (p, t) => FixSource.FixAsync(fixRequests, options, p, t))
                 ?? Array.Empty<FileFixReport>();
             ShowFixed(reports);
         }
@@ -142,11 +146,11 @@ internal partial class MainWindow
     }
 
     /// <summary>
-    /// Runs one step (the preview or the fix) with the progress bar and Cancel, as a check runs; null when a preview is
-    /// cancelled.
+    /// Runs one step (a preview or a fix, of either tab) over files in the given order, with the progress bar and Cancel,
+    /// as a check runs; null when a preview is cancelled.
     /// </summary>
-    async Task<IReadOnlyList<FileFixReport>?> Step(IReadOnlyList<FixRequest> requests, string statusKey,
-        Func<IReadOnlyList<FixRequest>, IProgress<int>, CancellationToken, Task<IReadOnlyList<FileFixReport>>> step)
+    async Task<IReadOnlyList<FileFixReport>?> Step(IReadOnlyList<string> requests, string statusKey,
+        Func<IProgress<int>, CancellationToken, Task<IReadOnlyList<FileFixReport>>> step)
     {
         running = new CancellationTokenSource();
         var token = running.Token;
@@ -159,7 +163,7 @@ internal partial class MainWindow
         string Status(System.Globalization.CultureInfo c, int done) => Strings.Fill(Strings.Get(statusKey, c),
             new Dictionary<string, object> { ["done"] = (double)done, ["files"] = (double)requests.Count });
         if (requests.Count > 0)
-            Slow.Next(requests[0].Path);
+            Slow.Next(requests[0]);
         SetStatus(c => Status(c, 0) + Slow.Suffix(c));
         var progress = new Progress<int>(done =>
         {
@@ -167,12 +171,12 @@ internal partial class MainWindow
                 return;
             RunProgress.Value = done;
             if (done < requests.Count)
-                Slow.Next(requests[done].Path);
+                Slow.Next(requests[done]);
             SetStatus(c => Status(c, done) + Slow.Suffix(c));
         });
         try
         {
-            return await step(requests, progress, token);
+            return await step(progress, token);
         }
         catch (OperationCanceledException)
         {

@@ -147,6 +147,7 @@ internal partial class MainWindow : Window
     {
         bool texconv = settings.TexconvPath.Length > 0 && File.Exists(settings.TexconvPath);
         TexconvBand.Visibility = texconv ? Visibility.Collapsed : Visibility.Visible;
+        ShowMapFixButton();
     }
 
     void OnCancel(object sender, RoutedEventArgs e) => CancelCheck();

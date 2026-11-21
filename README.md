@@ -84,8 +84,23 @@ name too.
   Check again checks them once it is set.
 - Pick source image... names the image a DDS was made from: select a row of the DDS, click it and pick the image. The
   image is checked and shown under the DDS (its rows indented under "Source: name"), and Remove source takes it off.
-  Picking again replaces it. An image listed on its own, or picked for two DDS files, shows in each place. Fixing the
-  maps from the window comes in a later build; `ercc fix` fixes them now (below).
+  Picking again replaces it. An image listed on its own, or picked for two DDS files, shows in each place.
+- The Normal maps tab's Fix selected fixes the ticked maps as `ercc fix` does (below). A tick on a DDS or on its
+  source image brings the pair in. Before anything is written, one dialog shows every question at once:
+  - will be fixed, with what changes;
+  - each layout fix, fixed only if you tick it (Tick all ticks them all); for a DDS without a source image, the tick
+    is the yes to fixing the DDS by itself;
+  - maps that may not be normal maps, each fixed only if you tick it;
+  - for a DDS and source image that differ, how they differ, and which to use: the source image, the DDS, or Skip
+    (the start);
+  - for a 16-bit RGB source image, whether to write it back with a solid Alpha channel added;
+  - the DDS warning and the large-map warning, each with "Don't show this again" (saved when you click Fix; Settings
+    turns it back on);
+  - won't be fixed, with the reason. One image under two ticked DDS files goes with the first; the second waits for
+    the next click.
+
+  The dialog is built from the files' rows and headers, without texconv, so it opens at once; a failure only texconv
+  can show (a time limit, a failed verify) is listed after the fix. Cancel stops after the map in hand.
 - Settings has three tabs:
   - **General:** the language (System, English or 中文) and the theme (System, Light or Dark), both shown at once,
     the memory limit and a note on backups;
@@ -185,7 +200,8 @@ only when it names a FLVER check, and maps only when it names `layout` or `dds_f
 - **Two warnings:** the DDS warning before a DDS is fixed by itself, and the large-map warning before a BC7 write of a
   map with a side over 2,048 pixels, which can take many minutes. Each prints in full once in a run, then one line for
   each later map. `--no-dds-warning` and `--no-large-map-warning` leave them out for one run; the settings
-  `warnBeforeDdsReencode` and `warnBeforeLargeBc7` turn them off. Neither removes the need for `--dds-only`.
+  `warnBeforeDdsReencode` and `warnBeforeLargeBc7` turn them off. Neither removes the need for `--dds-only`. The
+  window shows them in its Fix dialog, where "Don't show this again" turns them off.
 - **Backups and the replace** are as for FLVER files: each original is copied to `_backup\<date and time>\` next to it,
   the new file is decoded again and verified before anything is replaced, and the file is checked again afterwards.
 
@@ -261,7 +277,7 @@ every game normal map with er_conventions' `layout_maps.csv`, and damaged copies
 and `ercc fix`. A fix regression fixes every game map that reads as a wrong layout, on copies, and checks that each
 reads DirectX afterwards; a sample of maps that pass, corrupted and fixed, must come back bit for bit.
 
-Leak tests run `ercc` (FLVER files and normal maps) and the window's check, Settings and Fix selected 20 times over:
+Leak tests run `ercc` (FLVER files and normal maps) and the window's check, Settings and Fix selected on both tabs 20 times over:
 afterwards the memory must be given back, every closed window collected, and no file left beside the checked files,
 no temporary folder and no texconv still running. The window's tests compare the handles they keep with what WPF
 keeps for as many plain windows.

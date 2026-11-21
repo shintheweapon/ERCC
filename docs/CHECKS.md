@@ -185,6 +185,13 @@ and after, so no fix is offered for it.
 **Every layout fix asks first** (`--confirm-layout`, once for the run), whatever its confidence: some of the game's own
 maps read strongly as another layout, so a wrong reading isn't proof of a wrong map.
 
+**In the window**, the Normal maps tab's Fix selected asks every question of one click in one dialog: a tick for each
+layout fix (for a DDS without a source image, the tick is the yes to fixing it by itself, as `--dds-only` is), a tick
+for each map that may not be a normal map, the choice for each pair that differs, and a tick for each 16-bit RGB source
+image. A layout fix left unticked is left out, and the map's other fixes still go, as in `ercc`. The dialog is built
+before any texconv call from a forecast of the fix runner (`MapFixForecast`), which follows its steps and refusals; a
+source image whose header gives no size counts as one that may differ, so the choice is asked.
+
 **A DDS and its source image.** A DDS is fixed through its source image (the image is fixed, then the DDS is rebuilt
 from it with the DDS's own size and number of levels), or by itself. When the two differ, in their layout readings
 (their detail keys) or their sizes, nothing is written for the pair until one is chosen. Through the source, an image

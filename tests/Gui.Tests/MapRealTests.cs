@@ -104,6 +104,36 @@ public sealed class MapRealTests : IDisposable
         Assert.Equal((Verdict.Pass, "layout.directx"), (Layout("inverted_n.dds", source: true).Verdict, Layout("inverted_n.dds", source: true).DetailKey));
     });
 
+    [TexconvFact]
+    public void FixSelectedFixesAMadeMapWithTheRealTexconv() => Sta.Run(async () =>
+    {
+        string Path(string name) => System.IO.Path.Combine(samples.Folder, name);
+        WriteDds(Path("inverted_n.dds"), "green_inverted", 512);
+        var messages = new List<string>();
+        var crashes = new RecordingLog();
+        var window = new MainWindow(new FixedSource(Array.Empty<ResultsJson.FileOutcome>()), new AppSettings { TexconvPath = TexconvFactAttribute.Path },
+            Path("settings.json"), English, () => new SystemLook(false, false)) { CrashLog = crashes };
+        window.ShowMessage = messages.Add;
+        await window.CheckAsync(new[] { Path("inverted_n.dds") });
+        window.MapList.SelectButtons.Single(b => b.Rule.Id == "all").Button.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        Sta.Settle();
+        bool asked = false;
+        window.MapFixDialogOpened += dialog => dialog.Dispatcher.BeginInvoke(() =>
+        {
+            asked = dialog.LayoutBoxes.Count == 1;
+            foreach (var box in dialog.LayoutBoxes)
+                box.IsChecked = true;
+            dialog.DialogResult = true;
+        }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        await window.MapFixSelectedAsync();
+        Assert.True(asked, "the dialog didn't ask about the layout fix");
+        Assert.Empty(messages);
+        Assert.Empty(crashes.Entries);
+        var layout = window.MapList.Rows.Items.Single(r => r.Row.Result?.CheckId == LayoutCheck.Id).Row.Result!;
+        Assert.Equal((Verdict.Pass, "layout.directx"), (layout.Verdict, layout.DetailKey));
+        Assert.True(Directory.EnumerateFiles(Path("_backup"), "inverted_n.dds", SearchOption.AllDirectories).Any(), "no backup of the original");
+    });
+
     /// <summary>A FLVER source that checks nothing: this test is about the maps in the parts folder.</summary>
     sealed class NamesOnly : IResultSource
     {
@@ -129,5 +159,33 @@ public sealed class MapRealTests : IDisposable
         Assert.Equal(expected, groups.Count);
         Assert.All(groups, g => Assert.Equal(3, g.Rows.Count));
         Assert.Equal(groups.Count * 4, window.MapList.Rows.View.Cast<RowView>().Count());
+
+        // 5c part 4: every map ticked, the Fix dialog built from the forecasts and the real headers (nothing fixed). Each
+        // map shows in the dialog: in won't be fixed, or in the asks (a map may be in two asks), never in both.
+        var messages = new List<string>();
+        window.ShowMessage = messages.Add;
+        var crashes = new RecordingLog();
+        window.CrashLog = crashes;
+        window.MapList.SelectButtons.Single(b => b.Rule.Id == "all").Button.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        Sta.Settle();
+        HashSet<string>? asked = null, wont = null, will = null;
+        window.MapFixDialogOpened += dialog => dialog.Dispatcher.BeginInvoke(() =>
+        {
+            asked = dialog.LayoutBoxes.Concat(dialog.NotNormalBoxes).Concat(dialog.AlphaBoxes)
+                .Select(b => MapFixDialog.Label(b).Split("  ")[0]).Concat(dialog.Choices.Select(c => System.IO.Path.GetFileName(c.Dds))).ToHashSet();
+            wont = dialog.WontBeFixedLines.Select(l => l[..l.IndexOf(':')]).ToHashSet();
+            will = dialog.WillBeFixedLines.Where(l => !l.StartsWith(' ')).ToHashSet();
+            dialog.Close();
+        }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        await window.MapFixSelectedAsync();
+        Assert.Empty(crashes.Entries);
+        Assert.Empty(messages);
+        var labels = groups.Select(g => g.Label).ToHashSet();
+        Assert.True(asked != null, "the dialog didn't open");
+        Assert.Empty(will!);
+        Assert.Empty(asked!.Intersect(wont!));
+        var missing = labels.Except(asked).Except(wont!).ToList();
+        Assert.True(missing.Count == 0, $"{missing.Count} maps aren't in the dialog: {string.Join(", ", missing.Take(10))}");
+        Assert.True(asked.Count > 0, "no game map was asked about; the regression's wrong layouts should be");
     }, TimeSpan.FromMinutes(20));
 }

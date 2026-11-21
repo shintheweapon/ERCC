@@ -305,4 +305,38 @@
   <data name="layout.fix_from_source" xml:space="preserve"><value>rebuilt from the fixed source image</value></data>
   <data name="dds_format.fix_unorm" xml:space="preserve"><value>now stored as UNORM, not sRGB</value></data>
   <data name="dds_format.fix_bc7" xml:space="preserve"><value>written as BC7: top level mean error {mean} and 99th percentile {p99}, out of 255</value></data>
+  <data name="gui.mapfix.settings" xml:space="preserve"><value>Fixed maps are written as {format}, as set in Settings. Originals are copied to _backup\&lt;date and time&gt;\ next to each file.</value></data>
+  <data name="gui.mapfix.format_rgba32" xml:space="preserve"><value>32 bpp R8G8B8A8_UNORM</value></data>
+  <data name="gui.mapfix.format_bc7" xml:space="preserve"><value>BC7_UNORM ({encoder} encoder)</value></data>
+  <data name="gui.mapfix.layout" xml:space="preserve"><value>Normal-map layout: fixed only if you tick it ({items} items)</value></data>
+  <data name="gui.mapfix.tick_all" xml:space="preserve"><value>Tick all</value></data>
+  <data name="gui.mapfix.dds_alone" xml:space="preserve"><value>the DDS by itself: no source image is picked</value></data>
+  <data name="gui.mapfix.rebuilt" xml:space="preserve"><value>then {dds} is rebuilt from it</value></data>
+  <data name="gui.mapfix.not_normal" xml:space="preserve"><value>May not be a normal map: fixed only if you tick it ({items} items)</value></data>
+  <data name="gui.mapfix.pairs" xml:space="preserve"><value>The DDS and its source image differ: choose which to use ({pairs} pairs)</value></data>
+  <data name="gui.mapfix.pair" xml:space="preserve"><value>{dds} and {image}</value></data>
+  <data name="gui.mapfix.differ_layout" xml:space="preserve"><value>Layout: the image reads as {image}, the DDS as {dds}</value></data>
+  <data name="gui.mapfix.differ_size" xml:space="preserve"><value>Size: the image is {iw} x {ih}, the DDS is {dw} x {dh}</value></data>
+  <data name="gui.mapfix.differ_size_unknown" xml:space="preserve"><value>Size: the image's header doesn't give its size, so it may differ from the DDS's {dw} x {dh}</value></data>
+  <data name="gui.mapfix.reading.directx" xml:space="preserve"><value>DirectX</value></data>
+  <data name="gui.mapfix.reading.green_inverted" xml:space="preserve"><value>green inverted</value></data>
+  <data name="gui.mapfix.reading.swapped" xml:space="preserve"><value>red and green swapped</value></data>
+  <data name="gui.mapfix.reading.swapped_inverted" xml:space="preserve"><value>red and green swapped and inverted</value></data>
+  <data name="gui.mapfix.reading.tie" xml:space="preserve"><value>a tie (red equals green)</value></data>
+  <data name="gui.mapfix.reading.untestable" xml:space="preserve"><value>too flat to test</value></data>
+  <data name="gui.mapfix.reading.none" xml:space="preserve"><value>no reading</value></data>
+  <data name="gui.mapfix.use_source" xml:space="preserve"><value>Use the source image: fix it, and rebuild the DDS from it</value></data>
+  <data name="gui.mapfix.use_dds" xml:space="preserve"><value>Use the DDS: fix the DDS by itself; the image is left as it is</value></data>
+  <data name="gui.mapfix.skip" xml:space="preserve"><value>Skip: change neither</value></data>
+  <data name="gui.mapfix.alpha" xml:space="preserve"><value>16-bit RGB source images: written back only with a solid Alpha channel added ({items} images)</value></data>
+  <data name="gui.mapfix.alpha_item" xml:space="preserve"><value>{image}: add the Alpha channel and fix it</value></data>
+  <data name="gui.mapfix.alpha_off" xml:space="preserve"><value>Unticked, the image and its DDS are left as they are.</value></data>
+  <data name="gui.mapfix.dds_note" xml:space="preserve"><value>DDS warning: {files} DDS files will be fixed by themselves, decoded and written again as {format}. 32 bpp is exact and about 4 times the size of BC7; BC7 can be chosen in Settings. Exporting a DDS again from a source image that wasn't fixed undoes the fix; Pick source image... fixes both.</value></data>
+  <data name="gui.mapfix.large_note" xml:space="preserve"><value>Large-map warning: {files} maps over 2,048 pixels a side will be written as BC7. This can take many minutes a map, and texconv is stopped after the write time limit in Settings. 32 bpp is quick, and the GPU encoder is faster.</value></data>
+  <data name="gui.mapfix.dont_show" xml:space="preserve"><value>Don't show this again (Settings &gt; Normal maps &gt; Warnings turns it back on)</value></data>
+  <data name="gui.mapfix.reason.nothing" xml:space="preserve"><value>nothing to change</value></data>
+  <data name="gui.mapfix.reason.claimed" xml:space="preserve"><value>its source image is fixed with {dds} in this click; fix it again after</value></data>
+  <data name="gui.mapfix.reason.grey" xml:space="preserve"><value>its source image is grey and can't be written back unchanged; Remove source to fix the DDS by itself</value></data>
+  <data name="gui.mapfix.reason.palette" xml:space="preserve"><value>its source image is a palette image and can only be written back as RGB; Remove source to fix the DDS by itself</value></data>
+  <data name="gui.mapfix.no_texconv" xml:space="preserve"><value>texconv is not set, or not found where Settings says; nothing was changed</value></data>
 </root>

@@ -223,6 +223,26 @@ public sealed class ScreenshotTests : IDisposable
         }
     });
 
+    [ScreenshotFact]
+    public void TheMapFixDialogInBothLanguagesAndThemes() => Sta.Run(() =>
+    {
+        foreach (var (language, theme) in Looks())
+        {
+            // BC7 output, so the large-map note shows beside the DDS warning; the layout ticks on, so will be fixed has lines.
+            var settings = new AppSettings { Language = language, Theme = theme, FixedMapFormat = Core.Maps.MapWriteOptions.Bc7 };
+            var dialog = MapFixWindowTests.EveryPart(settings, Core.Output.Text.ForSetting(language, SystemCulture));
+            dialog.WindowStartupLocation = WindowStartupLocation.Manual;
+            dialog.Left = 40;
+            dialog.Top = 40;
+            dialog.Show();
+            foreach (var box in dialog.LayoutBoxes)
+                box.IsChecked = true;
+            Sta.Settle(System.Windows.Threading.DispatcherPriority.ContextIdle);
+            Save(dialog, $"map_fix_dialog_{language}_{theme}");
+            dialog.Close();
+        }
+    });
+
     MainWindow Show(IResultSource source, AppSettings settings)
     {
         var window = new MainWindow(source, settings, Path.Combine(samples.Folder, "settings.json"), SystemCulture, () => new SystemLook(false, false))

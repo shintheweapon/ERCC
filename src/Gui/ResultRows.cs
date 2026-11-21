@@ -315,6 +315,16 @@ sealed class ResultRows
         .Select(g => (g, (IReadOnlyList<CheckResult>)g.Rows.Where(r => r.IsTicked).Select(r => r.Row.Result!).ToList()))
         .Where(f => f.Item2.Count > 0);
 
+    /// <summary>
+    /// The Normal maps tab's ticks, file by file in list order: each group with a tick, its own ticked results apart from
+    /// those of the source image shown under it (<see cref="RowView.SourceOf"/>).
+    /// </summary>
+    public IEnumerable<(FileGroup Group, IReadOnlyList<CheckResult> Own, IReadOnlyList<CheckResult> Source)> TickedMaps => groups
+        .Select(g => (g,
+            (IReadOnlyList<CheckResult>)g.Rows.Where(r => r.IsTicked && r.SourceOf == null).Select(r => r.Row.Result!).ToList(),
+            (IReadOnlyList<CheckResult>)g.Rows.Where(r => r.IsTicked && r.SourceOf != null).Select(r => r.Row.Result!).ToList()))
+        .Where(f => f.Item2.Count + f.Item3.Count > 0);
+
     /// <summary>The labels of the listed files, by full path (<see cref="FileLabels"/>).</summary>
     public IReadOnlyDictionary<string, string> Labels => labels;
 

@@ -149,6 +149,22 @@ public sealed class ThemeLookTests : IDisposable
     [Theory]
     [InlineData("light")]
     [InlineData("dark")]
+    public void TheMapFixDialogKeepsTheThemesLook(string theme) => Sta.Run(() =>
+    {
+        var dialog = MapFixWindowTests.EveryPart(new AppSettings { Theme = theme, FixedMapFormat = Core.Maps.MapWriteOptions.Bc7 }, Strings.English);
+        dialog.Show();
+        foreach (var box in dialog.LayoutBoxes)
+            box.IsChecked = true;
+        Sta.Settle();
+        Assert.True(dialog.DdsNoteShown && dialog.LargeNoteShown, "a note isn't shown, so its controls aren't checked");
+        var off = OffTheme(dialog);
+        Assert.True(off.Count == 0, string.Join("\n", off.Distinct()));
+        dialog.Close();
+    });
+
+    [Theory]
+    [InlineData("light")]
+    [InlineData("dark")]
     public void TheFixDialogKeepsTheThemesLook(string theme) => Sta.Run(() =>
     {
         var (preview, inconclusive) = FixWindowTests.EveryPart();

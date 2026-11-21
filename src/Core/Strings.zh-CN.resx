@@ -305,4 +305,38 @@
   <data name="layout.fix_from_source" xml:space="preserve"><value>已由修正后的源图像重新生成</value></data>
   <data name="dds_format.fix_unorm" xml:space="preserve"><value>已改为以 UNORM（而非 sRGB）存储</value></data>
   <data name="dds_format.fix_bc7" xml:space="preserve"><value>已写为 BC7：顶层平均误差 {mean}，第 99 百分位 {p99}（满值 255）</value></data>
+  <data name="gui.mapfix.settings" xml:space="preserve"><value>修复后的贴图按设置写为 {format}。原文件会复制到各文件旁的 _backup\&lt;日期时间&gt;\ 中。</value></data>
+  <data name="gui.mapfix.format_rgba32" xml:space="preserve"><value>32 位 R8G8B8A8_UNORM</value></data>
+  <data name="gui.mapfix.format_bc7" xml:space="preserve"><value>BC7_UNORM（{encoder} 编码器）</value></data>
+  <data name="gui.mapfix.layout" xml:space="preserve"><value>法线贴图布局：勾选后才会修正（{items} 项）</value></data>
+  <data name="gui.mapfix.tick_all" xml:space="preserve"><value>全部勾选</value></data>
+  <data name="gui.mapfix.dds_alone" xml:space="preserve"><value>只修正 DDS：未选择源图像</value></data>
+  <data name="gui.mapfix.rebuilt" xml:space="preserve"><value>随后由它重新生成 {dds}</value></data>
+  <data name="gui.mapfix.not_normal" xml:space="preserve"><value>可能不是法线贴图：勾选后才会修正（{items} 项）</value></data>
+  <data name="gui.mapfix.pairs" xml:space="preserve"><value>DDS 与其源图像不一致：请选择使用哪一个（{pairs} 对）</value></data>
+  <data name="gui.mapfix.pair" xml:space="preserve"><value>{dds} 与 {image}</value></data>
+  <data name="gui.mapfix.differ_layout" xml:space="preserve"><value>布局：图像判定为{image}，DDS 判定为{dds}</value></data>
+  <data name="gui.mapfix.differ_size" xml:space="preserve"><value>尺寸：图像为 {iw} x {ih}，DDS 为 {dw} x {dh}</value></data>
+  <data name="gui.mapfix.differ_size_unknown" xml:space="preserve"><value>尺寸：图像的文件头未给出尺寸，可能与 DDS 的 {dw} x {dh} 不同</value></data>
+  <data name="gui.mapfix.reading.directx" xml:space="preserve"><value>DirectX 格式</value></data>
+  <data name="gui.mapfix.reading.green_inverted" xml:space="preserve"><value>绿色通道翻转</value></data>
+  <data name="gui.mapfix.reading.swapped" xml:space="preserve"><value>红色和绿色通道互换</value></data>
+  <data name="gui.mapfix.reading.swapped_inverted" xml:space="preserve"><value>红色和绿色通道互换且翻转</value></data>
+  <data name="gui.mapfix.reading.tie" xml:space="preserve"><value>无法区分（红色与绿色同向变化）</value></data>
+  <data name="gui.mapfix.reading.untestable" xml:space="preserve"><value>过于平坦，无法检测</value></data>
+  <data name="gui.mapfix.reading.none" xml:space="preserve"><value>无判定</value></data>
+  <data name="gui.mapfix.use_source" xml:space="preserve"><value>使用源图像：修正源图像，并由它重新生成 DDS</value></data>
+  <data name="gui.mapfix.use_dds" xml:space="preserve"><value>使用 DDS：只修正 DDS，图像保持不变</value></data>
+  <data name="gui.mapfix.skip" xml:space="preserve"><value>跳过：两者都不改动</value></data>
+  <data name="gui.mapfix.alpha" xml:space="preserve"><value>16 位 RGB 源图像：只能加上一个全不透明的 Alpha 通道后写回（{items} 张）</value></data>
+  <data name="gui.mapfix.alpha_item" xml:space="preserve"><value>{image}：加上 Alpha 通道并修正</value></data>
+  <data name="gui.mapfix.alpha_off" xml:space="preserve"><value>不勾选时，图像及其 DDS 均不改动。</value></data>
+  <data name="gui.mapfix.dds_note" xml:space="preserve"><value>DDS 提醒：将单独修正 {files} 个 DDS，解码后重新写为 {format}。32 位格式无损，大小约为 BC7 的 4 倍；可在设置中改选 BC7。若之后再从未修正的源图像导出 DDS，修正就会失效；选择源图像后可同时修正两者。</value></data>
+  <data name="gui.mapfix.large_note" xml:space="preserve"><value>大贴图提醒：将以 BC7 写入 {files} 张边长超过 2048 像素的贴图。每张可能需要很多分钟，超过设置中的写入时间上限后 texconv 会被终止。32 位格式很快，GPU 编码器也更快。</value></data>
+  <data name="gui.mapfix.dont_show" xml:space="preserve"><value>不再显示（可在 设置 &gt; 法线贴图 &gt; 警告 中重新开启）</value></data>
+  <data name="gui.mapfix.reason.nothing" xml:space="preserve"><value>无需修改</value></data>
+  <data name="gui.mapfix.reason.claimed" xml:space="preserve"><value>其源图像已随 {dds} 在本次修复；请之后再修复它</value></data>
+  <data name="gui.mapfix.reason.grey" xml:space="preserve"><value>其源图像为灰度图像，无法原样写回；移除源图像后可只修正 DDS</value></data>
+  <data name="gui.mapfix.reason.palette" xml:space="preserve"><value>其源图像为调色板图像，只能写回为 RGB；移除源图像后可只修正 DDS</value></data>
+  <data name="gui.mapfix.no_texconv" xml:space="preserve"><value>未设置 texconv，或在设置中的位置找不到；未作任何改动</value></data>
 </root>

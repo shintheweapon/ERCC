@@ -1,0 +1,23 @@
+<Window x:Class="ERConventionChecker.Gui.MapFixDialog"
+        x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        SizeToContent="WidthAndHeight" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="20,12,20,16" Width="680">
+    <TextBlock x:Name="SettingsText" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,10"
+               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+      <Button x:Name="FixButton" IsDefault="True" MinWidth="110" Margin="0,0,8,0" Click="OnFix" />
+      <Button x:Name="CancelButton" IsCancel="True" MinWidth="90" />
+    </StackPanel>
+    <ScrollViewer x:Name="ListScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel>
+        <StackPanel x:Name="WillPanel" />
+        <StackPanel x:Name="AskPanel" />
+        <StackPanel x:Name="NotesPanel" />
+        <StackPanel x:Name="WontPanel" />
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

@@ -206,6 +206,29 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
     });
 
     [ScreenshotFact]
+    public void RealClicksTickALayoutFixAndChooseASourceInTheMapFixDialog() => Sta.Run(async () =>
+    {
+        var dialog = MapFixWindowTests.EveryPart(new AppSettings(), Core.Output.Text.English);
+        dialog.WindowStartupLocation = WindowStartupLocation.Manual;
+        dialog.Left = 40;
+        dialog.Top = 40;
+        dialog.Show();
+        Sta.Settle();
+        Assert.Equal("Fix 0 files", dialog.FixButtonControl.Content);
+        await RealMouse.Click(dialog.LayoutBoxes[0]);
+        Assert.True(dialog.LayoutBoxes[0].IsChecked, "a real click didn't tick the layout fix");
+        Assert.Equal("Fix 1 files", dialog.FixButtonControl.Content);
+        var (_, useSource, _, skip) = dialog.Choices[0];
+        dialog.Scroller.ScrollToEnd();
+        useSource.BringIntoView();
+        Sta.Settle();
+        await RealMouse.Click(useSource);
+        Assert.True(useSource.IsChecked == true && skip.IsChecked == false, "a real click didn't choose the source image");
+        Assert.Equal("Fix 2 files", dialog.FixButtonControl.Content);
+        dialog.Close();
+    });
+
+    [ScreenshotFact]
     public void RealClicksOpenTheNormalMapsTabAndMoveTheReadTimeSlider() => Sta.Run(async () =>
     {
         // From 5 minutes (the third of six stops) the middle of the track is to the right, so the first click moves the

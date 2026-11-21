@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The Normal maps tab has Fix selected: the ticked maps are fixed as `ercc fix` fixes them, with backups, after one
+  dialog that asks everything at once (each layout fix, maps that may not be normal maps, which file to use when a DDS
+  and its source image differ, the added alpha of a 16-bit RGB image) and shows the DDS and large-map warnings with
+  "Don't show this again". A tick on a DDS or its source image brings the pair in. The fixed files' rows show their
+  check after the fix wherever they are listed.
 - After a theme switch in Settings, the main window's title bar takes the new theme at once (it kept the old colour
   until the window lost and regained the focus).
 - The Confidence column is as wide as its header, so "Confidence" and its filter button fit (in English the header
