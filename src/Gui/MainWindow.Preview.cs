@@ -177,7 +177,8 @@ internal partial class MainWindow
         }
         if (previewShown is { } shown && SamePath(shown.Path, map.Path) && ReferenceEquals(shown.Outcome, map.Outcome))
         {
-            window.ShowContent(ContentOf(map, shown.Read));
+            // The same map with the same outcome (a language switch, a run's end): its zoom stays.
+            window.ShowContent(ContentOf(map, shown.Read), keepZoom: true);
             return;
         }
         DropPreview();

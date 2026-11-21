@@ -142,6 +142,14 @@ public sealed class ScreenshotTests : IDisposable
                 Sta.Settle();
                 Assert.NotNull(window.PreviewWindow);
                 Save(window.PreviewWindow!, $"preview_{shot}_{name}");
+                if (shot != "fix")
+                    continue;
+                // Zoomed (commit 2): 2.4x around the middle of the first picture, both pictures in step.
+                var box = window.PreviewWindow!.PictureBoxes[0];
+                window.PreviewWindow.ZoomAt(0, new Point(box.ActualWidth / 2, box.ActualHeight / 2), 4);
+                Sta.Settle();
+                Save(window.PreviewWindow, $"preview_zoomed_{name}");
+                window.PreviewWindow.ResetZoom();
             }
             Save(window, $"main_normal_maps_preview_button_{name}");
             window.Close();

@@ -21,7 +21,8 @@ public static class MapPreviews
 {
     /// <summary>
     /// Reads the map at <paramref name="path"/> as the checks do (<see cref="MapSource.Read"/>, under the same guard as a
-    /// check, so nothing about the file throws), shrinks it (<see cref="MapShading.Thumbnail"/>) and lights it; with a
+    /// check, so nothing about the file throws), shrinks it to <see cref="MapShading.ZoomSide"/> on its longer side
+    /// (<see cref="MapShading.Thumbnail"/>; the zoom keeps that detail) and lights it; with a
     /// <paramref name="fixOutcome"/> from <see cref="MapTransform.Fixable"/>, also lights it after that fix. A null
     /// <paramref name="texconv"/> gives <see cref="Flver.ReadErrorKind.NoTexconv"/>.
     /// </summary>
@@ -42,7 +43,7 @@ public static class MapPreviews
             return new MapPreview(null, 0, 0, null, null, unread, null);
         if (read.Pixels is not { } pixels)
             return new MapPreview(read.ContentHash, 0, 0, null, null, null, read.Format);
-        var small = MapShading.Thumbnail(pixels);
+        var small = MapShading.Thumbnail(pixels, MapShading.ZoomSide);
         var asFixed = fixOutcome != null ? MapShading.Light(MapShading.AsFixed(small, fixOutcome)) : null;
         return new MapPreview(read.ContentHash, small.Width, small.Height, MapShading.Light(small), asFixed, null, null);
     }

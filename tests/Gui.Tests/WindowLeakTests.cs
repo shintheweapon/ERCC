@@ -129,6 +129,10 @@ public sealed class WindowLeakTests(ITestOutputHelper log) : IDisposable
         if (window.LastPreview is { } read)
             await read;
         Sta.Settle();
+        // Zoomed and moved once through its handlers (commit 2).
+        window.PreviewWindow!.ZoomAt(0, new System.Windows.Point(10, 10), 2);
+        window.PreviewWindow.DragBy(new System.Windows.Vector(-5, -5));
+        Sta.Settle();
         dialogs.Add(new WeakReference(window.PreviewWindow!));
         window.PreviewWindow!.Close();
         Sta.Settle();

@@ -341,6 +341,47 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
         window.Close();
     });
 
+    /// <summary>
+    /// The lit preview's zoom with the real mouse (commit 2): two wheel notches over the first picture zoom both to
+    /// 1.25^2 = 1.5625, a drag moves both by its distance, and a double-click returns to the whole map.
+    /// </summary>
+    [ScreenshotFact]
+    public void RealWheelDragAndDoubleClickZoomTheLitPreview() => Sta.Run(async () =>
+    {
+        string dds = Path.Combine(samples.Folder, "a_n.dds");
+        File.WriteAllBytes(dds, Array.Empty<byte>());
+        var window = new MainWindow(new FixedSource(Array.Empty<Core.Output.ResultsJson.FileOutcome>()), new AppSettings(),
+            Path.Combine(samples.Folder, "settings.json"), English, () => new SystemLook(false, false))
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40,
+            MapSource = new FixedSource(new[] { MapWindowTests.MapOutcome("a_n.dds") }),
+            MapPreviews = new FakePreviews { Answer = (_, fix) => FakePreviews.Bump(fix) },
+        };
+        window.Show();
+        await window.CheckAsync(new[] { dds });
+        Sta.Settle();
+        window.MapList.Grid.SelectedItem = window.MapList.Rows.Items[0];
+        Sta.Settle();
+        await RealMouse.Click(window.PreviewButton);
+        if (window.LastPreview is { } read)
+            await read;
+        Sta.Settle();
+        var preview = window.PreviewWindow!;
+        var box = preview.PictureBoxes[0];
+        await RealMouse.Wheel(box, 2);
+        Assert.Equal(1.5625, preview.ZoomScale);
+        var before = preview.PictureTransforms[0].Value;
+        await RealMouse.Drag(box, new Vector(-40, -30));
+        var after = preview.PictureTransforms[0].Value;
+        // The pointer lands on whole pixels, so the distance is checked to within a DIP.
+        Assert.InRange(after.OffsetX - before.OffsetX, -41, -39);
+        Assert.InRange(after.OffsetY - before.OffsetY, -31, -29);
+        Assert.Same(preview.PictureTransforms[0], preview.PictureTransforms[1]);
+        await RealMouse.DoubleClick(box);
+        Assert.Equal(1, preview.ZoomScale);
+        window.Close();
+    });
+
     [ScreenshotFact]
     public void RealClicksOpenEachOfTheMainWindowsTabs() => Sta.Run(async () =>
     {

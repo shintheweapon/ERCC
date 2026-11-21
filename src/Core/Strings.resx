@@ -370,4 +370,6 @@
   <data name="gui.preview.check_again" xml:space="preserve"><value>{file} isn't checked as it is now; Check again to see it as fixed.</value></data>
   <data name="gui.preview.busy" xml:space="preserve"><value>The preview waits until the current run ends.</value></data>
   <data name="gui.preview.no_texconv" xml:space="preserve"><value>Set the path to texconv in Settings to see the preview.</value></data>
+  <data name="gui.preview.zoom_note" xml:space="preserve"><value>Scroll over a picture to zoom, drag to move it, double-click to see the whole map.</value></data>
+  <data name="gui.preview.zoom" xml:space="preserve"><value>{zoom}x</value></data>
 </root>

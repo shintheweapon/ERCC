@@ -29,7 +29,7 @@ public sealed class RealMapPreviewTests(ITestOutputHelper log)
             string? fix = layout != null && MapFixChoice.IsFixable(layout) ? MapFixChoice.Outcome(layout.DetailKey) : null;
             var preview = MapPreviews.Make(map, texconv, fix);
             if (preview.Unread != null || preview.SignedFormat != null || preview.AsIs is null
-                || preview.AsIs.Length != preview.Width * preview.Height || Math.Max(preview.Width, preview.Height) > MapShading.PreviewSide
+                || preview.AsIs.Length != preview.Width * preview.Height || Math.Max(preview.Width, preview.Height) > MapShading.ZoomSide
                 || preview.ContentHash != check.ContentHash || (fix != null) != (preview.AsFixed != null))
                 failures.Add($"{Path.GetFileName(map)}: {preview.Unread?.ReadError ?? preview.SignedFormat ?? $"{preview.Width}x{preview.Height}"}");
             withFix += fix != null ? 1 : 0;

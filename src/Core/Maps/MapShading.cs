@@ -10,6 +10,12 @@ public static class MapShading
     /// <summary>The longest side of a preview: larger maps are averaged down to it.</summary>
     public const int PreviewSide = 512;
 
+    /// <summary>
+    /// The longest side the lit preview reads a map at, so its zoom shows detail: every game map but one 4096 × 128
+    /// strip is at most 2048 on its longer side.
+    /// </summary>
+    public const int ZoomSide = 2048;
+
     /// <summary>The share of brightness every pixel gets, so a side facing away isn't black.</summary>
     public const double Ambient = 0.15;
 

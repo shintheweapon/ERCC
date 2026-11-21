@@ -40,6 +40,9 @@ static class RealMouse
         BringToFront(window);
         var middle = element.PointToScreen(new Point(element.ActualWidth / 2, element.ActualHeight / 2));
         Assert.True(SetCursorPos((int)Math.Round(middle.X), (int)Math.Round(middle.Y)));
+        // Let the move reach the window first: a notch sent at once was seen lost (the lit preview's zoom took one of two).
+        await Task.Delay(150);
+        Sta.Settle();
         for (int i = 0; i < Math.Abs(notches); i++)
         {
             var input = new[] { new Input { Type = INPUT_MOUSE, Mouse = new MouseInput { Flags = MOUSEEVENTF_WHEEL, MouseData = unchecked((uint)(Math.Sign(notches) * WHEEL_DELTA)) } } };
@@ -50,6 +53,56 @@ static class RealMouse
         await Task.Delay(150);
         Sta.Settle();
         Sta.Settle(System.Windows.Threading.DispatcherPriority.ContextIdle);
+    }
+
+    /// <summary>
+    /// Presses the left button at the middle of an element, moves by <paramref name="by"/> (DIPs) in a few steps, and
+    /// releases it there.
+    /// </summary>
+    public static async Task Drag(FrameworkElement element, Vector by)
+    {
+        var window = Window.GetWindow(element)!;
+        BringToFront(window);
+        element.UpdateLayout();
+        var start = new Point(element.ActualWidth / 2, element.ActualHeight / 2);
+        Assert.True(SetCursorPos(At(element, start).X, At(element, start).Y));
+        Assert.Equal(1u, SendInput(1, new[] { Button(MOUSEEVENTF_LEFTDOWN) }, Marshal.SizeOf<Input>()));
+        await Task.Delay(60);
+        Sta.Settle();
+        const int steps = 5;
+        for (int i = 1; i <= steps; i++)
+        {
+            var point = At(element, start + by * i / steps);
+            Assert.True(SetCursorPos(point.X, point.Y));
+            await Task.Delay(40);
+            Sta.Settle();
+        }
+        Assert.Equal(1u, SendInput(1, new[] { Button(MOUSEEVENTF_LEFTUP) }, Marshal.SizeOf<Input>()));
+        await Task.Delay(150);
+        Sta.Settle();
+        Sta.Settle(System.Windows.Threading.DispatcherPriority.ContextIdle);
+    }
+
+    /// <summary>Double-clicks the middle of an element: two clicks in one input batch, within the double-click time.</summary>
+    public static async Task DoubleClick(FrameworkElement element)
+    {
+        var window = Window.GetWindow(element)!;
+        BringToFront(window);
+        element.UpdateLayout();
+        var point = At(element, new Point(element.ActualWidth / 2, element.ActualHeight / 2));
+        Assert.True(SetCursorPos(point.X, point.Y));
+        var inputs = new[] { Button(MOUSEEVENTF_LEFTDOWN), Button(MOUSEEVENTF_LEFTUP), Button(MOUSEEVENTF_LEFTDOWN), Button(MOUSEEVENTF_LEFTUP) };
+        Assert.Equal((uint)inputs.Length, SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Input>()));
+        await Task.Delay(150);
+        Sta.Settle();
+        Sta.Settle(System.Windows.Threading.DispatcherPriority.ContextIdle);
+    }
+
+    /// <summary>A point of an element on the screen, in whole pixels.</summary>
+    static NativePoint At(FrameworkElement element, Point point)
+    {
+        var screen = element.PointToScreen(point);
+        return new NativePoint { X = (int)Math.Round(screen.X), Y = (int)Math.Round(screen.Y) };
     }
 
     /// <summary>Every element of a type below a root in the visual tree, in tree order.</summary>

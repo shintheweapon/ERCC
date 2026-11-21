@@ -370,4 +370,6 @@
   <data name="gui.preview.check_again" xml:space="preserve"><value>{file} 当前内容尚未检查；重新检查后可查看修正后的效果。</value></data>
   <data name="gui.preview.busy" xml:space="preserve"><value>当前任务结束后再显示预览。</value></data>
   <data name="gui.preview.no_texconv" xml:space="preserve"><value>在设置中填写 texconv 路径后即可查看预览。</value></data>
+  <data name="gui.preview.zoom_note" xml:space="preserve"><value>在图片上滚动滚轮可缩放，拖动可移动，双击可查看整张贴图。</value></data>
+  <data name="gui.preview.zoom" xml:space="preserve"><value>{zoom}倍</value></data>
 </root>

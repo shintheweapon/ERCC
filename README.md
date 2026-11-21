@@ -90,7 +90,9 @@ name too.
   with a layout fix shows two pictures, before and after the fix; a map whose layout check passed says its layout is
   correct and needs no fix; one the check couldn't tell says so. It opens by itself the first time one map is selected,
   then follows the selection; once closed, Lit preview (next to Pick source image...) opens it again. A map changed since
-  its check shows as it is, with a note to check it again.
+  its check shows as it is, with a note to check it again. To look closer, scroll the mouse wheel over a picture to zoom
+  around the pointer (up to 8x), drag to move it, and double-click to see the whole map again; before and after zoom
+  together. Maps are read at up to 2048 pixels on the longer side, which is the full size of the game's maps but one 4096-wide strip.
 - The Normal maps tab's Fix selected fixes the ticked maps as `ercc fix` does (below). A tick on a DDS or on its
   source image brings the pair in. Before anything is written, one dialog shows every question at once:
   - will be fixed, with what changes;

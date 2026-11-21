@@ -115,7 +115,7 @@ public sealed class MapPreviewLayoutTests(Xunit.Abstractions.ITestOutputHelper l
             double maximised = preview.PictureHeights.Max();
             preview.WindowState = WindowState.Normal;
             Assert.True(maximised > first + 100, $"{Path.GetFileName(map)}: {first:F0} DIPs at the first size, {maximised:F0} maximised");
-            Assert.Equal(600, preview.MinHeight);
+            Assert.Equal(640, preview.MinHeight);
             preview.Width = preview.MinWidth;
             preview.Height = preview.MinHeight;
             Assert.All(preview.PictureHeights, h => Assert.True(h >= 120, $"{Path.GetFileName(map)}: a picture is {h:F0} DIPs high at the smallest size"));

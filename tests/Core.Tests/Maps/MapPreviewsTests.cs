@@ -71,15 +71,23 @@ public sealed class MapPreviewsTests : IDisposable
     }
 
     [Fact]
-    public void ALargeMapIsShrunkBeforeItIsLit()
+    public void AMapLongerThan2048IsShrunkBeforeItIsLit()
     {
-        // 1024 x 16 averages in blocks of 2: 512 x 8.
-        var preview = MapPreviews.Make(Write("a_n.dds", DdsBytes.R16(1024, 16, (_, _) => (32768, 32768))), new FakeCodec(), "directx-");
-        Assert.Equal((512, 8), (preview.Width, preview.Height));
-        Assert.Equal(512 * 8, preview.AsIs!.Length);
-        Assert.Equal(512 * 8, preview.AsFixed!.Length);
+        // The zoom (commit 2) keeps detail up to 2048 on the longer side: 4096 x 16 averages in blocks of 2, 2048 x 8.
+        var preview = MapPreviews.Make(Write("a_n.dds", DdsBytes.R16(4096, 16, (_, _) => (32768, 32768))), new FakeCodec(), "directx-");
+        Assert.Equal((2048, 8), (preview.Width, preview.Height));
+        Assert.Equal(2048 * 8, preview.AsIs!.Length);
+        Assert.Equal(2048 * 8, preview.AsFixed!.Length);
         // A flat map lights to 163 (commit A's tests), fixed or not.
         Assert.All(preview.AsIs, b => Assert.Equal(163, b));
+    }
+
+    [Fact]
+    public void AMapOf2048KeepsItsSize()
+    {
+        // The longest the game's maps run, but for one 4096 x 128 strip.
+        var preview = MapPreviews.Make(Write("a_n.dds", DdsBytes.R16(2048, 4, (_, _) => (32768, 32768))), new FakeCodec(), null);
+        Assert.Equal((2048, 4), (preview.Width, preview.Height));
     }
 
     [Fact]

@@ -39,7 +39,8 @@ public sealed class MapPreviewWindowTests : IDisposable
 
     const string Notes = "Reference: a raised bump, lit the same way|The light comes from the top left (the arrow).|"
         + "The bump is raised: bright on its top left, shaded on its bottom right.|Raised details in the map should look like the bump. "
-        + "Details lit the other way round (bright on the bottom right) will look dented in the game.";
+        + "Details lit the other way round (bright on the bottom right) will look dented in the game.|"
+        + "Scroll over a picture to zoom, drag to move it, double-click to see the whole map.";
 
     const string Correct = "Correct layout: the layout check passed, no fix needed. Raised details should still look like the bump.";
     const string Unsure = "The layout check couldn't tell: compare the map with the bump.";
@@ -469,7 +470,8 @@ public sealed class MapPreviewWindowTests : IDisposable
         Assert.Equal("光照预览", window.PreviewButton.Content);
         Assert.Equal(new[] { "修正前", "修正后：绿色通道翻转" }, preview.CaptionsShown);
         Assert.Equal("参照：一个凸起，光照相同|光线来自左上方（见箭头）。|参照为凸起：左上方亮，右下方暗。|"
-            + "贴图中凸起的细节应与参照一致。若细节明暗相反（右下方亮），在游戏中会显得凹陷。", string.Join("|", preview.NotesShown));
+            + "贴图中凸起的细节应与参照一致。若细节明暗相反（右下方亮），在游戏中会显得凹陷。|"
+            + "在图片上滚动滚轮可缩放，拖动可移动，双击可查看整张贴图。", string.Join("|", preview.NotesShown));
         Assert.True(preview.IsDarkTheme, "the theme didn't reach the preview");
         // A switch doesn't read the map again.
         Assert.Single(previews.Calls);

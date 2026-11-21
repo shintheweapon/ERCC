@@ -34,6 +34,7 @@ internal partial class MapPreviewWindow : Window
         this.theme = theme;
         this.system = system;
         BumpImage.Source = bump;
+        zoom.Changed += ShowZoom;
         Localize(culture);
         // The title bar takes its colour once the window has a handle (Theme.SetTitleBar), as the dialogs do.
         SourceInitialized += (_, _) => Theme.Apply(this, this.theme, this.system);
@@ -52,8 +53,11 @@ internal partial class MapPreviewWindow : Window
     /// <summary>The pictures, in order.</summary>
     internal IReadOnlyList<BitmapSource> PicturesShown => Images.Select(i => (BitmapSource)i.Source).ToList();
 
+    /// <summary>The boxes the pictures are drawn in (each clips its zoomed picture), by column.</summary>
+    List<Border> Boxes => Pictures.Children.OfType<Border>().OrderBy(Grid.GetColumn).ToList();
+
     /// <summary>The pictures' images, by column.</summary>
-    List<Image> Images => Pictures.Children.OfType<Image>().OrderBy(Grid.GetColumn).ToList();
+    List<Image> Images => Boxes.Select(b => (Image)b.Child).ToList();
 
     /// <summary>The pictures' captions, by column.</summary>
     List<TextBlock> Captions => Pictures.Children.OfType<TextBlock>().OrderBy(Grid.GetColumn).ToList();
@@ -67,8 +71,8 @@ internal partial class MapPreviewWindow : Window
     /// <summary>The message line's text; empty when there is none.</summary>
     internal string MessageShown => MessageText.Text;
 
-    /// <summary>The bump's caption and the three notes, in order.</summary>
-    internal IReadOnlyList<string> NotesShown => new[] { BumpText.Text, NoteLight.Text, NoteBump.Text, NoteUse.Text };
+    /// <summary>The bump's caption and the four notes (the zoom's last), in order.</summary>
+    internal IReadOnlyList<string> NotesShown => new[] { BumpText.Text, NoteLight.Text, NoteBump.Text, NoteUse.Text, NoteZoom.Text };
 
     /// <summary>Whether the light's mark shows.</summary>
     internal bool MarkShown => Mark.Visibility == Visibility.Visible && Mark.Children.Count > 0;
@@ -100,8 +104,8 @@ internal partial class MapPreviewWindow : Window
         get
         {
             UpdateLayout();
-            double bottom = NoteUse.TranslatePoint(new Point(0, NoteUse.ActualHeight), Root).Y;
-            return NoteUse.ActualHeight > 0 && bottom <= Root.ActualHeight + 0.5;
+            double bottom = NoteZoom.TranslatePoint(new Point(0, NoteZoom.ActualHeight), Root).Y;
+            return NoteZoom.ActualHeight > 0 && bottom <= Root.ActualHeight + 0.5;
         }
     }
 
@@ -114,6 +118,7 @@ internal partial class MapPreviewWindow : Window
         NoteLight.Text = T("gui.preview.note_light");
         NoteBump.Text = T("gui.preview.note_bump");
         NoteUse.Text = T("gui.preview.note_use");
+        NoteZoom.Text = T("gui.preview.zoom_note");
     }
 
     /// <summary>Takes a theme setting, as the main window's.</summary>
@@ -125,30 +130,37 @@ internal partial class MapPreviewWindow : Window
         ShowVerdictColours();
     }
 
-    /// <summary>Shows the file, its pictures, the layout line and the message.</summary>
-    internal void ShowContent(PreviewContent content)
+    /// <summary>
+    /// Shows the file, its pictures, the layout line and the message. <paramref name="keepZoom"/> keeps the zoom (the
+    /// same map shown again, as after a language switch); any other content starts at the whole map.
+    /// </summary>
+    internal void ShowContent(PreviewContent content, bool keepZoom = false)
     {
         LabelText.Text = content.Label;
         // A row of pictures filling the height left, over a row of captions as tall as the longest, so each caption sits
         // under its picture even when another caption wraps to two lines.
         Pictures.Children.Clear();
         Pictures.ColumnDefinitions.Clear();
+        captionTexts = content.Pictures.Select(p => p.Caption).ToList();
         for (int column = 0; column < content.Pictures.Count; column++)
         {
             var picture = content.Pictures[column];
             Pictures.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            var image = new Image { Source = picture.Image, Stretch = Stretch.Uniform, Margin = new Thickness(3, 0, 3, 0), VerticalAlignment = VerticalAlignment.Bottom };
-            RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
+            var box = Box(picture.Image, column);
             var caption = new TextBlock
             {
                 Text = picture.Caption, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Margin = new Thickness(3, 4, 3, 0),
             };
-            Grid.SetColumn(image, column);
+            Grid.SetColumn(box, column);
             Grid.SetColumn(caption, column);
             Grid.SetRow(caption, 1);
-            Pictures.Children.Add(image);
+            Pictures.Children.Add(box);
             Pictures.Children.Add(caption);
         }
+        if (keepZoom)
+            ShowZoom();
+        else
+            zoom.Reset();
         VerdictText.Text = content.Verdict ?? "";
         VerdictIsPass = content.VerdictPass;
         VerdictBand.Visibility = content.Verdict != null ? Visibility.Visible : Visibility.Collapsed;
