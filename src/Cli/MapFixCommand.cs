@@ -162,7 +162,7 @@ sealed class MapFixCommand(MapFixCommand.Flags flags, MapOptions options, AppSet
     {
         if (MapFixRunner.IsImage(request.Path))
             return;
-        var headers = Headers(request);
+        var headers = MapHeaders.Read(request);
         if (headers == null)
             return;
         var warnings = MapFixWarnings.Of(request, options.Write, headers);
@@ -180,26 +180,6 @@ sealed class MapFixCommand(MapFixCommand.Flags flags, MapOptions options, AppSet
             var values = new Dictionary<string, object> { ["file"] = name, ["width"] = (double)headers.Dds.Width, ["height"] = (double)headers.Dds.Height };
             report.Line(Fill(largeWarned ? "cli.fix.large_map_again" : "cli.fix.large_map_warning", values));
             largeWarned = true;
-        }
-    }
-
-    /// <summary>The DDS's size and its source's channels and size, from their headers; null when the DDS header can't be read.</summary>
-    static MapHeaders? Headers(MapFixRequest request)
-    {
-        try
-        {
-            using var stream = File.OpenRead(request.Path);
-            var head = new byte[148];
-            int got = stream.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
-            var info = DdsHeader.Read(Path.GetFileName(request.Path), head[..got], stream.Length);
-            if (request.Source == null)
-                return new MapHeaders((info.Width, info.Height));
-            var bytes = File.ReadAllBytes(request.Source.Path);
-            return new MapHeaders((info.Width, info.Height), ImageChannels.Read(request.Source.Path, bytes), ImageChannels.Size(request.Source.Path, bytes));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or Core.Flver.FlverReadException)
-        {
-            return null;
         }
     }
 

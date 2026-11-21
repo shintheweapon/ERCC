@@ -32,6 +32,21 @@ public sealed class MapToDds(IFileSystem files, ITexconv texconv, DateTime start
     public static string OutputOf(string image) => System.IO.Path.ChangeExtension(image, ".dds");
 
     /// <summary>
+    /// Each image's output DDS (full path), in the order given, and whether an earlier image already takes it: a.png
+    /// and a.tga in one folder both name a.dds, and the later one is refused <c>same_output</c>. The output is the key,
+    /// case ignored (moved from <c>ercc to-dds</c> in 5c part 4, so the window follows the same rule).
+    /// </summary>
+    public static IReadOnlyList<(string Image, string Dds, bool Taken)> Outputs(IEnumerable<string> images)
+    {
+        var outputs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        return images.Select(image =>
+        {
+            string dds = OutputOf(System.IO.Path.GetFullPath(image));
+            return (image, dds, !outputs.Add(dds));
+        }).ToList();
+    }
+
+    /// <summary>
     /// Saves one image as a DDS; never throws for the file. The report's path is the image's when the image itself is
     /// refused (unreadable, changed since its check, not confirmed), and the DDS's otherwise.
     /// </summary>

@@ -50,6 +50,22 @@ public static class ImageChannels
     }
 
     /// <summary>
+    /// The size of the image at <paramref name="path"/>, from its header (moved from <c>ercc to-dds</c> in 5c part 4, so
+    /// the window reads it the same way); null when the file or its header can't be read.
+    /// </summary>
+    public static (int Width, int Height)? SizeOf(string path)
+    {
+        try
+        {
+            return Size(path, File.ReadAllBytes(path));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// The image's width and height from its own header (the PNG IHDR, the TGA header, or the first TIF directory's
     /// ImageWidth and ImageLength), read before any texconv call; null when the header can't be read.
     /// </summary>

@@ -153,6 +153,114 @@ public sealed class MapFixWarningsTests : IDisposable
         Assert.True(differences.Count == 0, string.Join("\n", differences));
     }
 
+    /// <summary>A case's request with yeses set on top of what it carries: the choice, the layout yes, the others.</summary>
+    static IEnumerable<(string Name, MapFixRequest Request)> Variants(Case c)
+    {
+        foreach (var use in new[] { c.Request.Use, MapSourceChoice.Source, MapSourceChoice.Dds }.Distinct())
+            foreach (bool layout in new[] { false, true })
+                foreach (bool notNormal in new[] { false, true })
+                    foreach (bool alpha in new[] { false, true })
+                    {
+                        var r = c.Request with { Use = use };
+                        if (layout)
+                            r = r with { ConfirmLayout = true, DdsOnly = true };
+                        if (notNormal)
+                            r = r with { ConfirmNotNormal = true };
+                        if (alpha)
+                            r = r with { AcceptAlpha = true };
+                        yield return ($"{c.Name} [use {use}, layout {layout}, not normal {notNormal}, alpha {alpha}]", r);
+                    }
+    }
+
+    /// <summary>The headers the forecast reads: an image named directly carries its own channels.</summary>
+    static MapHeaders HeadersOf(Case c) => MapFixRunner.IsImage(c.Request.Path) ? c.Headers with { OwnChannels = c.Channels } : c.Headers;
+
+    FileFixReport Runner(Case c, MapFixRequest request)
+    {
+        var runner = new MapFixRunner(new DiskFileSystem(), new FakeCodec(), Started) { Channels = (_, _) => c.Channels };
+        return runner.Preview(request, Bc7).First(r => r.Path == request.Path);
+    }
+
+    [Fact]
+    public void TheForecastMatchesTheRunnerUnderEverySetOfYeses()
+    {
+        var differences = new List<string>();
+        int compared = 0;
+        foreach (var c in Cases(new FakeCodec()).ToList())
+            foreach (var (name, request) in Variants(c))
+            {
+                // A source whose size its header doesn't give is asked about before anything else (the plan's choice,
+                // since the runner reads that size through texconv); ASourceWhoseSizeIsUnknownAsksForTheChoice holds it.
+                if (request.Source != null && c.Headers.SourceSize == null && request.Use == MapSourceChoice.Ask)
+                    continue;
+                var forecast = MapFixForecast.Of(request, Bc7, HeadersOf(c));
+                var report = Runner(c, request);
+                compared++;
+                if ((forecast.Status, forecast.Kind) != (report.Status, report.Kind))
+                    differences.Add($"{name}: the forecast says {forecast.Status} {forecast.Kind}, the runner did {report.Status} {report.Kind}");
+            }
+        Assert.True(differences.Count == 0, $"{differences.Count} of {compared}:\n" + string.Join("\n", differences));
+    }
+
+    [Fact]
+    public void GivingExactlyTheNeedsMakesTheRunnerWrite()
+    {
+        var differences = new List<string>();
+        int asked = 0;
+        foreach (var c in Cases(new FakeCodec()).ToList())
+        {
+            // No yes given, the fixes chosen as the window chooses them (its ticks), so every ask shows.
+            var bare = c.Request with { Use = MapSourceChoice.Ask, ConfirmLayout = false, DdsOnly = false, ConfirmNotNormal = false, AcceptAlpha = false };
+            var forecast = MapFixForecast.Of(bare, Bc7, HeadersOf(c));
+            if (forecast.Needs.Count == 0)
+                continue;
+            asked++;
+            var answered = MapFixForecast.WithYeses(bare, forecast.Needs);
+            var report = Runner(c, answered);
+            if (report.Status != FileFixStatus.WouldWrite)
+                differences.Add($"{c.Name}: given {string.Join(", ", forecast.Needs)}, the runner did {report.Status} {report.Kind}");
+            foreach (var need in forecast.Needs)
+            {
+                var without = MapFixForecast.WithYeses(bare, forecast.Needs.Where(n => n != need));
+                if (Runner(c, without).Status == FileFixStatus.WouldWrite)
+                    differences.Add($"{c.Name}: {need} is listed as needed, but the runner writes without it");
+            }
+        }
+        Assert.True(asked >= 8, $"only {asked} cases asked for a yes: the cases don't reach the asks");
+        Assert.True(differences.Count == 0, string.Join("\n", differences));
+    }
+
+    [Fact]
+    public void ASourceWhoseSizeIsUnknownAsksForTheChoice()
+    {
+        var codec = new FakeCodec();
+        var c = Cases(codec).Single(x => x.Name == "a pair that agrees, unreadable image header");
+        var forecast = MapFixForecast.Of(c.Request with { Use = MapSourceChoice.Ask }, Bc7, c.Headers);
+        Assert.Equal((FileFixStatus.Refused, FixKinds.SourceDiffers), (forecast.Status, forecast.Kind));
+        Assert.True(forecast.Differences!.Size, "a size the header doesn't give should count as one that may differ");
+        Assert.False(forecast.Differences.Layout);
+    }
+
+    [Fact]
+    public void TheDifferencesAsValuesAgreeWithTheRunnersMessage()
+    {
+        CheckResult Row(string key) => new("a_n.dds", 0, LayoutCheck.Id, Verdict.Pass, Confidence.High, key, new Dictionary<string, double>());
+        var both = MapSourceCompare.Of(Row("layout.directx"), Row("layout.swapped"), (64, 32), (64, 64));
+        Assert.Equal(("layout.directx", "layout.swapped", true, true), (both.DdsLayout, both.ImageLayout, both.Layout, both.Size));
+        Assert.Equal(2, MapSourceCompare.Differences(Row("layout.directx"), Row("layout.swapped"), (64, 32), (64, 64)).Count);
+        var none = MapSourceCompare.Of(Row("layout.directx"), Row("layout.directx"), (64, 32), (64, 32));
+        Assert.False(none.Any);
+        Assert.Empty(MapSourceCompare.Differences(Row("layout.directx"), Row("layout.directx"), (64, 32), (64, 32)));
+    }
+
+    [Fact]
+    public void TwoImagesNamingOneDdsLeaveTheLaterOneTaken()
+    {
+        string a = Path.Combine(folder, "d", "a_n.png"), b = Path.Combine(folder, "d", "A_N.tga"), c = Path.Combine(folder, "e", "a_n.png");
+        var outputs = MapToDds.Outputs(new[] { a, b, c });
+        Assert.Equal(new[] { (a, Path.Combine(folder, "d", "a_n.dds"), false), (b, Path.Combine(folder, "d", "A_N.dds"), true), (c, Path.Combine(folder, "e", "a_n.dds"), false) }, outputs);
+    }
+
     [Fact]
     public void TheLargeMapWarningIsForBc7OverTheLargeSideOnly()
     {

@@ -68,15 +68,13 @@ static class ToDdsCommand
         var log = new CrashLog(settings.CrashLogFolder);
         var report = new FixReport(output, culture, dryRun, "cli.to_dds");
         using var slow = new SlowFileNotice(error, culture, CliApp.Clock);
-        // The output is the key: a.png and a.tga in one folder both name a.dds, and the second in sorted order is refused.
-        var outputs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         bool warned = false;
-        foreach (var image in images)
+        // a.png and a.tga in one folder both name a.dds: the second in sorted order is refused.
+        foreach (var (image, dds, taken) in MapToDds.Outputs(images))
         {
             slow.Begin(image);
             output.WriteLine(Path.GetFileName(image));
-            string dds = MapToDds.OutputOf(Path.GetFullPath(image));
-            if (!outputs.Add(dds))
+            if (taken)
             {
                 var same = new FileFixReport(image, FileFixStatus.Refused, FixKinds.SameOutput, Path.GetFileName(dds),
                     Array.Empty<MeshFixOutcome>(), null, null, Array.Empty<string>());
@@ -90,7 +88,7 @@ static class ToDdsCommand
                 continue;
             }
             var request = new ToDdsRequest(image, check.ContentHash!, check.Results) { ConfirmLayout = confirmLayout, ConfirmNotNormal = confirmNotNormal };
-            if (!noLargeMapWarning && settings.WarnBeforeLargeBc7 && Size(image) is { } size && MapFixWarnings.LargeBc7ToDds(request, maps.Write, size))
+            if (!noLargeMapWarning && settings.WarnBeforeLargeBc7 && ImageChannels.SizeOf(image) is { } size && MapFixWarnings.LargeBc7ToDds(request, maps.Write, size))
             {
                 var values = new Dictionary<string, object> { ["file"] = Path.GetFileName(image), ["width"] = (double)size.Width, ["height"] = (double)size.Height };
                 report.Line(Text.Fill(Text.Get(warned ? "cli.fix.large_map_again" : "cli.fix.large_map_warning", culture), values));
@@ -106,18 +104,5 @@ static class ToDdsCommand
         }
         report.Summary();
         return report.ExitCode;
-    }
-
-    /// <summary>The image's size from its header, read before any texconv call; null when it can't be read.</summary>
-    static (int Width, int Height)? Size(string image)
-    {
-        try
-        {
-            return ImageChannels.Size(image, File.ReadAllBytes(image));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            return null;
-        }
     }
 }
