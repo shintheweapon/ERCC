@@ -134,6 +134,38 @@ public sealed class MapRealTests : IDisposable
         Assert.True(Directory.EnumerateFiles(Path("_backup"), "inverted_n.dds", SearchOption.AllDirectories).Any(), "no backup of the original");
     });
 
+    [TexconvFact]
+    public void SaveSelectedAsDdsSavesAMadeImageWithTheRealTexconv() => Sta.Run(async () =>
+    {
+        string Path(string name) => System.IO.Path.Combine(samples.Folder, name);
+        WritePng(Path("inverted_n.png"), "green_inverted", 512);
+        byte[] imageBefore = File.ReadAllBytes(Path("inverted_n.png"));
+        var messages = new List<string>();
+        var crashes = new RecordingLog();
+        var window = new MainWindow(new FixedSource(Array.Empty<ResultsJson.FileOutcome>()), new AppSettings { TexconvPath = TexconvFactAttribute.Path },
+            Path("settings.json"), English, () => new SystemLook(false, false)) { CrashLog = crashes };
+        window.ShowMessage = messages.Add;
+        await window.CheckAsync(new[] { Path("inverted_n.png") });
+        window.MapList.SelectButtons.Single(b => b.Rule.Id == "all").Button.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        Sta.Settle();
+        bool asked = false;
+        window.SaveDdsDialogOpened += dialog => dialog.Dispatcher.BeginInvoke(() =>
+        {
+            asked = dialog.LayoutBoxes.Count == 1;
+            foreach (var box in dialog.LayoutBoxes)
+                box.IsChecked = true;
+            dialog.DialogResult = true;
+        }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        await window.SaveDdsSelectedAsync();
+        Assert.True(asked, "the dialog didn't ask about the layout fix");
+        Assert.Empty(messages);
+        Assert.Empty(crashes.Entries);
+        Assert.True(File.Exists(Path("inverted_n.dds")), "no DDS was saved");
+        var layout = window.MapList.Rows.Items.Single(r => r.Row.Result?.CheckId == LayoutCheck.Id && r.Group.Path == Path("inverted_n.dds") && r.SourceOf == null).Row.Result!;
+        Assert.Equal((Verdict.Pass, "layout.directx"), (layout.Verdict, layout.DetailKey));
+        Assert.Equal(imageBefore, File.ReadAllBytes(Path("inverted_n.png")));
+    });
+
     /// <summary>A FLVER source that checks nothing: this test is about the maps in the parts folder.</summary>
     sealed class NamesOnly : IResultSource
     {

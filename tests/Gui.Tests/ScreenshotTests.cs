@@ -224,6 +224,26 @@ public sealed class ScreenshotTests : IDisposable
     });
 
     [ScreenshotFact]
+    public void TheSaveDdsDialogInBothLanguagesAndThemes() => Sta.Run(() =>
+    {
+        foreach (var (language, theme) in Looks())
+        {
+            // BC7 output and large sizes, so the large-map note shows; the layout ticks on, so will be saved has lines.
+            var settings = new AppSettings { Language = language, Theme = theme, FixedMapFormat = Core.Maps.MapWriteOptions.Bc7 };
+            var dialog = SaveDdsWindowTests.EveryPart(settings, Core.Output.Text.ForSetting(language, SystemCulture));
+            dialog.WindowStartupLocation = WindowStartupLocation.Manual;
+            dialog.Left = 40;
+            dialog.Top = 40;
+            dialog.Show();
+            foreach (var box in dialog.LayoutBoxes)
+                box.IsChecked = true;
+            Sta.Settle(System.Windows.Threading.DispatcherPriority.ContextIdle);
+            Save(dialog, $"save_dds_dialog_{language}_{theme}");
+            dialog.Close();
+        }
+    });
+
+    [ScreenshotFact]
     public void TheMapFixDialogInBothLanguagesAndThemes() => Sta.Run(() =>
     {
         foreach (var (language, theme) in Looks())

@@ -34,8 +34,22 @@ public sealed class MapFixWindowTests : IDisposable
     }
 
     /// <summary>A fix source that gives every map the same headers, records the requests, and reports what the test says.</summary>
-    sealed class FakeMapFixes : IMapFixSource
+    internal sealed class FakeMapFixes : IMapFixSource
     {
+        public List<IReadOnlyList<ToDdsRequest>> Saved { get; } = new();
+        public Func<ToDdsRequest, FileFixReport> SaveReports { get; set; } = r => Report(MapToDds.OutputOf(Path.GetFullPath(r.Path)), FileFixStatus.Written,
+            MapWindowTests.MapOutcome(Path.GetFileName(MapToDds.OutputOf(r.Path)), Verdict.Pass));
+        public (int Width, int Height)? Size { get; set; } = (512, 256);
+
+        public Task<IReadOnlyList<(int Width, int Height)?>> SizesAsync(IReadOnlyList<string> images) =>
+            Task.FromResult<IReadOnlyList<(int Width, int Height)?>>(images.Select(_ => Size).ToList());
+
+        public Task<IReadOnlyList<FileFixReport>> SaveAsync(IReadOnlyList<ToDdsRequest> requests, IProgress<int> progress, CancellationToken token)
+        {
+            Saved.Add(requests);
+            return Task.FromResult<IReadOnlyList<FileFixReport>>(requests.Select(SaveReports).ToList());
+        }
+
         public List<IReadOnlyList<MapFixRequest>> Fixed { get; } = new();
         public Func<MapFixRequest, IReadOnlyList<FileFixReport>> Reports { get; set; } = r => new[] { Report(r.Path, FileFixStatus.Written) };
         public MapHeaders Headers { get; set; } = new((512, 256), new ImageChannelsInfo(ImageLayout.Rgb, 8), (512, 256));
@@ -50,11 +64,11 @@ public sealed class MapFixWindowTests : IDisposable
         }
     }
 
-    static FileFixReport Report(string path, FileFixStatus status, ResultsJson.FileOutcome? after = null, string? kind = null) =>
+    internal static FileFixReport Report(string path, FileFixStatus status, ResultsJson.FileOutcome? after = null, string? kind = null) =>
         new(path, status, kind, null, Array.Empty<MeshFixOutcome>(), null, after, Array.Empty<string>());
 
     /// <summary>A map's rows: its layout (Fail green inverted, or Pass DirectX), its format, and "looks like a normal map".</summary>
-    static ResultsJson.FileOutcome Map(string name, bool wrong = true, bool normal = true)
+    internal static ResultsJson.FileOutcome Map(string name, bool wrong = true, bool normal = true)
     {
         var outcome = MapWindowTests.MapOutcome(name, wrong ? Verdict.Fail : Verdict.Pass);
         if (normal)

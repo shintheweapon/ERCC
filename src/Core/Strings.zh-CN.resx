@@ -339,4 +339,18 @@
   <data name="gui.mapfix.reason.grey" xml:space="preserve"><value>其源图像为灰度图像，无法原样写回；移除源图像后可只修正 DDS</value></data>
   <data name="gui.mapfix.reason.palette" xml:space="preserve"><value>其源图像为调色板图像，只能写回为 RGB；移除源图像后可只修正 DDS</value></data>
   <data name="gui.mapfix.no_texconv" xml:space="preserve"><value>未设置 texconv，或在设置中的位置找不到；未作任何改动</value></data>
+  <data name="gui.save_dds" xml:space="preserve"><value>将所选另存为 DDS</value></data>
+  <data name="gui.savedds.settings" xml:space="preserve"><value>每张图像会另存到其旁边，名为 &lt;图像名&gt;.dds，格式按设置为 {format}。已有同名文件会先复制到 _backup\&lt;日期时间&gt;\ 中。</value></data>
+  <data name="gui.savedds.will" xml:space="preserve"><value>将保存（{files} 张图像）</value></data>
+  <data name="gui.savedds.as" xml:space="preserve"><value>{image}  另存为 {dds}</value></data>
+  <data name="gui.savedds.layout" xml:space="preserve"><value>法线贴图布局：勾选后才会在新 DDS 中修正；图像本身不改动（{items} 项）</value></data>
+  <data name="gui.savedds.not_normal" xml:space="preserve"><value>可能不是法线贴图：勾选后才会保存（{items} 项）</value></data>
+  <data name="gui.savedds.wont" xml:space="preserve"><value>不会保存</value></data>
+  <data name="gui.savedds.reason.dds" xml:space="preserve"><value>已是 DDS</value></data>
+  <data name="gui.savedds.reason.same" xml:space="preserve"><value>列表中靠前的另一张图像会保存为同名 DDS（{dds}）</value></data>
+  <data name="gui.savedds.save_files" xml:space="preserve"><value>保存 {files} 张图像</value></data>
+  <data name="gui.savedds.not_saved" xml:space="preserve"><value>以下图像未保存：
+{list}</value></data>
+  <data name="gui.status.saving" xml:space="preserve"><value>正在保存：{done}/{files} 张图像</value></data>
+  <data name="gui.status.saved" xml:space="preserve"><value>{saved} 张图像已另存为 DDS，{not_saved} 张未保存；被替换的文件在各文件旁的 _backup 中</value></data>
 </root>

@@ -45,8 +45,9 @@ internal partial class MainWindow
         MapList.TicksChanged += (_, _) => ShowMapFixButton();
     }
 
-    /// <summary>Fix selected on the Normal maps tab is there to click when a row is ticked, nothing runs, and texconv is set.</summary>
-    void ShowMapFixButton() => MapFixButton.IsEnabled = !busy && MapList.Rows.TickedCount > 0 && TexconvBand.Visibility != Visibility.Visible;
+    /// <summary>Fix selected and Save selected as DDS on the Normal maps tab are there to click when a row is ticked, nothing runs, and texconv is set.</summary>
+    void ShowMapFixButton() =>
+        MapFixButton.IsEnabled = SaveDdsButton.IsEnabled = !busy && MapList.Rows.TickedCount > 0 && TexconvBand.Visibility != Visibility.Visible;
 
     /// <summary>
     /// The ticked maps as requests with no yes given, in list order. A DDS with a source comes in when a row of either

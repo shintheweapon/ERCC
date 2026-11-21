@@ -141,4 +141,19 @@ public sealed class MapToDds(IFileSystem files, ITexconv texconv, DateTime start
     public static string? FixOf(ToDdsRequest request) =>
         MapFixRunner.Row(request.Results, LayoutCheck.Id) is { } row && MapFixChoice.IsFixable(row)
         && MapFixChoice.Outcome(row.DetailKey) is { } outcome && MapTransform.Fixable.Contains(outcome) ? outcome : null;
+
+    /// <summary>
+    /// The yeses a save still lacks, known from the rows before any file is read (5c part 4): the layout fix
+    /// (<see cref="FixOf"/>, unconfirmed) and a map that may not be a normal map (unconfirmed), as <c>Prepare</c> refuses
+    /// them. With none missing, the save goes on to its file and texconv steps. A test holds this to <see cref="Preview"/>.
+    /// </summary>
+    public static IReadOnlySet<MapYes> Needs(ToDdsRequest request)
+    {
+        var needs = new HashSet<MapYes>();
+        if (!request.ConfirmNotNormal && MapFixRunner.Row(request.Results, NormalLikeCheck.Id) is { Verdict: not Verdict.Pass })
+            needs.Add(MapYes.NotNormal);
+        if (!request.ConfirmLayout && FixOf(request) != null)
+            needs.Add(MapYes.Layout);
+        return needs;
+    }
 }

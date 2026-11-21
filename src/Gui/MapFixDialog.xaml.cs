@@ -181,17 +181,13 @@ internal partial class MapFixDialog : Window
         var layout = entries.Where(AsksLayout).ToList();
         if (layout.Count > 0)
         {
-            TickAllButton = new Button { Content = T("gui.mapfix.tick_all"), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            TickAllButton = new Button { Content = T("gui.mapfix.tick_all") };
             TickAllButton.Click += (_, _) =>
             {
                 foreach (var box in layoutBoxes)
                     box.IsChecked = true;
             };
-            var heading = new DockPanel { Margin = new Thickness(0, 12, 0, 4) };
-            DockPanel.SetDock(TickAllButton, Dock.Right);
-            heading.Children.Add(TickAllButton);
-            heading.Children.Add(Heading(Fill("gui.mapfix.layout", new() { ["items"] = (double)layout.Count }), 0));
-            AskPanel.Children.Add(heading);
+            AskPanel.Children.Add(DialogParts.HeadingWith(Fill("gui.mapfix.layout", new() { ["items"] = (double)layout.Count }), TickAllButton));
             foreach (var e in layout)
             {
                 var through = e.Request.Source;
@@ -322,96 +318,30 @@ internal partial class MapFixDialog : Window
 
     string FixDetail(CheckResult row) => T(MapFixChoice.FixDetailKey(MapFixChoice.Outcome(row.DetailKey)) ?? "layout.fix_from_source");
 
-    string FormatName() => options.Format == MapWriteOptions.Bc7
-        ? Fill("gui.mapfix.format_bc7", new() { ["encoder"] = options.Bc7Encoder.ToUpperInvariant() })
-        : T("gui.mapfix.format_rgba32");
+    string FormatName() => DialogParts.FormatName(options, culture);
 
     string Label(string path) => FileLabels.Of(labels, path);
 
     string Item(string checkId, string text) => Fill("gui.fix.item", new() { ["check"] = Strings.CheckName(checkId, culture), ["text"] = text });
 
-    CheckBox Box(string text, string sub = "")
-    {
-        var content = new StackPanel();
-        // TextBlocks, not strings: a string content reads its first underscore as an access key.
-        content.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap });
-        if (sub.Length > 0)
-        {
-            // A reference, not a lookup: the theme's brushes are there only once the theme is applied.
-            var line = new TextBlock { Text = sub, TextWrapping = TextWrapping.Wrap };
-            line.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
-            content.Children.Add(line);
-        }
-        var box = new CheckBox { Content = content, Margin = new Thickness(0, 2, 0, 2) };
-        box.Checked += (_, _) => Recompute();
-        box.Unchecked += (_, _) => Recompute();
-        return box;
-    }
+    CheckBox Box(string text, string sub = "") => DialogParts.Box(text, sub, Recompute);
 
-    RadioButton Radio(string text, string group)
-    {
-        var radio = new RadioButton { Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap }, GroupName = group, Margin = new Thickness(16, 2, 0, 2) };
-        radio.Checked += (_, _) => Recompute();
-        return radio;
-    }
+    RadioButton Radio(string text, string group) => DialogParts.Radio(text, group, Recompute);
 
     /// <summary>A tick or radio's label, as shown (its first line).</summary>
-    internal static string Label(ContentControl control) => control.Content switch
-    {
-        TextBlock block => block.Text,
-        StackPanel { Children: [TextBlock first, ..] } => first.Text,
-        _ => "",
-    };
+    internal static string Label(ContentControl control) => DialogParts.Label(control);
 
-    static Border Note(TextBlock text, CheckBox dontShow)
-    {
-        text.SetResourceReference(TextBlock.ForegroundProperty, "Band.Fore");
-        var panel = new StackPanel();
-        panel.Children.Add(text);
-        dontShow.Margin = new Thickness(0, 6, 0, 0);
-        panel.Children.Add(dontShow);
-        var border = new Border { Child = panel, Padding = new Thickness(14, 10, 14, 10), CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 12, 0, 0) };
-        border.SetResourceReference(Border.BackgroundProperty, "Band.Back");
-        return border;
-    }
+    static Border Note(TextBlock text, CheckBox dontShow) => DialogParts.Note(text, dontShow);
 
-    static TextBlock Wrapped() => new() { TextWrapping = TextWrapping.Wrap };
+    static TextBlock Wrapped() => DialogParts.Wrapped();
 
-    static void Part(StackPanel panel, string heading, IReadOnlyList<string> lines)
-    {
-        panel.Children.Clear();
-        if (lines.Count == 0)
-            return;
-        panel.Children.Add(Heading(heading));
-        foreach (var line in lines)
-            panel.Children.Add(Line(line.TrimStart(), file: !line.StartsWith(' ')));
-    }
+    static void Part(StackPanel panel, string heading, IReadOnlyList<string> lines) => DialogParts.Part(panel, heading, lines);
 
-    static TextBlock Line(string text, bool file) => new()
-    {
-        Text = text,
-        TextWrapping = TextWrapping.Wrap,
-        Margin = new Thickness(file ? 0 : 16, file ? 4 : 1, 0, 1),
-        FontWeight = file ? FontWeights.SemiBold : FontWeights.Normal,
-    };
+    static TextBlock Line(string text, bool file) => DialogParts.Line(text, file);
 
-    static TextBlock Heading(string text, double top = 12) => new()
-    {
-        Text = text,
-        FontWeight = FontWeights.SemiBold,
-        FontSize = 15,
-        TextWrapping = TextWrapping.Wrap,
-        Margin = new Thickness(0, top, 0, 4),
-    };
+    static TextBlock Heading(string text, double top = 12) => DialogParts.Heading(text, top);
 
-    /// <summary>The texts shown in a panel, in order: lines, headings, tick and radio labels.</summary>
-    static IReadOnlyList<string> Texts(Panel panel) => panel.Children.Cast<UIElement>().SelectMany(child => child switch
-    {
-        TextBlock block => new[] { block.Text },
-        DockPanel dock => dock.Children.OfType<TextBlock>().Select(t => t.Text),
-        ContentControl control => new[] { Label(control) },
-        _ => Array.Empty<string>(),
-    }).ToList();
+    static IReadOnlyList<string> Texts(Panel panel) => DialogParts.Texts(panel);
 
     static CheckResult? Row(IReadOnlyList<CheckResult> rows, string checkId) => rows.FirstOrDefault(r => r.CheckId == checkId);
 

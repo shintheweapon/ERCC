@@ -59,6 +59,7 @@ internal partial class MainWindow
         PickSourceButton.Click += (_, _) => LastPick = PickSourceAsync();
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Children = { PickSourceButton } };
         MapList.Actions = actions;
+        SetUpSaveDds(actions);
         SetUpMapFix(actions);
         MapList.SelectedRowsChanged += (_, _) => ShowPickSource();
         MapList.RemoveSourceRequested += RemoveSource;

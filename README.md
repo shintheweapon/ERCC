@@ -101,6 +101,12 @@ name too.
 
   The dialog is built from the files' rows and headers, without texconv, so it opens at once; a failure only texconv
   can show (a time limit, a failed verify) is listed after the fix. Cancel stops after the map in hand.
+- Save selected as DDS saves each ticked image (listed on its own or shown as a DDS's source) beside it as
+  `<image name>.dds`, as `ercc to-dds` does (below). Its dialog shows what will be saved; each layout fix, made in the
+  new DDS only (the image is never changed), and each image that may not be a normal map, saved only if you tick it;
+  the large-map warning with "Don't show this again"; and what won't be saved: a ticked DDS (already a DDS), and an
+  image whose DDS an image earlier in the list already names. Each new DDS is then listed and checked, with its image
+  as its source; a DDS of that name is backed up and replaced.
 - Settings has three tabs:
   - **General:** the language (System, English or 中文) and the theme (System, Light or Dark), both shown at once,
     the memory limit and a note on backups;

@@ -68,9 +68,7 @@ public static class MapFixWarnings
 
     /// <summary>The large-map warning for <c>ercc to-dds</c>: BC7, a side over <see cref="LargeSide"/>, and no refusal known before texconv.</summary>
     public static bool LargeBc7ToDds(ToDdsRequest request, MapWriteOptions options, (int Width, int Height) imageSize) =>
-        options.Format == MapWriteOptions.Bc7 && Large(imageSize)
-        && (request.ConfirmNotNormal || MapFixRunner.Row(request.Results, NormalLikeCheck.Id) is not { Verdict: not Verdict.Pass })
-        && (request.ConfirmLayout || MapToDds.FixOf(request) == null);
+        options.Format == MapWriteOptions.Bc7 && Large(imageSize) && MapToDds.Needs(request).Count == 0;
 
     internal static bool Large((int Width, int Height) size) => Math.Max(size.Width, size.Height) > LargeSide;
 

@@ -339,4 +339,18 @@
   <data name="gui.mapfix.reason.grey" xml:space="preserve"><value>its source image is grey and can't be written back unchanged; Remove source to fix the DDS by itself</value></data>
   <data name="gui.mapfix.reason.palette" xml:space="preserve"><value>its source image is a palette image and can only be written back as RGB; Remove source to fix the DDS by itself</value></data>
   <data name="gui.mapfix.no_texconv" xml:space="preserve"><value>texconv is not set, or not found where Settings says; nothing was changed</value></data>
+  <data name="gui.save_dds" xml:space="preserve"><value>Save selected as DDS</value></data>
+  <data name="gui.savedds.settings" xml:space="preserve"><value>Each image is saved beside it as &lt;image name&gt;.dds, in the format set in Settings: {format}. A file of that name is copied to _backup\&lt;date and time&gt;\ first.</value></data>
+  <data name="gui.savedds.will" xml:space="preserve"><value>Will be saved ({files} images)</value></data>
+  <data name="gui.savedds.as" xml:space="preserve"><value>{image}  as {dds}</value></data>
+  <data name="gui.savedds.layout" xml:space="preserve"><value>Normal-map layout: fixed in the new DDS only if you tick it; the image itself is not changed ({items} items)</value></data>
+  <data name="gui.savedds.not_normal" xml:space="preserve"><value>May not be a normal map: saved only if you tick it ({items} items)</value></data>
+  <data name="gui.savedds.wont" xml:space="preserve"><value>Won't be saved</value></data>
+  <data name="gui.savedds.reason.dds" xml:space="preserve"><value>already a DDS</value></data>
+  <data name="gui.savedds.reason.same" xml:space="preserve"><value>an image earlier in the list is saved as the same DDS ({dds})</value></data>
+  <data name="gui.savedds.save_files" xml:space="preserve"><value>Save {files} images</value></data>
+  <data name="gui.savedds.not_saved" xml:space="preserve"><value>These images weren't saved:
+{list}</value></data>
+  <data name="gui.status.saving" xml:space="preserve"><value>Saving: {done} of {files} images</value></data>
+  <data name="gui.status.saved" xml:space="preserve"><value>{saved} images saved as DDS, {not_saved} not saved; files replaced are in _backup next to each</value></data>
 </root>

@@ -190,7 +190,10 @@ layout fix (for a DDS without a source image, the tick is the yes to fixing it b
 for each map that may not be a normal map, the choice for each pair that differs, and a tick for each 16-bit RGB source
 image. A layout fix left unticked is left out, and the map's other fixes still go, as in `ercc`. The dialog is built
 before any texconv call from a forecast of the fix runner (`MapFixForecast`), which follows its steps and refusals; a
-source image whose header gives no size counts as one that may differ, so the choice is asked.
+source image whose header gives no size counts as one that may differ, so the choice is asked. The tab's Save selected
+as DDS asks the same way for `ercc to-dds`'s two yeses, the layout fix and an image that may not be a normal map
+(`MapToDds.Needs`); two images that name one DDS save the earlier one in the list (`ercc to-dds`: the earlier in sorted
+order).
 
 **A DDS and its source image.** A DDS is fixed through its source image (the image is fixed, then the DDS is rebuilt
 from it with the DDS's own size and number of levels), or by itself. When the two differ, in their layout readings

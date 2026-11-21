@@ -254,6 +254,48 @@ public sealed class MapFixWarningsTests : IDisposable
     }
 
     [Fact]
+    public void ASavesNeedsMatchWhatTheSaverDoesUnderEverySetOfYeses()
+    {
+        var codec = new FakeCodec();
+        string dir = Directory.CreateDirectory(Path.Combine(folder, "save")).FullName;
+        var images = new List<(string Name, ToDdsRequest Request)>();
+        foreach (var (name, image) in new[] { ("right", Directx(levels: 1)), ("wrong", Wrong(Directx(levels: 1))) })
+        {
+            string path = WriteIn(dir, $"{name}_n.png", FakeCodec.R16(image));
+            var outcome = MapFiles.Check(path, codec);
+            var request = new ToDdsRequest(path, outcome.ContentHash!, outcome.Results);
+            images.Add((name, request));
+            var rows = outcome.Results.Select(r => r.CheckId == NormalLikeCheck.Id
+                ? r with { Verdict = Verdict.Review, Confidence = Confidence.Low, DetailKey = "normal_like.colour" } : r).ToList();
+            images.Add(($"{name}, may not be a normal map", request with { Results = rows }));
+        }
+        var differences = new List<string>();
+        foreach (var (name, bare) in images)
+            foreach (bool layout in new[] { false, true })
+                foreach (bool notNormal in new[] { false, true })
+                {
+                    var request = bare with { ConfirmLayout = layout, ConfirmNotNormal = notNormal };
+                    var needs = MapToDds.Needs(request);
+                    var report = new MapToDds(new DiskFileSystem(), new FakeCodec(), Started).Preview(request, Rgba32);
+                    bool writes = report.Status == FileFixStatus.WouldWrite;
+                    if (writes != (needs.Count == 0))
+                        differences.Add($"{name} [layout {layout}, not normal {notNormal}]: needs {string.Join(", ", needs)}, the saver did {report.Status} {report.Kind}");
+                    foreach (var need in needs)
+                    {
+                        var without = request with
+                        {
+                            ConfirmLayout = request.ConfirmLayout || needs.Contains(MapYes.Layout) && need != MapYes.Layout,
+                            ConfirmNotNormal = request.ConfirmNotNormal || needs.Contains(MapYes.NotNormal) && need != MapYes.NotNormal,
+                        };
+                        if (new MapToDds(new DiskFileSystem(), new FakeCodec(), Started).Preview(without, Rgba32).Status == FileFixStatus.WouldWrite)
+                            differences.Add($"{name}: {need} is listed as needed, but the saver writes without it");
+                    }
+                }
+        Assert.True(differences.Count == 0, string.Join("\n", differences));
+        Assert.Equal(new HashSet<MapYes> { MapYes.Layout, MapYes.NotNormal }, MapToDds.Needs(images[3].Request));
+    }
+
+    [Fact]
     public void TwoImagesNamingOneDdsLeaveTheLaterOneTaken()
     {
         string a = Path.Combine(folder, "d", "a_n.png"), b = Path.Combine(folder, "d", "A_N.tga"), c = Path.Combine(folder, "e", "a_n.png");

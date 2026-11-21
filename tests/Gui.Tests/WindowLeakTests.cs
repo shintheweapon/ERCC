@@ -13,7 +13,7 @@ using Xunit.Abstractions;
 namespace ERConventionChecker.Gui.Tests;
 
 /// <summary>
-/// Phase 4d4 in the window: 20 rounds of a check, Check again, Settings opened and closed, and Fix selected on both tabs through its
+/// Phase 4d4 in the window: 20 rounds of a check, Check again, Settings opened and closed, and Fix selected on both tabs and Save selected as DDS through their
 /// dialog (cancelled, and every fifth round confirmed on fresh copies) give back what they take. Every closed dialog
 /// and a closed main window are collected, and the heap stays within a set limit. Handles: WPF itself keeps about five
 /// for every window shown and closed in these tests, a plain Window as much as the app's dialogs, so the rounds may keep
@@ -112,6 +112,16 @@ public sealed class WindowLeakTests(ITestOutputHelper log) : IDisposable
         }
         window.MapFixDialogOpened += MapFix;
         await window.MapFixSelectedAsync();
+        // Save selected as DDS on the same ticks: the round's map is a DDS, so the dialog lists it as already a DDS.
+        Invoke(window.MapList.SelectButtons.Single(b => b.Rule.Id == "all").Button);
+        void Save(SaveDdsDialog dialog)
+        {
+            window.SaveDdsDialogOpened -= Save;
+            dialogs.Add(new WeakReference(dialog));
+            dialog.Dispatcher.BeginInvoke(() => Invoke(dialog.CancelButtonControl), DispatcherPriority.ApplicationIdle);
+        }
+        window.SaveDdsDialogOpened += Save;
+        await window.SaveDdsSelectedAsync();
     }
 
     /// <summary>Made-up rows for every map, by its name: a wrong layout, so each has a fix to ask about.</summary>
@@ -131,6 +141,12 @@ public sealed class WindowLeakTests(ITestOutputHelper log) : IDisposable
             Task.FromResult<IReadOnlyList<Core.Writing.FileFixReport>>(requests.Select(r => new Core.Writing.FileFixReport(r.Path,
                 Core.Writing.FileFixStatus.Written, null, null, Array.Empty<Core.Fixes.MeshFixOutcome>(), null,
                 MapWindowTests.MapOutcome(Path.GetFileName(r.Path), Core.Checks.Verdict.Pass), Array.Empty<string>())).ToList());
+
+        public Task<IReadOnlyList<(int Width, int Height)?>> SizesAsync(IReadOnlyList<string> images) =>
+            Task.FromResult<IReadOnlyList<(int Width, int Height)?>>(images.Select(_ => ((int, int)?)(512, 256)).ToList());
+
+        public Task<IReadOnlyList<Core.Writing.FileFixReport>> SaveAsync(IReadOnlyList<Core.Maps.ToDdsRequest> requests, IProgress<int> progress, CancellationToken token) =>
+            Task.FromResult<IReadOnlyList<Core.Writing.FileFixReport>>(Array.Empty<Core.Writing.FileFixReport>());
     }
 
     readonly List<string> messages = new();
@@ -165,14 +181,14 @@ public sealed class WindowLeakTests(ITestOutputHelper log) : IDisposable
         for (int round = 1; round <= 20; round++)
             await Round(window, Files(round), confirm: round % 5 == 0, dialogs);
         var after = await Measure();
-        int plain = await PlainWindowHandles(60);
-        log.WriteLine($"heap {before.Heap >> 10} KiB to {after.Heap >> 10} KiB, handles {before.Handles} to {after.Handles}; 60 plain windows (as many as the rounds showed) kept {plain}");
+        int plain = await PlainWindowHandles(80);
+        log.WriteLine($"heap {before.Heap >> 10} KiB to {after.Heap >> 10} KiB, handles {before.Handles} to {after.Handles}; 80 plain windows (as many as the rounds showed) kept {plain}");
         Assert.Empty(messages);
         Assert.False(Directory.Exists(Path.Combine(samples.Folder, "logs")), "a crash log was written");
-        Assert.Equal(63, dialogs.Count);
+        Assert.Equal(84, dialogs.Count);
         Assert.True(dialogs.All(d => !d.IsAlive), $"{dialogs.Count(d => d.IsAlive)} of {dialogs.Count} closed dialogs are still held");
         Assert.True(after.Heap - before.Heap <= HeapGrowth, $"the heap grew from {before.Heap} to {after.Heap} bytes");
-        Assert.True(after.Handles - before.Handles <= plain + HandleGrowth, $"handles grew from {before.Handles} to {after.Handles}; 60 plain windows kept {plain}");
+        Assert.True(after.Handles - before.Handles <= plain + HandleGrowth, $"handles grew from {before.Handles} to {after.Handles}; 80 plain windows kept {plain}");
         Assert.False(window.SlowFileTimerRunning);
         window.Close();
     });

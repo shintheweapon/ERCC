@@ -206,6 +206,22 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
     });
 
     [ScreenshotFact]
+    public void ARealClickTicksALayoutFixInTheSaveDdsDialog() => Sta.Run(async () =>
+    {
+        var dialog = SaveDdsWindowTests.EveryPart(new AppSettings(), Core.Output.Text.English);
+        dialog.WindowStartupLocation = WindowStartupLocation.Manual;
+        dialog.Left = 40;
+        dialog.Top = 40;
+        dialog.Show();
+        Sta.Settle();
+        Assert.Equal("Save 1 images", dialog.SaveButtonControl.Content);
+        await RealMouse.Click(dialog.LayoutBoxes[0]);
+        Assert.True(dialog.LayoutBoxes[0].IsChecked, "a real click didn't tick the layout fix");
+        Assert.Equal("Save 2 images", dialog.SaveButtonControl.Content);
+        dialog.Close();
+    });
+
+    [ScreenshotFact]
     public void RealClicksTickALayoutFixAndChooseASourceInTheMapFixDialog() => Sta.Run(async () =>
     {
         var dialog = MapFixWindowTests.EveryPart(new AppSettings(), Core.Output.Text.English);
