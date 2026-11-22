@@ -35,6 +35,10 @@ the FLVER files, is included as a submodule at a fixed commit of a fork, on its 
 commit adds one check to the reader: a count in a file that its data can't hold makes the file unreadable before any
 list is sized by it, so a damaged file can't make the reader set aside gigabytes of memory.
 
+The window app and `ercc` take their icon from `assets/icon/app.ico`. It holds 16 to 256 pixel images: 48 pixels and
+up are drawn from `app.svg`, and 16, 24 and 32 pixels are drawn pixel by pixel (`app-16.svg`, `app-24.svg`,
+`app-32.svg`).
+
 ## Use
 
 ### The window
