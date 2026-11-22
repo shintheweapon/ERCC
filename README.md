@@ -45,9 +45,9 @@ checked after the message. FLVER files are listed on the FLVER tab and maps on t
 line counts both tabs. Check again checks every listed file again, and each map's source image, for example after
 editing them in another tool; files that no longer exist are taken off the list. The window uses the Fluent theme of WPF and follows Windows' light or dark mode
 unless Settings sets a theme. Its title bar shows the version (set in `src/Directory.Build.props`), which crash logs
-name too. At the window's smallest size (820 × 460) the Normal maps tab's bottom row is cut on the right, so Save
-selected as DDS and Fix selected need a wider window; and while the texconv band shows, the list there has room for
-one row. Make the window larger to see more.
+name too. At the window's smallest size (820 × 460), while the texconv band shows, the Normal maps list has room only
+for its column header in English and for about one row in Chinese, as the buttons above it take more lines. Make the
+window larger to see more.
 - The FLVER tab lists the results file by file: each file has a header row with its name and its counts by result
   (click it, or use Expand all and Collapse all, to show or hide its rows), and the files are shaded by turns. Under
   it, one row per mesh and check: a tick box, the mesh index with the mesh's material name, the check, the result, the
@@ -59,11 +59,14 @@ one row. Make the window larger to see more.
 - Filters work like Excel's: the funnel in a column header opens a tick list (the tick boxes' column, Check, Result,
   Confidence) or a search (Mesh index, Detail; matched as shown, in the window's language), and Filter files above
   the list searches the file names as shown (with the folder for files listed with the same name). The tick boxes'
-  column filters by Selected, Not selected and Can't be selected; a row ticked or unticked while it is on stays in view
+  column filters by Selected, Not selected and Can't be selected (on the Normal maps tab, by map); a row ticked or
+  unticked while it is on stays in view
   until the list next refreshes (a filter change, Expand all or Collapse all, a file opened or closed). Files without
   a matching row are hidden, "N of M rows shown" counts the rest, and Clear filters turns them all off.
-- The buttons under the list tick rows by result and confidence, among the rows the filters show
-  ([`docs/CHECKS.md`](docs/CHECKS.md#select-buttons)).
+- Above the list, after Filter files and the Remove buttons, the select buttons tick rows by result and confidence,
+  among the rows the filters show ([`docs/CHECKS.md`](docs/CHECKS.md#select-buttons)). The row wraps onto more lines
+  in a narrow window. Each tab's own buttons (Fix selected; on the Normal maps tab also Pick source image..., Lit
+  preview and Save selected as DDS) are on the row above the tick count.
 - Files with the same name from different folders (from two drops or two Add files) are both listed, each with its
   folder after its name, for example `part.flver (<folder>)`.
 - Fix selected fixes the ticked rows, in the files they belong to. It first shows what would change, in parts:
@@ -82,13 +85,17 @@ one row. Make the window larger to see more.
   fix after the file in hand, never halfway through a file. A file that has taken over a minute is named in the
   status line: it may be very large or damaged.
 - The Normal maps tab lists each map's results as the FLVER tab does, with the same filters and buttons, without the
-  mesh index ([`docs/CHECKS.md`](docs/CHECKS.md#normal-maps)). The maps need texconv, which is not included: until its
+  mesh index ([`docs/CHECKS.md`](docs/CHECKS.md#normal-maps)). A map is ticked as a whole, by one box on its header;
+  its rows have none. A DDS's box covers the source image picked for it. The select buttons tick whole maps (each map
+  with a row the button names), and the first column's filter works by map. A map with nothing to fix or save (one
+  that couldn't be read or checked) has no box. The maps need texconv, which is not included: until its
   path is set in Settings, a band says so and each map added is listed as "could not be checked: texconv is not set";
   Check again checks them once it is set.
 - Remove highlighted files, after the file filter on each tab, takes the files of the highlighted rows (clicked, or
   Ctrl+clicked for more) off that tab's list; nothing on disk changes, and Add files brings a file back. A DDS goes
   with its source; the "Source:" line or rows of a source alone take only the source off, as Remove source does. The
-  files left keep their ticks and whether they are open or closed.
+  files left keep their ticks and whether they are open or closed. Remove all files, next to it, takes every file off
+  that tab's list at once; nothing on disk changes either.
 - Pick source image... names the image a DDS was made from: select a row of the DDS, click it and pick the image, a
   `.png`, `.tga`, `.tif` or `.tiff` file (any other file gets a message, and nothing changes). The image is checked and shown under the DDS (its rows indented under "Source: name"), and Remove source takes it off.
   Picking again replaces it. An image listed on its own, or picked for two DDS files, shows in each place.
@@ -100,8 +107,8 @@ one row. Make the window larger to see more.
   its check shows as it is, with a note to check it again. To look closer, scroll the mouse wheel over a picture to zoom
   around the pointer (up to 8x), drag to move it, and double-click to see the whole map again; before and after zoom
   together. Maps are read at up to 2048 pixels on the longer side, which is the full size of the game's maps but one 4096-wide strip.
-- The Normal maps tab's Fix selected fixes the ticked maps as `ercc fix` does (below). A tick on a DDS or on its
-  source image brings the pair in. Before anything is written, one dialog shows every question at once:
+- The Normal maps tab's Fix selected fixes the ticked maps as `ercc fix` does (below). A DDS's tick covers its source
+  image, and a tick on an image listed on its own that is also a DDS's source brings the pair in. Before anything is written, one dialog shows every question at once:
   - will be fixed, with what changes;
   - each layout fix, fixed only if you tick it (Tick all ticks them all); for a DDS without a source image, the tick
     is the yes to fixing the DDS by itself;
@@ -116,7 +123,7 @@ one row. Make the window larger to see more.
 
   The dialog is built from the files' rows and headers, without texconv, so it opens at once; a failure only texconv
   can show (a time limit, a failed verify) is listed after the fix. Cancel stops after the map in hand.
-- Save selected as DDS saves each ticked image (listed on its own or shown as a DDS's source) beside it as
+- Save selected as DDS saves each ticked image, and the source image of each ticked DDS, beside it as
   `<image name>.dds`, as `ercc to-dds` does (below). Its dialog shows what will be saved; each layout fix, made in the
   new DDS only (the image is never changed), and each image that may not be a normal map, saved only if you tick it;
   the large-map warning with "Don't show this again"; and what won't be saved: a ticked DDS (already a DDS), and an

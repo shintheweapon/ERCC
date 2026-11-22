@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- The Normal maps tab ticks a map as a whole, by one box on its header; its rows have no boxes, which read as a
+  question about the row. A DDS's box covers its source image. The select buttons tick whole maps, and the first
+  column's filter works by map. The FLVER tab keeps a box per row.
+- Each tab has Remove all files, after Remove highlighted files: every file goes off that tab's list, and nothing on
+  disk changes.
+- The select buttons are above the list, after the Remove buttons, in a row that wraps in a narrow window; the file
+  filter's box is half as wide. Each tab's own buttons (Fix selected, and the Normal maps tab's others) are on the row
+  above the tick count, from the left.
 - The drop area is gone. Files and folders still drop anywhere on the window, and a note beside the buttons says so,
   and that in folders the normal maps are the files whose names end in `_n.dds`.
 - Each tab has Remove highlighted files, after the file filter: the files of the highlighted rows go off that tab's
@@ -30,7 +38,7 @@
 - The Normal maps tab has Fix selected: the ticked maps are fixed as `ercc fix` fixes them, with backups, after one
   dialog that asks everything at once (each layout fix, maps that may not be normal maps, which file to use when a DDS
   and its source image differ, the added alpha of a 16-bit RGB image) and shows the DDS and large-map warnings with
-  "Don't show this again". A tick on a DDS or its source image brings the pair in. The fixed files' rows show their
+  "Don't show this again". A DDS's tick covers its source image. The fixed files' rows show their
   check after the fix wherever they are listed.
 - After a theme switch in Settings, the main window's title bar takes the new theme at once (it kept the old colour
   until the window lost and regained the focus).

@@ -30,16 +30,17 @@ internal partial class ResultList : UserControl
         InitializeComponent();
         foreach (var rule in Selection.Rules)
         {
-            var button = new Button { Margin = new Thickness(0, 0, 6, 6) };
+            var button = new Button { Margin = new Thickness(0, 0, 8, 6) };
             button.Click += (_, _) => rows.Tick(rule);
             Localized($"gui.select.{rule.Id}", s => button.Content = s);
             selectButtons.Add((rule, button));
-            SelectRow.Children.Add(button);
+            FilterRowPanel.Children.Add(button);
         }
         Localized("gui.confidence_link", s => HelpLinkText.Text = s);
         Localized("gui.group.expand_all", s => ExpandAllButton.Content = s);
         Localized("gui.group.collapse_all", s => CollapseAllButton.Content = s);
         Localized("gui.remove_highlighted", s => RemoveButton.Content = s);
+        Localized("gui.remove_all", s => RemoveAllButton.Content = s);
         SetUpFilters();
 
         rows.TicksChanged += (_, _) => ShowTickCount();
@@ -58,7 +59,7 @@ internal partial class ResultList : UserControl
     /// <summary>Raised when the ticks change, from a select button or a tick box, or when the rows are replaced.</summary>
     public event EventHandler? TicksChanged;
 
-    /// <summary>The tab's own buttons, at the bottom right.</summary>
+    /// <summary>The tab's own buttons, on their own row above the tick count, from the left.</summary>
     public object? Actions
     {
         get => ActionsHost.Content;
@@ -107,6 +108,46 @@ internal partial class ResultList : UserControl
     /// <summary>Remove highlighted files, after the file filter.</summary>
     internal Button Remove => RemoveButton;
 
+    /// <summary>Remove all files, after Remove highlighted files (review round 3).</summary>
+    internal Button RemoveAll => RemoveAllButton;
+
+    /// <summary>The row above the list: the file filter, the Remove buttons and the select buttons.</summary>
+    internal Panel FilterRow => FilterRowPanel;
+
+    /// <summary>The row of the tab's own buttons, above the tick count.</summary>
+    internal FrameworkElement ActionsRow => ActionsHost;
+
+    /// <summary>The row with the tick count, Expand all, Collapse all and the help link.</summary>
+    internal FrameworkElement CountRow => CountRowGrid;
+
+    /// <summary>
+    /// Whether a file is ticked as a whole, by a box on its header, and its rows show no boxes (the Normal maps tab;
+    /// <see cref="ResultRows.TicksByFile"/>). Set before files are shown.
+    /// </summary>
+    public bool TicksByFile
+    {
+        get => rows.TicksByFile;
+        set => rows.TicksByFile = value;
+    }
+
+    /// <summary>Remove all files takes every file off this list, as Remove highlighted files does with some; nothing on disk changes.</summary>
+    void OnRemoveAll(object sender, RoutedEventArgs e) =>
+        RemoveRequested?.Invoke(new ListRemoval(rows.Groups.Select(g => g.Path).ToList(), Array.Empty<string>()));
+
+    /// <summary>Remove all files is there to click when the list has files and the window lets files be removed.</summary>
+    void ShowRemoveAllButton() => RemoveAllButton.IsEnabled = canRemove && rows.Groups.Count > 0;
+
+    /// <summary>
+    /// A file's header box was ticked or unticked (Normal maps tab): ticks or unticks the whole file. A reused header row
+    /// takes the box's value from its file through the binding, which also raises these events; the file is changed only
+    /// when the box and the file differ, so that does nothing.
+    /// </summary>
+    void OnFileTickChanged(object sender, RoutedEventArgs e)
+    {
+        if (sender is CheckBox { DataContext: RowView { IsHeader: true, Group: var group } } box && (box.IsChecked == true) != group.IsTicked)
+            group.SetTicked(box.IsChecked == true);
+    }
+
     bool canRemove = true;
 
     /// <summary>Whether the window lets files be removed now (not while a check or fix runs); the button needs a highlighted row too.</summary>
@@ -117,6 +158,7 @@ internal partial class ResultList : UserControl
         {
             canRemove = value;
             ShowRemoveButton();
+            ShowRemoveAllButton();
         }
     }
 
@@ -153,6 +195,7 @@ internal partial class ResultList : UserControl
         ResultGrid.ItemsSource = rows.View;
         ShowTickCount();
         ShowFilterState();
+        ShowRemoveAllButton();
     }
 
     /// <summary>
@@ -165,6 +208,7 @@ internal partial class ResultList : UserControl
         ResultGrid.ItemsSource = rows.View;
         ShowTickCount();
         ShowFilterState();
+        ShowRemoveAllButton();
     }
 
     /// <summary>Sets every text in the list, and the rows', in a language.</summary>

@@ -274,8 +274,7 @@ public sealed class SaveDdsWindowTests : IDisposable
         var window = Window(new[] { Map("a_n.png", wrong: false), Map("a_n.dds") }, new MapFixWindowTests.FakeMapFixes());
         await window.CheckAsync(new[] { dds });
         await window.CheckAsync(new[] { image });
-        window.MapList.Rows.Items.Where(r => r.Group.Path == image && r.CanTick).ToList().ForEach(r => r.IsTicked = true);
-        Sta.Settle();
+        MapTickWindowTests.TickMap(window.MapList, image);
         await SaveWith(window, dialog => Invoke(dialog.SaveButtonControl));
         Assert.Equal(new[] { dds, image }, window.ListedMaps);
         var layout = window.MapList.Rows.Items.First(r => r.Group.Path == dds && r.SourceOf == null && r.Row.Result?.CheckId == LayoutCheck.Id);

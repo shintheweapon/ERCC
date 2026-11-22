@@ -56,7 +56,7 @@ sealed class RowFilter
     public bool IsActive => ticks != null || checks != null || verdicts != null || confidences != null || texts.Values.Any(t => t.Length > 0);
 
     /// <summary>A row's tick state.</summary>
-    public static TickState StateOf(RowView row) => !row.CanTick ? TickState.CannotTick : row.IsTicked ? TickState.Ticked : TickState.NotTicked;
+    public static TickState StateOf(RowView row) => row.TickState;
 
     public void SetTicks(IEnumerable<TickState>? values) => Set(() => ticks = values is null ? null : new HashSet<TickState>(values));
 

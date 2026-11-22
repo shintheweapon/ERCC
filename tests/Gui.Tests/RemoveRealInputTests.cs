@@ -182,6 +182,153 @@ public sealed class RemoveRealInputTests : IDisposable
         }
     });
 
+    /// <summary>
+    /// Review round 3's rows, at the smallest size and at the first size, on both tabs, in both languages (the texconv band
+    /// shown, as it takes the most height): every button of the filter row (the file filter, Remove highlighted files,
+    /// Remove all files, the select buttons) ends inside the list; the file filter box is 130 wide; the action buttons sit
+    /// on the row above the tick count, from the list's left edge, and at the first size end inside the list. What the
+    /// smallest size cuts (an action's right edge past the list) and the Normal maps list's height are written beside the
+    /// screenshots, for the README.
+    /// </summary>
+    [ScreenshotFact]
+    public void TheListsRowsFitAtTheSmallestAndTheFirstSize() => Sta.Run(async () =>
+    {
+        string folder = Environment.GetEnvironmentVariable("ERCC_SCREENSHOTS")!;
+        var measured = new List<string>();
+        foreach (var language in new[] { "en", "zh-CN" })
+            foreach (var (width, height, small) in new[] { (820.0, 460.0, true), (1200.0, 680.0, false) })
+            {
+                var outcomes = Samples.Outcomes();
+                var window = new MainWindow(new FixedSource(outcomes), new AppSettings { Language = language, Theme = "light" },
+                    Path.Combine(samples.Folder, "settings.json"), CultureInfo.GetCultureInfo("en-GB"), () => new SystemLook(false, false))
+                {
+                    WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40, Width = width, Height = height,
+                };
+                window.ShowMessage = messages.Add;
+                window.CrashLog = crashes;
+                window.Show();
+                await window.CheckAsync(samples.Files(outcomes));
+                try
+                {
+                    foreach (var (tab, list) in new[] { (0, window.FlverList), (1, window.MapList) })
+                    {
+                        window.ShowTab(tab);
+                        Sta.Settle();
+                        list.UpdateLayout();
+                        string where = $"{language}, {width:F0} x {height:F0}, tab {tab}";
+                        double Right(FrameworkElement e) => e.TranslatePoint(new Point(e.ActualWidth, 0), list).X;
+                        foreach (var item in list.FilterRow.Children.OfType<FrameworkElement>().Where(e => e.Visibility == Visibility.Visible))
+                            Assert.True(Right(item) <= list.ActualWidth + 0.5, $"{where}: a filter-row item ends at {Right(item):F0}, the list at {list.ActualWidth:F0}");
+                        Assert.Equal(130, list.FileFilter.Width);
+
+                        var actions = list.ActionsRow;
+                        var topLeft = actions.TranslatePoint(new Point(0, 0), list);
+                        Assert.True(Math.Abs(topLeft.X) < 0.5, $"{where}: the actions start at {topLeft.X:F0}, not at the list's left edge");
+                        double actionsBottom = topLeft.Y + actions.ActualHeight;
+                        double countTop = list.CountRow.TranslatePoint(new Point(0, 0), list).Y;
+                        Assert.True(actionsBottom <= countTop + 0.5 && countTop - actionsBottom < 16,
+                            $"{where}: the actions end at {actionsBottom:F0}, the count row starts at {countTop:F0}");
+                        var cut = RealMouse.FindAll<System.Windows.Controls.Button>(actions)
+                            .Where(b => b.Visibility == Visibility.Visible && Right(b) > list.ActualWidth + 0.5).Select(b => (string)b.Content).ToList();
+                        if (!small)
+                            Assert.True(cut.Count == 0, $"{where}: actions cut: {string.Join(", ", cut)}");
+                        measured.Add($"{where}: actions cut: {(cut.Count == 0 ? "none" : string.Join(", ", cut))}"
+                            + (tab == 1 ? $"; the list (texconv band shown) is {list.Grid.ActualHeight:F1} DIPs high" : ""));
+
+                        var picture = ScreenshotTests.SteadyCapture(new System.Windows.Interop.WindowInteropHelper(window).Handle);
+                        Assert.False(ScreenshotTests.IsBlank(picture));
+                        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(picture));
+                        using var file = File.Create(Path.Combine(folder, $"rows_{width:F0}_tab{tab}_{language}.png"));
+                        encoder.Save(file);
+                    }
+                }
+                finally
+                {
+                    window.Close();
+                }
+            }
+        File.WriteAllLines(Path.Combine(folder, "rows_measured.txt"), measured);
+    });
+
+    /// <summary>A real click on a map's header box ticks the map and leaves the file open; a second click unticks it.</summary>
+    [ScreenshotFact]
+    public void AClickOnAMapsBoxTicksItAndLeavesTheFileOpen() => Sta.Run(async () =>
+    {
+        string File(string name)
+        {
+            string path = Path.GetFullPath(Path.Combine(samples.Folder, name));
+            System.IO.File.WriteAllBytes(path, Array.Empty<byte>());
+            return path;
+        }
+        string a = File("a_n.dds"), b = File("b_n.dds"), texconv = File("texconv.exe");
+        var maps = new FixedSource(new[] { "a_n.dds", "b_n.dds" }.Select(n => MapWindowTests.MapOutcome(n)).ToList());
+        var window = new MainWindow(new FixedSource(Array.Empty<Core.Output.ResultsJson.FileOutcome>()), new AppSettings { Theme = "light", TexconvPath = texconv },
+            Path.Combine(samples.Folder, "settings.json"), CultureInfo.GetCultureInfo("en-GB"), () => new SystemLook(false, false))
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40,
+            MapSource = maps,
+        };
+        window.ShowMessage = messages.Add;
+        window.CrashLog = crashes;
+        window.Show();
+        try
+        {
+            await window.CheckAsync(new[] { a, b });
+            window.ShowTab(1);
+            Sta.Settle();
+            var list = window.MapList;
+            var group = list.Rows.Groups.Single(g => g.Path == a);
+            var header = list.Rows.Entries.First(e => e.IsHeader && e.Group == group);
+            list.Grid.ScrollIntoView(header);
+            Sta.Settle();
+            list.Grid.UpdateLayout();
+            var row = (System.Windows.Controls.DataGridRow)list.Grid.ItemContainerGenerator.ContainerFromItem(header);
+            var box = RealMouse.FindAll<System.Windows.Controls.CheckBox>(row).First(c => c.Visibility == Visibility.Visible);
+            await RealMouse.Click(box);
+            Sta.Settle();
+            Assert.True(group.IsTicked, "a click on the box didn't tick the map");
+            Assert.True(group.IsExpanded, "a click on the box closed the file");
+            Assert.Equal("1 selected", list.TickCountText);
+            await RealMouse.Click(box);
+            Sta.Settle();
+            Assert.False(group.IsTicked, "a second click didn't untick the map");
+            Assert.True(group.IsExpanded);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    /// <summary>A real click on Remove all files empties the tab's list.</summary>
+    [ScreenshotFact]
+    public void AClickOnRemoveAllFilesEmptiesTheList() => Sta.Run(async () =>
+    {
+        var outcomes = Samples.Outcomes();
+        var window = new MainWindow(new FixedSource(outcomes), new AppSettings { Theme = "light" },
+            Path.Combine(samples.Folder, "settings.json"), CultureInfo.GetCultureInfo("en-GB"), () => new SystemLook(false, false))
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40,
+        };
+        window.ShowMessage = messages.Add;
+        window.CrashLog = crashes;
+        window.Show();
+        try
+        {
+            await window.CheckAsync(samples.Files(outcomes));
+            Sta.Settle();
+            Assert.NotEmpty(window.ListedFiles);
+            await RealMouse.Click(window.FlverList.RemoveAll);
+            Sta.Settle();
+            Assert.Empty(window.ListedFiles);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
     /// <summary>The note's wording the user approved in part 7's mockup (2026-11-22), by language.</summary>
     static readonly Dictionary<string, string> DropNote = new()
     {

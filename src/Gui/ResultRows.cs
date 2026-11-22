@@ -78,6 +78,17 @@ sealed class RowView : INotifyPropertyChanged
     /// <summary>Whether the row can be ticked: a result that isn't Info.</summary>
     public bool CanTick => Row.Result is { } r && Selection.CanTick(r);
 
+    /// <summary>Whether the row shows its own tick box: a row that can be ticked, on a list ticked by row (the FLVER tab).</summary>
+    public bool ShowsTickBox => CanTick && !owner.TicksByFile;
+
+    /// <summary>
+    /// The row's tick state for the first column's filter: its own on a list ticked by row, its file's on a list ticked by
+    /// file (review round 3).
+    /// </summary>
+    internal TickState TickState => owner.TicksByFile
+        ? !Group.CanTick ? TickState.CannotTick : Group.IsTicked ? TickState.Ticked : TickState.NotTicked
+        : !CanTick ? TickState.CannotTick : IsTicked ? TickState.Ticked : TickState.NotTicked;
+
     /// <summary>The tick. A row that can't be ticked stays unticked.</summary>
     public bool IsTicked
     {
@@ -88,6 +99,7 @@ sealed class RowView : INotifyPropertyChanged
                 return;
             ticked = value;
             Changed(nameof(IsTicked));
+            Group.TickChanged();
             owner.OnTicksChanged();
         }
     }
@@ -133,6 +145,7 @@ sealed class RowView : INotifyPropertyChanged
             return;
         ticked = value;
         Changed(nameof(IsTicked));
+        Group.TickChanged();
     }
 
     /// <summary>Tells the grid that every text changed (after a language switch).</summary>
@@ -142,103 +155,19 @@ sealed class RowView : INotifyPropertyChanged
 }
 
 /// <summary>
-/// One file in the result list: its name, its counts by verdict for the group header, and whether its group is open.
-/// </summary>
-sealed class FileGroup : INotifyPropertyChanged
-{
-    readonly ResultRows owner;
-    readonly Dictionary<Verdict, int> counts;
-    bool expanded = true;
-    int shade;
-
-    public FileGroup(string path, string file, IEnumerable<CheckResult> results, ResultRows owner)
-    {
-        Path = path;
-        File = file;
-        this.owner = owner;
-        counts = results.GroupBy(r => r.Verdict).ToDictionary(g => g.Key, g => g.Count());
-    }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    public string File { get; }
-
-    /// <summary>The file's full path: what the window knows the file by.</summary>
-    public string Path { get; }
-
-    /// <summary>The file's name, with its folder when another listed file has the same name (<see cref="FileLabels"/>).</summary>
-    public string Label => owner.LabelOf(Path);
-
-    /// <summary>The file's result rows (not its header).</summary>
-    internal List<RowView> Rows { get; set; } = new();
-
-    /// <summary>The source line, when a source image is shown under this file (its rows are in <see cref="Rows"/>).</summary>
-    internal RowView? SourceLine { get; set; }
-
-    /// <summary>Whether any of the file's rows passes the filters; a file without one is hidden, header and all.</summary>
-    public bool HasMatch { get; internal set; } = true;
-
-    /// <summary>Whether the group shows its rows; a change hides or shows them at once.</summary>
-    public bool IsExpanded
-    {
-        get => expanded;
-        set
-        {
-            if (SetExpandedQuietly(value))
-                owner.Refresh();
-        }
-    }
-
-    /// <summary>0 or 1 by turns down the groups shown, for the alternating shade.</summary>
-    public int Shade
-    {
-        get => shade;
-        internal set
-        {
-            if (shade == value)
-                return;
-            shade = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Shade)));
-        }
-    }
-
-    internal bool SetExpandedQuietly(bool value)
-    {
-        if (expanded == value)
-            return false;
-        expanded = value;
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsExpanded)));
-        return true;
-    }
-
-    public int Count(Verdict verdict) => counts.GetValueOrDefault(verdict);
-
-    public string FailText => Text(Verdict.Fail);
-
-    public string ReviewText => Text(Verdict.Review);
-
-    public string InconclusiveText => Text(Verdict.Inconclusive);
-
-    public string PassText => Text(Verdict.Pass);
-
-    /// <summary>A count and its verdict, such as "2 Fail", or empty when the file has none.</summary>
-    string Text(Verdict verdict) => Count(verdict) == 0 ? ""
-        : Strings.Fill(Strings.Get("gui.group.count", owner.Culture), new Dictionary<string, object>
-        {
-            ["count"] = (double)Count(verdict),
-            ["verdict"] = Strings.VerdictName(verdict, owner.Culture),
-        });
-
-    internal void Relocalize() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
-}
-
-/// <summary>
 /// The rows of the result list and their ticks. A select button replaces the ticks with the rows its rule ticks;
 /// a click on a tick box changes only that row.
 /// </summary>
 sealed class ResultRows
 {
     List<RowView> items = new();
+
+    /// <summary>
+    /// Whether a file is ticked as a whole, by a box on its header, and its rows show no boxes (the Normal maps tab, review
+    /// round 3). The ticks stay on the rows underneath, so what reads them (Fix selected, Save as DDS, Remove) is the same.
+    /// </summary>
+    public bool TicksByFile { get; set; }
+
     List<RowView> entries = new();
     List<FileGroup> groups = new();
     IReadOnlyDictionary<string, string> labels = new Dictionary<string, string>();
@@ -286,7 +215,9 @@ sealed class ResultRows
     public int ShownCount => items.Count(r => r.PassesFilter);
 
     /// <summary>The ticked rows that the filters hide.</summary>
-    public int HiddenTickedCount => items.Count(r => r.IsTicked && !r.PassesFilter);
+    public int HiddenTickedCount => TicksByFile
+        ? groups.Count(g => g.IsTicked && !g.HasMatch)
+        : items.Count(r => r.IsTicked && !r.PassesFilter);
 
     /// <summary>
     /// Applies the filters and the open and closed files again, and renumbers the shades of the files shown, so
@@ -311,7 +242,8 @@ sealed class ResultRows
             group.Shade = shown++ % 2;
     }
 
-    public int TickedCount => items.Count(r => r.IsTicked);
+    /// <summary>The ticked rows, or on a list ticked by file the ticked files.</summary>
+    public int TickedCount => TicksByFile ? groups.Count(g => g.IsTicked) : items.Count(r => r.IsTicked);
 
     /// <summary>The ticked results.</summary>
     public IEnumerable<CheckResult> TickedResults => items.Where(r => r.IsTicked).Select(r => r.Row.Result!);
@@ -437,12 +369,23 @@ sealed class ResultRows
 
     /// <summary>
     /// Replaces the ticks with the rows a select button's rule ticks, among the rows that pass the filters; rows the
-    /// filters hide keep their ticks.
+    /// filters hide keep their ticks. On a list ticked by file, whole files: those with a shown row the rule ticks.
     /// </summary>
     public void Tick(SelectionRule rule)
     {
-        foreach (var row in items.Where(r => r.PassesFilter))
-            row.SetTickQuietly(row.Row.Result is { } r && rule.Ticks(r));
+        if (TicksByFile)
+        {
+            // Whole files: each file with a row the filters show is ticked when one of those rows is one the rule ticks.
+            foreach (var group in groups.Where(g => g.Rows.Any(r => r.PassesFilter)))
+            {
+                bool tick = group.Rows.Any(r => r.PassesFilter && r.Row.Result is { } result && rule.Ticks(result));
+                foreach (var row in group.Rows)
+                    row.SetTickQuietly(tick);
+            }
+        }
+        else
+            foreach (var row in items.Where(r => r.PassesFilter))
+                row.SetTickQuietly(row.Row.Result is { } r && rule.Ticks(r));
         OnTicksChanged();
     }
 

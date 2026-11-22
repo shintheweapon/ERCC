@@ -303,20 +303,23 @@ public sealed class RemoveWindowTests : IDisposable
         string own = File("s.png");
         var (window, dds, image) = await MapWithSource(own);
         var list = window.MapList;
-        // One tick in each place: the image's own listing and its rows under the DDS.
+        // A tick in each place, through the map boxes (review round 3): the image's own listing, and the DDS, whose box
+        // covers its source's rows under it.
         var ownRow = list.Rows.Items.First(r => SamePath(r.Group.Path, image) && r.SourceOf == null && r.CanTick);
         var sourceRow = list.Rows.Items.First(r => SamePath(r.Group.Path, dds) && r.SourceOf != null && r.CanTick);
         Assert.Same(ownRow.Row.Result, sourceRow.Row.Result);
-        ownRow.IsTicked = true;
-        sourceRow.IsTicked = true;
+        MapTickWindowTests.TickMap(list, image);
+        MapTickWindowTests.TickMap(list, dds);
         Highlight(list, ownRow);
         Invoke(list.Remove);
         Assert.Equal(new[] { dds }, window.ListedMaps);
         Assert.Single(list.Rows.Entries, e => e.IsSourceLine);
-        var ticked = Assert.Single(list.Rows.Items, r => r.IsTicked);
-        Assert.Equal(dds, ticked.Group.Path);
-        Assert.Equal(image, ticked.SourceOf);
-        Assert.Same(sourceRow.Row.Result, ticked.Row.Result);
+        // The DDS keeps its tick, its source's rows included, by the same result objects.
+        var group = Assert.Single(list.Rows.Groups);
+        Assert.True(group.IsTicked);
+        Assert.All(list.Rows.Items.Where(r => r.CanTick), r => Assert.True(r.IsTicked));
+        Assert.Contains(list.Rows.Items, r => r.IsTicked && r.SourceOf != null && ReferenceEquals(r.Row.Result, sourceRow.Row.Result));
+        Assert.Equal("1 selected", list.TickCountText);
     });
 
     // ---- A click on a Source line (part 6 follow-up: the hand run found a click didn't highlight it) ----
@@ -464,6 +467,74 @@ public sealed class RemoveWindowTests : IDisposable
         Assert.Equal("Select one map to see it lit.", window.PreviewWindow!.MessageShown);
         Assert.False(window.PreviewButton.IsEnabled);
         window.PreviewWindow.Close();
+    });
+
+    // ---- Remove all files (review round 3) ----
+
+    /// <summary>Each file's size and last write time, read from the disk.</summary>
+    static Dictionary<string, (long Size, DateTime Time)> OnDisk(IEnumerable<string> paths) =>
+        paths.ToDictionary(p => p, p => (new FileInfo(p).Length, System.IO.File.GetLastWriteTimeUtc(p)), StringComparer.OrdinalIgnoreCase);
+
+    [Fact]
+    public void RemoveAllFilesEmptiesOnlyThatTabsListAndNoFileOnDiskChanges() => Sta.Run(async () =>
+    {
+        var outcomes = Samples.Outcomes();
+        var flverPaths = samples.Files(outcomes).Select(Path.GetFullPath).ToArray();
+        string m = File("m_n.dds"), n = File("n_n.dds");
+        var previews = new FakePreviews();
+        var maps = new FixedSource(new[] { MapWindowTests.MapOutcome("m_n.dds"), MapWindowTests.MapOutcome("n_n.dds") });
+        var window = Window(new FixedSource(outcomes), maps, previews: previews);
+        await window.CheckAsync(flverPaths.Append(m).Append(n));
+        var before = OnDisk(flverPaths.Append(m).Append(n));
+        window.ShowTab(1);
+        Sta.Settle();
+        Highlight(window.MapList, FirstRowOf(window.MapList, m));
+        Invoke(window.PreviewButton);
+        if (window.LastPreview is { } read)
+            await read;
+        Sta.Settle();
+        Assert.Equal("m_n.dds", window.PreviewWindow!.LabelShown);
+
+        // The Normal maps tab's button empties that list only.
+        Invoke(window.MapList.RemoveAll);
+        Assert.Empty(window.ListedMaps);
+        Assert.Empty(window.MapList.Rows.Groups);
+        Assert.Equal(flverPaths.Length, window.ListedFiles.Count);
+        Assert.Equal(flverPaths.Length.ToString(CultureInfo.InvariantCulture), FilesInStatus(window));
+        Assert.Equal("Select one map to see it lit.", window.PreviewWindow!.MessageShown);
+        Assert.False(window.MapList.RemoveAll.IsEnabled, "Remove all files is on with an empty list");
+        Assert.True(window.CheckAgain.IsEnabled, "Check again is off while the FLVER tab still lists files");
+        window.PreviewWindow.Close();
+
+        // Then the FLVER tab's.
+        window.ShowTab(0);
+        Sta.Settle();
+        Invoke(window.FlverList.RemoveAll);
+        Assert.Empty(window.ListedFiles);
+        Assert.Empty(window.Rows.Items);
+        Assert.False(window.FlverList.RemoveAll.IsEnabled);
+        Assert.False(window.CheckAgain.IsEnabled);
+
+        // Nothing on disk changed.
+        Assert.Equal(before, OnDisk(before.Keys));
+    });
+
+    [Fact]
+    public void RemoveAllFilesIsOffWhileACheckRuns() => Sta.Run(async () =>
+    {
+        var outcomes = Samples.Outcomes();
+        var source = new HeldSecondRun(outcomes);
+        var window = Window(source);
+        await window.CheckAsync(samples.Files(outcomes));
+        Assert.True(window.FlverList.RemoveAll.IsEnabled);
+        var again = window.RecheckAsync();
+        await source.Started.Task;
+        Sta.Settle();
+        Assert.False(window.FlverList.RemoveAll.IsEnabled);
+        source.Release.SetResult();
+        await again;
+        Sta.Settle();
+        Assert.True(window.FlverList.RemoveAll.IsEnabled);
     });
 }
 

@@ -36,7 +36,7 @@
 
       <DataTemplate x:Key="TickCell">
         <CheckBox IsChecked="{Binding IsTicked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                  Visibility="{Binding CanTick, Converter={StaticResource Visible}}"
+                  Visibility="{Binding ShowsTickBox, Converter={StaticResource Visible}}"
                   HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="0" Padding="0" />
       </DataTemplate>
 
@@ -50,7 +50,7 @@
           <Rectangle x:Name="SelectionBar" Width="3" HorizontalAlignment="Left" Visibility="Collapsed"
                      Fill="{DynamicResource AccentFillColorDefaultBrush}" />
           <CheckBox IsChecked="{Binding IsTicked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                    Visibility="{Binding CanTick, Converter={StaticResource Visible}}"
+                    Visibility="{Binding ShowsTickBox, Converter={StaticResource Visible}}"
                     HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="0" Padding="0" />
         </Grid>
         <DataTemplate.Triggers>
@@ -73,10 +73,20 @@
         Click handler does it. The button holds no state of its own: a two-way binding here would join the row's binding
         group, which holds the new value until the row commits an edit, and a toggle button's Checked and Unchecked fire
         when a scrolled row is reused for another file.
+        On a list ticked by file (the Normal maps tab, review round 3), a box before the button, in the tick column's
+        width, ticks the whole file. It is bound one way to the file's tick (a toggle sets the box's current value, which
+        keeps the binding), and its Checked and Unchecked change the file only when the two differ, so a reused row's
+        binding update changes nothing (OnFileTickChanged). It sits outside the button, so a click on it doesn't open or
+        close the file. Elsewhere it is collapsed, and the header is as before.
       -->
       <ControlTemplate x:Key="HeaderRow" TargetType="DataGridRow">
         <Border Background="{TemplateBinding Background}" BorderThickness="0,0,0,1"
                 BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+          <DockPanel>
+          <Grid DockPanel.Dock="Left" Width="44" Visibility="{Binding Group.ShowsTickBox, Converter={StaticResource Visible}}">
+            <CheckBox IsChecked="{Binding Group.IsTicked, Mode=OneWay}" Checked="OnFileTickChanged" Unchecked="OnFileTickChanged"
+                      HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="0" Padding="0" />
+          </Grid>
           <Button Click="OnHeaderClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Cursor="Hand">
             <Button.Template>
               <ControlTemplate TargetType="Button">
@@ -107,6 +117,7 @@
               </Border>
             </StackPanel>
           </Button>
+          </DockPanel>
         </Border>
         <ControlTemplate.Triggers>
           <DataTrigger Binding="{Binding Group.IsExpanded}" Value="False">
@@ -226,12 +237,11 @@
   </UserControl.Resources>
 
   <DockPanel>
-    <Grid DockPanel.Dock="Bottom" Margin="0,8,0,0">
+    <Grid x:Name="CountRowGrid" DockPanel.Dock="Bottom" Margin="0,8,0,0">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
       <TextBlock x:Name="TickCount" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0" />
       <StackPanel Grid.Column="1" Orientation="Horizontal">
@@ -251,15 +261,24 @@
           <TextBlock x:Name="HelpText" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
         </Border>
       </Popup>
-      <ContentControl x:Name="ActionsHost" Grid.Column="3" Focusable="False" IsTabStop="False" />
     </Grid>
-    <WrapPanel x:Name="SelectRow" DockPanel.Dock="Bottom" Margin="0,8,0,0" />
-    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-      <TextBlock x:Name="FileFilterLabel" VerticalAlignment="Center" Margin="0,0,8,0" />
-      <TextBox x:Name="FileFilterBox" Width="260" />
+    <!-- The tab's own buttons (review round 3): their own row above the tick count, from the left. -->
+    <ContentControl x:Name="ActionsHost" DockPanel.Dock="Bottom" HorizontalAlignment="Left" Margin="0,8,0,0"
+                    Focusable="False" IsTabStop="False" />
+    <!--
+      The filter row (review round 3): the file filter, Remove highlighted files, Remove all files, then the select
+      buttons (added from the code). It wraps onto more lines in a narrow window, so nothing is cut.
+    -->
+    <WrapPanel x:Name="FilterRowPanel" DockPanel.Dock="Top" Margin="0,0,0,2">
+      <StackPanel Orientation="Horizontal" Margin="0,0,8,6">
+        <TextBlock x:Name="FileFilterLabel" VerticalAlignment="Center" Margin="0,0,8,0" />
+        <TextBox x:Name="FileFilterBox" Width="130" />
+      </StackPanel>
       <!-- Takes the files of the highlighted rows off this list (5c part 6); nothing on disk changes. -->
-      <Button x:Name="RemoveButton" Click="OnRemove" Margin="8,0,0,0" IsEnabled="False" />
-    </StackPanel>
+      <Button x:Name="RemoveButton" Click="OnRemove" Margin="0,0,8,6" IsEnabled="False" />
+      <!-- Takes every file off this list (review round 3); nothing on disk changes. -->
+      <Button x:Name="RemoveAllButton" Click="OnRemoveAll" Margin="0,0,8,6" IsEnabled="False" />
+    </WrapPanel>
     <DataGrid x:Name="ResultGrid" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
               CanUserReorderColumns="False" CanUserSortColumns="False" CanUserResizeRows="False"
               HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"

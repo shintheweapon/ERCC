@@ -95,6 +95,7 @@
   <data name="gui.source" xml:space="preserve"><value>源图像：{name}</value></data>
   <data name="gui.remove_source" xml:space="preserve"><value>移除源图像</value></data>
   <data name="gui.remove_highlighted" xml:space="preserve"><value>移除高亮文件</value></data>
+  <data name="gui.remove_all" xml:space="preserve"><value>移除所有文件</value></data>
   <data name="gui.source_not_image" xml:space="preserve"><value>未选用 {name}：源图像须为 PNG、TGA 或 TIF 文件。</value></data>
   <data name="gui.not_supported" xml:space="preserve"><value>以下文件未检查：
 {list}

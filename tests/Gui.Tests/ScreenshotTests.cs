@@ -118,6 +118,8 @@ public sealed class ScreenshotTests : IDisposable
             Sta.Settle();
             await window.PickSourceAsync();
             window.MapList.Grid.SelectedItem = window.MapList.Rows.Items[0];
+            // A ticked map, to show the box on its header (review round 3: one box per map).
+            MapTickWindowTests.TickMap(window.MapList, dds);
             Save(window, $"main_normal_maps_{name}");
             // The Source line highlighted: the same fill and text as a highlighted row, and in dark the accent bar.
             window.MapList.Grid.SelectedItem = window.MapList.Rows.Entries.Single(e => e.IsSourceLine);

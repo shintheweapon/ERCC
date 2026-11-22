@@ -99,7 +99,8 @@ The fixes for these rows are under [Normal-map fixes](#normal-map-fixes).
 ## Select buttons
 In the window, each tab has these buttons for its own list. Each button replaces the ticks with the rows it names,
 among the rows the filters show; rows the filters hide keep their ticks, and the tick count says how many of them are
-ticked. Info rows and rows for the whole file are never ticked.
+ticked. Info rows and rows for the whole file are never ticked. On the Normal maps tab a map is ticked as a whole (one
+box on its header), so each button ticks every map shown that has a row it names, and unticks the other maps shown.
 
 | Button | Ticks |
 | --- | --- |
@@ -115,7 +116,8 @@ with hyphens (`failing-high` for "Select failing (high confidence)"); Clear sele
 layout read weakly is Need User Review, which only `all` ticks, so `ercc fix` fixes it only with `--select all`.
 
 ## Fixes
-`ercc fix` fixes the results a rule picks, and the window's Fix selected the rows ticked. Each fixable check has one
+`ercc fix` fixes the results a rule picks, and the window's Fix selected the rows ticked (on the Normal maps tab, the
+rows of each ticked map). Each fixable check has one
 fix (`src/Core/Fixes`), and on each mesh they run in this order:
 
 | Fix | What it changes |

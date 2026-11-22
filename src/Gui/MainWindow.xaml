@@ -45,7 +45,7 @@
             <TextBlock x:Name="TexconvText" TextWrapping="Wrap" Foreground="{DynamicResource Band.Fore}" />
           </Border>
           <!-- Pick source image... goes in its Actions from the window's code, as Fix selected does on the FLVER tab. -->
-          <local:ResultList x:Name="MapList" HelpKey="gui.map_confidence_help" ShowsMesh="False" />
+          <local:ResultList x:Name="MapList" HelpKey="gui.map_confidence_help" ShowsMesh="False" TicksByFile="True" />
         </DockPanel>
       </TabItem>
     </TabControl>

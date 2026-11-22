@@ -128,13 +128,8 @@ public sealed class MapFixWindowTests : IDisposable
 
     static void TickAll(MainWindow window) => Invoke(window.MapList.SelectButtons.Single(b => b.Rule.Id == "all").Button);
 
-    static void TickRowsOf(MainWindow window, string path, bool underADds = false)
-    {
-        foreach (var row in window.MapList.Rows.Items.Where(r => string.Equals(underADds ? r.SourceOf : r.Group.Path, path, StringComparison.OrdinalIgnoreCase)
-            && (underADds || r.SourceOf == null) && r.CanTick))
-            row.IsTicked = true;
-        Sta.Settle();
-    }
+    /// <summary>Ticks one map as a user does: its header box (review round 3: one box per map).</summary>
+    static void TickRowsOf(MainWindow window, string path) => MapTickWindowTests.TickMap(window.MapList, path);
 
     /// <summary>
     /// Clicks Fix selected; <paramref name="act"/> answers the dialog once it shows (null: Cancel). An assertion that
@@ -265,6 +260,34 @@ public sealed class MapFixWindowTests : IDisposable
         Assert.Equal(a, request.Path);
         Assert.True(request.DdsOnly && request.ConfirmLayout, "the tick isn't the yes to the DDS-only fix");
         Assert.Contains(LayoutCheck.Id, request.Chosen);
+    });
+
+    /// <summary>
+    /// Review round 3: one map's header box brings what Select all brought for that map: a request for that map only,
+    /// with its layout fix asked in the dialog and chosen when ticked there.
+    /// </summary>
+    [Fact]
+    public void AMapsBoxBringsThatMapsFixesOnly() => Sta.Run(async () =>
+    {
+        string a = File("a_n.dds"), b = File("b_n.dds");
+        var fixes = new FakeMapFixes();
+        var window = Window(new[] { Map("a_n.dds"), Map("b_n.dds") }, fixes);
+        await window.CheckAsync(new[] { a, b });
+        TickRowsOf(window, a);
+        await FixWith(window, dialog =>
+        {
+            Assert.Equal(new[]
+            {
+                "Normal-map layout: fixed only if you tick it (1 item(s))",
+                "a_n.dds  Normal-map layout: would fix: flipped the green channel back to DirectX",
+            }, dialog.AskLines);
+            Toggle(dialog.LayoutBoxes[0]);
+            Invoke(dialog.FixButtonControl);
+        });
+        var request = Assert.Single(Assert.Single(fixes.Fixed));
+        Assert.Equal(a, request.Path);
+        Assert.True(request.DdsOnly && request.ConfirmLayout);
+        Assert.Equal(new[] { LayoutCheck.Id }, request.Chosen);
     });
 
     [Fact]
