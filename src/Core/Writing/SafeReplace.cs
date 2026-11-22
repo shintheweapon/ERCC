@@ -1,0 +1,157 @@
+using System.Security.Cryptography;
+
+namespace ERConventionChecker.Core.Writing;
+
+/// <summary>
+/// Replaces a file with new bytes so that the original or the new file is always complete. The new bytes go to
+/// <c>&lt;name&gt;.&lt;random&gt;.ercc-tmp</c> beside the file and are read back; then Windows' ReplaceFile swaps them in,
+/// keeping the original as <c>&lt;name&gt;.&lt;random&gt;.ercc-old</c>, so every failure state Microsoft documents leaves
+/// the original under a known name:
+/// <list type="bullet">
+/// <item>1175, 1176 and any other error: both files keep their names, and the original stands;</item>
+/// <item>1177: the original is under the old name, and it is moved back;</item>
+/// <item>if the original still isn't intact after that, the backup is copied back as the last resort.</item>
+/// </list>
+/// </summary>
+static class SafeReplace
+{
+    public sealed record Result(bool Written, string? Kind, string? Message);
+
+    public static Result Run(IFileSystem files, string target, byte[] newBytes, byte[] originalBytes, string backup)
+    {
+        string kind = FixKinds.WriteFailed;
+        string temp = "", old = "";
+        Exception failure;
+        try
+        {
+            do
+            {
+                string tag = Convert.ToHexString(RandomNumberGenerator.GetBytes(4)).ToLowerInvariant();
+                temp = $"{target}.{tag}.ercc-tmp";
+                old = $"{target}.{tag}.ercc-old";
+            }
+            while (files.FileExists(temp) || files.FileExists(old));
+            files.WriteNew(temp, newBytes);
+            if (!Holds(files, temp, newBytes))
+                throw new IOException("the temp file read back differs from what was written");
+            kind = FixKinds.ReplaceFailed;
+            files.Replace(temp, target, old);
+            if (!Holds(files, target, newBytes))
+                throw new IOException("the replaced file read back differs from what was written");
+            DeleteIfHolds(files, old, originalBytes);
+            return new(true, null, null);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            failure = e;
+        }
+        return PutBack(files, target, temp, old, originalBytes, backup, kind, failure);
+    }
+
+    /// <summary>After a failure: the original back under its name, this run's temp file gone, and a last resort.</summary>
+    static Result PutBack(IFileSystem files, string target, string temp, string old, byte[] originalBytes, string backup,
+        string kind, Exception failure)
+    {
+        if (temp.Length > 0)
+        {
+            // The original under the old name (1177, or a replace whose result read back wrong) goes back.
+            if (Holds(files, old, originalBytes) && !Holds(files, target, originalBytes))
+            {
+                if (Exists(files, target))
+                    TryDelete(files, target);
+                TryMove(files, old, target);
+            }
+            if (Exists(files, temp))
+                TryDelete(files, temp);
+            DeleteIfHolds(files, old, originalBytes, unlessTarget: target);
+        }
+        if (Holds(files, target, originalBytes))
+            return new(false, kind, failure.Message);
+        try
+        {
+            if (files.FileExists(target))
+                files.Delete(target);
+            files.Copy(backup, target);
+            if (Holds(files, target, originalBytes))
+                return new(false, FixKinds.RestoredFromBackup, failure.Message);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return new(false, FixKinds.RestoreFailed, $"{failure.Message}; {e.Message}; the original is in {backup}");
+        }
+        return new(false, FixKinds.RestoreFailed, $"{failure.Message}; the original is in {backup}");
+    }
+
+    /// <summary>Deletes this run's old file once the original is safe elsewhere (the new file, or the original back in place).</summary>
+    static void DeleteIfHolds(IFileSystem files, string old, byte[] originalBytes, string? unlessTarget = null)
+    {
+        if (unlessTarget != null && !Holds(files, unlessTarget, originalBytes))
+            return;
+        if (Holds(files, old, originalBytes))
+            TryDelete(files, old);
+    }
+
+    /// <summary>Whether the file exists and holds exactly these bytes; false when it can't be read.</summary>
+    static bool Holds(IFileSystem files, string path, byte[] bytes)
+    {
+        try
+        {
+            return files.FileExists(path) && files.ReadAllBytes(path).AsSpan().SequenceEqual(bytes);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    static bool Exists(IFileSystem files, string path)
+    {
+        try
+        {
+            return files.FileExists(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    static void TryMove(IFileSystem files, string from, string to)
+    {
+        try
+        {
+            files.Move(from, to);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // The last resort below copies the backup back.
+        }
+    }
+
+    /// <summary>How many times a delete is tried, and the wait between tries.</summary>
+    const int DeleteTries = 3;
+    static readonly TimeSpan DeleteWait = TimeSpan.FromMilliseconds(100);
+
+    /// <summary>
+    /// Deletes a file this run made, trying again twice after a short wait, since another program (a virus scan or
+    /// the search indexer, most likely) can hold a file that was just renamed. A file still held is left, to be
+    /// reported as a leftover next time.
+    /// </summary>
+    internal static void TryDelete(IFileSystem files, string path)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                files.Delete(path);
+                return;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                if (attempt == DeleteTries)
+                    return;
+            }
+            Thread.Sleep(DeleteWait);
+        }
+    }
+}

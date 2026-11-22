@@ -1,0 +1,385 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="check.winding" xml:space="preserve"><value>环绕顺序（正面）</value></data>
+  <data name="check.tangent" xml:space="preserve"><value>切线方向</value></data>
+  <data name="check.w_rule" xml:space="preserve"><value>W 规则</value></data>
+  <data name="check.cloth_w" xml:space="preserve"><value>_cloth 网格的 W</value></data>
+  <data name="check.normal_w" xml:space="preserve"><value>NormalW</value></data>
+  <data name="check.use_bone_weights" xml:space="preserve"><value>UseBoneWeights</value></data>
+  <data name="check.culling" xml:space="preserve"><value>背面剔除</value></data>
+  <data name="verdict.pass" xml:space="preserve"><value>通过</value></data>
+  <data name="verdict.review" xml:space="preserve"><value>需用户复核</value></data>
+  <data name="verdict.fail" xml:space="preserve"><value>未通过</value></data>
+  <data name="verdict.inconclusive" xml:space="preserve"><value>无法判定</value></data>
+  <data name="verdict.info" xml:space="preserve"><value>信息</value></data>
+  <data name="confidence.high" xml:space="preserve"><value>高</value></data>
+  <data name="confidence.medium" xml:space="preserve"><value>中</value></data>
+  <data name="confidence.low" xml:space="preserve"><value>低</value></data>
+  <data name="winding.share" xml:space="preserve"><value>计数的 {counted} 个三角形中有 {held} 个与法线相反（{share%}），跳过 {skipped} 个</value></data>
+  <data name="winding.none" xml:space="preserve"><value>没有可计数的三角形（跳过 {skipped} 个）</value></data>
+  <data name="tangent.median" xml:space="preserve"><value>{counted} 个角点上 T 与 +V 夹角余弦的中位数为 {median}</value></data>
+  <data name="tangent.none" xml:space="preserve"><value>没有同时具备切线、UV 和三角形的角点</value></data>
+  <data name="w_rule.share" xml:space="preserve"><value>{counted} 个角点中有 {held} 个的 W 符合 W 规则（{share%}）</value></data>
+  <data name="w_rule.not_unit" xml:space="preserve"><value>{counted} 个角点中有 {not_unit} 个的 W 不是 +1 或 -1</value></data>
+  <data name="w_rule.none" xml:space="preserve"><value>没有同时具备切线、UV 和三角形的角点</value></data>
+  <data name="cloth_w.share" xml:space="preserve"><value>{counted} 个角点中有 {held} 个的 W = -1（{share%}）</value></data>
+  <data name="cloth_w.none" xml:space="preserve"><value>没有同时具备切线、UV 和三角形的角点</value></data>
+  <data name="normal_w.zero" xml:space="preserve"><value>{counted} 个顶点中有 {held} 个的 NormalW 为 0（{share%}）</value></data>
+  <data name="normal_w.unweighted" xml:space="preserve"><value>无骨骼权重：NormalW 为 {min} 至 {max}，共 {values} 种值</value></data>
+  <data name="use_bone_weights.on" xml:space="preserve"><value>开启</value></data>
+  <data name="use_bone_weights.off" xml:space="preserve"><value>关闭</value></data>
+  <data name="culling.on" xml:space="preserve"><value>开启</value></data>
+  <data name="culling.off" xml:space="preserve"><value>关闭</value></data>
+  <data name="culling.mixed" xml:space="preserve"><value>部分面集开启，部分关闭</value></data>
+  <data name="cli.usage" xml:space="preserve"><value>用法：ercc check &lt;文件或文件夹&gt;... [--json] [--lang en|zh-CN] [--memory-limit 2|4|8|16|32|unlimited]
+           [--texconv &lt;路径&gt;] [--decode-timeout 1|2|5|10|30|unlimited]
+      （文件夹中取 .flver 文件和 *_n.dds 法线贴图；直接指定的文件：.flver，或 .dds、.png、.tga、.tif、.tiff 贴图）
+      ercc fix &lt;文件或文件夹&gt;... [--select all|failing|failing-high|failing-high-medium|low-or-inconclusive]
+           [--checks winding,tangent,w_rule,cloth_w,normal_w,layout,dds_format] [--confirm-inconclusive] [--confirm-version]
+           [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]
+           [--memory-limit 2|4|8|16|32|unlimited]
+           用于贴图：[--texconv &lt;路径&gt;] [--source &lt;dds&gt; &lt;图像&gt;]... [--use-source &lt;dds&gt;]... [--use-dds &lt;dds&gt;]...
+           [--dds-only] [--confirm-layout] [--confirm-not-normal] [--accept-alpha] [--dds-format r8g8b8a8|bc7]
+           [--bc7-encoder cpu|gpu] [--decode-timeout 1|2|5|10|30|unlimited] [--encode-timeout 5|10|20|30|60|unlimited]
+           [--no-dds-warning] [--no-large-map-warning]
+      ercc to-dds &lt;图像或文件夹&gt;... [--texconv &lt;路径&gt;] [--confirm-layout] [--confirm-not-normal]
+           [--dds-format r8g8b8a8|bc7] [--bc7-encoder cpu|gpu] [--decode-timeout 1|2|5|10|30|unlimited]
+           [--encode-timeout 5|10|20|30|60|unlimited] [--no-large-map-warning] [--dry-run] [--lang en|zh-CN]
+           [--memory-limit 2|4|8|16|32|unlimited]
+      （文件夹中取 *_n.png、*_n.tga、*_n.tif 和 *_n.tiff 图像；每张图像另存为同一文件夹中的 &lt;图像名&gt;.dds）</value></data>
+  <data name="cli.read_error" xml:space="preserve"><value>无法读取：{message}</value></data>
+  <data name="cli.internal" xml:space="preserve"><value>{reason}（{message}）</value></data>
+  <data name="cli.log" xml:space="preserve"><value>详情：{log}</value></data>
+  <data name="cli.log_failed" xml:space="preserve"><value>无法保存详情：{message}</value></data>
+  <data name="cli.crash" xml:space="preserve"><value>ercc 已停止：出现意外错误（{message}）。{details}</value></data>
+  <data name="cli.no_files" xml:space="preserve"><value>未找到 .flver 文件。</value></data>
+  <data name="cli.no_check_files" xml:space="preserve"><value>未找到 .flver 文件或法线贴图。</value></data>
+  <data name="files.not_supported" xml:space="preserve"><value>不支持：本工具检查 .flver 文件，以及 DDS、PNG、TGA 或 TIF 格式的法线贴图。</value></data>
+  <data name="cli.texconv_missing" xml:space="preserve"><value>找不到 texconv：{path}</value></data>
+  <data name="cli.summary" xml:space="preserve"><value>{files} 个文件：通过 {pass} 项，需用户复核 {review} 项，未通过 {fail} 项，无法判定 {inconclusive} 项，{errors} 个文件无法读取</value></data>
+  <data name="cli.mesh" xml:space="preserve"><value>网格</value></data>
+  <data name="gui.title" xml:space="preserve"><value>ER Convention Checker</value></data>
+  <data name="gui.add_files" xml:space="preserve"><value>添加文件</value></data>
+  <data name="gui.settings" xml:space="preserve"><value>设置</value></data>
+  <data name="gui.drop" xml:space="preserve"><value>可将 .flver 文件、法线贴图或文件夹拖放到本窗口任意位置。文件夹中，文件名以 _n.dds 结尾的文件视为法线贴图。</value></data>
+  <data name="gui.tab.flver" xml:space="preserve"><value>FLVER</value></data>
+  <data name="gui.tab.normal_maps" xml:space="preserve"><value>法线贴图</value></data>
+  <data name="gui.column.file" xml:space="preserve"><value>文件</value></data>
+  <data name="gui.column.mesh" xml:space="preserve"><value>网格索引</value></data>
+  <data name="gui.column.check" xml:space="preserve"><value>检查项</value></data>
+  <data name="gui.column.result" xml:space="preserve"><value>结果</value></data>
+  <data name="gui.column.confidence" xml:space="preserve"><value>可信度</value></data>
+  <data name="gui.column.detail" xml:space="preserve"><value>详情</value></data>
+  <data name="gui.select.all" xml:space="preserve"><value>全选</value></data>
+  <data name="gui.select.failing" xml:space="preserve"><value>选择未通过项</value></data>
+  <data name="gui.select.failing_high" xml:space="preserve"><value>选择未通过项（高可信度）</value></data>
+  <data name="gui.select.failing_high_medium" xml:space="preserve"><value>选择未通过项（高、中可信度）</value></data>
+  <data name="gui.select.low_or_inconclusive" xml:space="preserve"><value>选择低可信度或无法判定项</value></data>
+  <data name="gui.select.clear" xml:space="preserve"><value>清除已选项</value></data>
+  <data name="gui.ticked" xml:space="preserve"><value>已选 {ticked} 项</value></data>
+  <data name="gui.fix" xml:space="preserve"><value>修复所选</value></data>
+  <data name="gui.confidence_link" xml:space="preserve"><value>可信度如何确定</value></data>
+  <data name="gui.confidence_help" xml:space="preserve"><value>取三项中最低的一项：检查项本身的可靠性（切线方向、W 规则、环绕顺序、NormalW 为高；_cloth 网格的 W 为中）、计数的三角形或角点数量（少于 30 为低，少于 300 为中），以及结果与界限的距离（不足 1 个百分点为低，不足 4 个百分点为中；切线方向的余弦中位数相差不足 0.02 为低，不足 0.05 为中）。通过和需用户复核以通过界限（95%，或余弦 0.9）为准，未通过以未通过界限（50%，或 0.5）为准。</value></data>
+  <data name="gui.status.checking" xml:space="preserve"><value>已检查 {done} / {files} 个文件</value></data>
+  <data name="gui.status.cancelled" xml:space="preserve"><value>检查已取消，列表未改变。</value></data>
+  <data name="gui.cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="gui.ok" xml:space="preserve"><value>确定</value></data>
+  <data name="gui.texconv_missing" xml:space="preserve"><value>请在设置中指定 texconv 的路径后使用此页。本工具不附带 texconv，请从 Microsoft 的 DirectXTex 发布页下载。现在添加的贴图会显示为“无法检查：未设置 texconv”；设置后点“重新检查”即可检查。</value></data>
+  <data name="gui.add_filter" xml:space="preserve"><value>FLVER 文件和法线贴图（*.flver、*.dds、*.png、*.tga、*.tif、*.tiff）|*.flver;*.dds;*.png;*.tga;*.tif;*.tiff|FLVER 文件（*.flver）|*.flver|法线贴图（*.dds、*.png、*.tga、*.tif、*.tiff）|*.dds;*.png;*.tga;*.tif;*.tiff</value></data>
+  <data name="gui.pick_source" xml:space="preserve"><value>选择源图像...</value></data>
+  <data name="gui.source_filter" xml:space="preserve"><value>图像（*.png、*.tga、*.tif、*.tiff）|*.png;*.tga;*.tif;*.tiff</value></data>
+  <data name="gui.source" xml:space="preserve"><value>源图像：{name}</value></data>
+  <data name="gui.remove_source" xml:space="preserve"><value>移除源图像</value></data>
+  <data name="gui.remove_highlighted" xml:space="preserve"><value>移除高亮文件</value></data>
+  <data name="gui.remove_all" xml:space="preserve"><value>移除所有文件</value></data>
+  <data name="gui.source_not_image" xml:space="preserve"><value>未选用 {name}：源图像须为 PNG、TGA 或 TIF 文件。</value></data>
+  <data name="gui.not_supported" xml:space="preserve"><value>以下文件未检查：
+{list}
+
+{reason}</value></data>
+  <data name="gui.list.more" xml:space="preserve"><value>……另有 {count} 个</value></data>
+  <data name="gui.map_confidence_help" xml:space="preserve"><value>法线贴图布局：取三项中最低的一项：检验的块数（少于 2 为低，2 到 7 为中）、两种配对之差（低于 0.05 为低，低于 0.10 为中）、与整张贴图一致的块所占比例（低于 75% 为低，低于 90% 为中）；未通过最高为中。是否像法线贴图：需用户复核为低。纹理格式：以 sRGB 存储的 DDS 为未通过，中。</value></data>
+  <data name="gui.settings_not_saved" xml:space="preserve"><value>无法保存设置：{message}</value></data>
+  <data name="gui.settings.language" xml:space="preserve"><value>语言</value></data>
+  <data name="gui.settings.language.system" xml:space="preserve"><value>跟随系统</value></data>
+  <data name="gui.settings.texconv" xml:space="preserve"><value>texconv 路径</value></data>
+  <data name="gui.settings.browse" xml:space="preserve"><value>浏览</value></data>
+  <data name="gui.settings.texconv_note" xml:space="preserve"><value>本工具不附带。法线贴图页需要它。</value></data>
+  <data name="gui.settings.warnings" xml:space="preserve"><value>警告</value></data>
+  <data name="gui.settings.dds_warning" xml:space="preserve"><value>单独修正 DDS 前提醒</value></data>
+  <data name="gui.settings.backups" xml:space="preserve"><value>备份</value></data>
+  <data name="gui.settings.backup_note" xml:space="preserve"><value>修复前，原文件会复制到各文件旁的 _backup\&lt;日期时间&gt;\ 中。</value></data>
+  <data name="gui.settings.theme" xml:space="preserve"><value>主题</value></data>
+  <data name="gui.settings.theme.system" xml:space="preserve"><value>跟随系统</value></data>
+  <data name="gui.settings.theme.light" xml:space="preserve"><value>浅色</value></data>
+  <data name="gui.settings.theme.dark" xml:space="preserve"><value>深色</value></data>
+  <data name="gui.check_again" xml:space="preserve"><value>重新检查</value></data>
+  <data name="gui.status.removed" xml:space="preserve"><value>{summary}；已从列表中移除 {removed} 个不存在的文件</value></data>
+  <data name="gui.status.finding" xml:space="preserve"><value>正在查找 .flver 文件</value></data>
+  <data name="read.not_found" xml:space="preserve"><value>无法读取：文件已不存在</value></data>
+  <data name="read.not_flver2" xml:space="preserve"><value>无法读取：不是 FLVER2 文件</value></data>
+  <data name="read.unreadable" xml:space="preserve"><value>无法读取：FLVER2 文件的内容无法读取</value></data>
+  <data name="read.internal" xml:space="preserve"><value>无法检查：出现意外错误</value></data>
+  <data name="gui.group.expand_all" xml:space="preserve"><value>全部展开</value></data>
+  <data name="gui.group.collapse_all" xml:space="preserve"><value>全部折叠</value></data>
+  <data name="gui.group.count" xml:space="preserve"><value>{verdict} {count} 项</value></data>
+  <data name="gui.filter.select_all" xml:space="preserve"><value>全选</value></data>
+  <data name="gui.filter.search" xml:space="preserve"><value>文字包含：</value></data>
+  <data name="gui.filter.clear" xml:space="preserve"><value>清除筛选</value></data>
+  <data name="gui.filter.clear_one" xml:space="preserve"><value>清除</value></data>
+  <data name="gui.filter.none" xml:space="preserve"><value>（无）</value></data>
+  <data name="gui.filter.ticked" xml:space="preserve"><value>已选</value></data>
+  <data name="gui.filter.not_ticked" xml:space="preserve"><value>未选</value></data>
+  <data name="gui.filter.cannot_tick" xml:space="preserve"><value>不可选</value></data>
+  <data name="gui.no_meshes" xml:space="preserve"><value>没有网格，无需检查</value></data>
+  <data name="gui.filter.files" xml:space="preserve"><value>筛选文件：</value></data>
+  <data name="gui.filter.shown" xml:space="preserve"><value>显示 {shown} / {total} 行</value></data>
+  <data name="gui.ticked_hidden" xml:space="preserve"><value>已选 {ticked} 项，其中 {hidden} 项被筛选隐藏</value></data>
+  <data name="cli.fix.fixed" xml:space="preserve"><value>已修复：{detail}</value></data>
+  <data name="cli.fix.would_fix" xml:space="preserve"><value>将修复：{detail}</value></data>
+  <data name="cli.fix.unchanged" xml:space="preserve"><value>无需更改：{detail}</value></data>
+  <data name="cli.fix.not_fixable" xml:space="preserve"><value>无法修复：{detail}</value></data>
+  <data name="cli.fix.skipped" xml:space="preserve"><value>已跳过：无法判定；如需修复，请加上 --confirm-inconclusive</value></data>
+  <data name="cli.fix.second_left" xml:space="preserve"><value>第二组切线与第一组切线不同，已保持原样</value></data>
+  <data name="cli.fix.backup" xml:space="preserve"><value>备份：{path}</value></data>
+  <data name="cli.fix.after" xml:space="preserve"><value>修复后：通过 {pass} 项，需用户复核 {review} 项，未通过 {fail} 项，无法判定 {inconclusive} 项</value></data>
+  <data name="cli.fix.nothing" xml:space="preserve"><value>无需更改</value></data>
+  <data name="cli.fix.not_fixed" xml:space="preserve"><value>未修复：{reason}（{message}）</value></data>
+  <data name="cli.fix.leftover" xml:space="preserve"><value>已保持原样：{name}（之前运行留下的文件）</value></data>
+  <data name="cli.fix.summary" xml:space="preserve"><value>{files} 个文件：{fixed} 个已修复，{nothing} 个无需更改，{not_fixed} 个未修复</value></data>
+  <data name="cli.fix.summary_dry" xml:space="preserve"><value>{files} 个文件：{fixed} 个将修复，{nothing} 个无需更改，{not_fixed} 个将不修复</value></data>
+  <data name="cli.fix.dry_run_hint" xml:space="preserve"><value>预演：未写入任何文件。如需修复这些文件，请去掉 --dry-run 后运行同一命令。</value></data>
+  <data name="cli.fix.dds_warning" xml:space="preserve"><value>DDS 警告：{file} 将单独修正。该 DDS 会先解码，再重新写入为 {format}。32 位格式无损，但每像素占 4 字节，BC7 只占 1 字节；BC7（--dds-format bc7，或设置 fixedMapFormat）体积更小，也是游戏自身的格式，但每次写入都有少量损失。若之后从未修正的源图像重新导出该 DDS，修正就会被抵消；指定源图像（--source &lt;dds&gt; &lt;图像&gt;）可将两者一并修正。--no-dds-warning 可在本次运行中省略这段提示，窗口的设置中可将其关闭。</value></data>
+  <data name="cli.fix.dds_warning_again" xml:space="preserve"><value>{file}：单独修正，见上方的 DDS 警告</value></data>
+  <data name="cli.fix.large_map_warning" xml:space="preserve"><value>大尺寸贴图警告：{file} 为 {width} x {height}。边长超过 2,048 像素的贴图写为 BC7 可能需要很多分钟，texconv 超过编码时间上限（--encode-timeout，或设置 encodeTimeoutMinutes）后会被终止。32 位格式（--dds-format r8g8b8a8）很快，GPU 编码器（--bc7-encoder gpu）也更快。--no-large-map-warning 可在本次运行中省略这段提示，窗口的设置中可将其关闭。</value></data>
+  <data name="cli.fix.large_map_again" xml:space="preserve"><value>{file}：{width} x {height}，见上方的大尺寸贴图警告</value></data>
+  <data name="cli.fix.format_rgba32" xml:space="preserve"><value>32 位格式</value></data>
+  <data name="cli.fix.format_bc7" xml:space="preserve"><value>BC7</value></data>
+  <data name="cli.fix.unconfirmed" xml:space="preserve"><value>加上 --confirm-layout 即会修正：{detail}</value></data>
+  <data name="cli.fix.unconfirmed_source" xml:space="preserve"><value>加上 --confirm-layout，并指定 --source &lt;dds&gt; &lt;图像&gt; 或 --dds-only，即会修正：{detail}</value></data>
+  <data name="cli.fix.confirm_hint" xml:space="preserve"><value>每项通道修正都需先确认：如需执行上面列出的修正，请加上 --confirm-layout 后运行同一命令。</value></data>
+  <data name="cli.fix.choose_pair" xml:space="preserve"><value>请用 --use-source {dds} 或 --use-dds {dds} 选择使用哪一个</value></data>
+  <data name="cli.to_dds.saved" xml:space="preserve"><value>已另存为 {name}</value></data>
+  <data name="cli.to_dds.summary" xml:space="preserve"><value>{files} 张图像：{fixed} 张已另存为 DDS，{not_fixed} 张未保存</value></data>
+  <data name="cli.to_dds.summary_dry" xml:space="preserve"><value>{files} 张图像：{fixed} 张将另存为 DDS，{not_fixed} 张不会保存</value></data>
+  <data name="cli.to_dds.dry_run_hint" xml:space="preserve"><value>预演：未写入任何文件。如需将这些图像另存为 DDS 文件，请去掉 --dry-run 后运行同一命令。</value></data>
+  <data name="cli.no_image_files" xml:space="preserve"><value>未找到 PNG、TGA 或 TIF 图像。</value></data>
+  <data name="cli.to_dds.not_image" xml:space="preserve"><value>未处理：to-dds 只把 PNG、TGA 或 TIF 图像另存为 DDS。</value></data>
+  <data name="fix.kind.changed" xml:space="preserve"><value>文件在检查后已被更改</value></data>
+  <data name="fix.kind.missing" xml:space="preserve"><value>文件不存在</value></data>
+  <data name="fix.kind.read_only" xml:space="preserve"><value>文件为只读</value></data>
+  <data name="fix.kind.unreadable" xml:space="preserve"><value>无法读取文件</value></data>
+  <data name="fix.kind.backup_blocked" xml:space="preserve"><value>文件旁的 _backup 是文件而不是文件夹</value></data>
+  <data name="fix.kind.backup_failed" xml:space="preserve"><value>无法创建备份；文件未改动</value></data>
+  <data name="fix.kind.write_failed" xml:space="preserve"><value>无法写入新文件；文件未改动</value></data>
+  <data name="fix.kind.replace_failed" xml:space="preserve"><value>无法替换文件；文件未改动</value></data>
+  <data name="fix.kind.restored_from_backup" xml:space="preserve"><value>无法替换文件；已从备份复制回原文件</value></data>
+  <data name="fix.kind.restore_failed" xml:space="preserve"><value>无法替换或复原文件；原文件在备份文件夹中</value></data>
+  <data name="fix.kind.internal" xml:space="preserve"><value>出现意外错误；文件未改动</value></data>
+  <data name="fix.kind.internal_after_backup" xml:space="preserve"><value>备份后出现意外错误；原文件在备份文件夹中</value></data>
+  <data name="winding.fix_reversed" xml:space="preserve"><value>反转了 {face_sets} 个面组的环绕顺序（{triangles} 个三角形）</value></data>
+  <data name="winding.fix_already" xml:space="preserve"><value>环绕顺序已符合约定</value></data>
+  <data name="winding.fix_strip" xml:space="preserve"><value>需要反转的面组是三角形条带</value></data>
+  <data name="winding.fix_no_mesh" xml:space="preserve"><value>文件中没有这个网格</value></data>
+  <data name="tangent.fix_rebuilt" xml:space="preserve"><value>沿 +V 重建了 {vertices} 个切线（{kept} 个保持原样）；第二组切线更改了 {second} 个</value></data>
+  <data name="tangent.fix_already" xml:space="preserve"><value>切线已沿 +V</value></data>
+  <data name="tangent.fix_no_tangents" xml:space="preserve"><value>网格没有切线</value></data>
+  <data name="tangent.fix_no_uvs" xml:space="preserve"><value>网格没有 UV</value></data>
+  <data name="tangent.fix_no_triangles" xml:space="preserve"><value>网格没有可统计的三角形</value></data>
+  <data name="tangent.fix_no_mesh" xml:space="preserve"><value>文件中没有这个网格</value></data>
+  <data name="w_rule.fix_set" xml:space="preserve"><value>按 W 规则设置了 {vertices} 个顶点的 W；第二组切线更改了 {second} 个</value></data>
+  <data name="w_rule.fix_already" xml:space="preserve"><value>W 已符合 W 规则</value></data>
+  <data name="w_rule.fix_cloth" xml:space="preserve"><value>_cloth 网格，其 W 按 _cloth 规则</value></data>
+  <data name="w_rule.fix_no_tangents" xml:space="preserve"><value>网格没有切线</value></data>
+  <data name="w_rule.fix_no_triangles" xml:space="preserve"><value>网格没有可统计的三角形</value></data>
+  <data name="w_rule.fix_no_mesh" xml:space="preserve"><value>文件中没有这个网格</value></data>
+  <data name="cloth_w.fix_set" xml:space="preserve"><value>将 {vertices} 个顶点的 W 设为 -1；第二组切线更改了 {second} 个</value></data>
+  <data name="cloth_w.fix_already" xml:space="preserve"><value>W 已为 -1</value></data>
+  <data name="cloth_w.fix_not_cloth" xml:space="preserve"><value>不是 _cloth 网格</value></data>
+  <data name="cloth_w.fix_no_tangents" xml:space="preserve"><value>网格没有切线</value></data>
+  <data name="cloth_w.fix_no_mesh" xml:space="preserve"><value>文件中没有这个网格</value></data>
+  <data name="normal_w.fix_zeroed" xml:space="preserve"><value>将 {vertices} 个顶点的 NormalW 设为 0</value></data>
+  <data name="normal_w.fix_already" xml:space="preserve"><value>NormalW 已为 0</value></data>
+  <data name="normal_w.fix_unweighted" xml:space="preserve"><value>UseBoneWeights 未开启，NormalW 保持原样</value></data>
+  <data name="normal_w.fix_no_mesh" xml:space="preserve"><value>文件中没有这个网格</value></data>
+  <data name="culling.fix_none" xml:space="preserve"><value>此检查项没有修复功能</value></data>
+  <data name="use_bone_weights.fix_none" xml:space="preserve"><value>此检查项没有修复功能</value></data>
+  <data name="gui.settings.second_tangent" xml:space="preserve"><value>第二组切线</value></data>
+  <data name="gui.settings.second_tangent.always" xml:space="preserve"><value>始终将第一组切线复制到第二组切线（默认）</value></data>
+  <data name="gui.settings.second_tangent.copy_where_matched" xml:space="preserve"><value>在第二组切线与第一组切线一致的网格上复制第一组切线，其余网格保持原样</value></data>
+  <data name="gui.settings.second_tangent.leave" xml:space="preserve"><value>第二组切线保持原样</value></data>
+  <data name="gui.settings.second_tangent_note" xml:space="preserve"><value>检查不读取顶点的第二组切线。游戏中存有第二组切线的网格，大多是第一组切线的副本。“始终复制”会覆盖与第一组切线不同的第二组切线；这类切线的用途尚不清楚。</value></data>
+  <data name="gui.fix.title" xml:space="preserve"><value>修复所选</value></data>
+  <data name="gui.fix.settings" xml:space="preserve"><value>第二组切线（按设置）：{second}。原文件会复制到各文件旁的 _backup\&lt;日期时间&gt;\ 中。</value></data>
+  <data name="gui.fix.will" xml:space="preserve"><value>将修复（{files} 个文件）</value></data>
+  <data name="gui.fix.inconclusive" xml:space="preserve"><value>无法判定：勾选后才会修复（{items} 项）</value></data>
+  <data name="gui.fix.wont" xml:space="preserve"><value>不会修复</value></data>
+  <data name="gui.fix.fix_files" xml:space="preserve"><value>修复 {files} 个文件</value></data>
+  <data name="gui.fix.not_fixed" xml:space="preserve"><value>以下文件未修复：
+{list}</value></data>
+  <data name="gui.status.previewing" xml:space="preserve"><value>正在查看将要更改的内容：{done}/{files} 个文件</value></data>
+  <data name="gui.status.fixing" xml:space="preserve"><value>正在修复：{done}/{files} 个文件</value></data>
+  <data name="gui.status.fix_cancelled" xml:space="preserve"><value>已取消修复；未做任何更改。</value></data>
+  <data name="gui.status.save_cancelled" xml:space="preserve"><value>已取消保存；未做任何更改。</value></data>
+  <data name="gui.status.fixed" xml:space="preserve"><value>{fixed} 个文件已修复，{not_fixed} 个未修复；原文件在各文件旁的 _backup 中</value></data>
+  <data name="gui.fix.item" xml:space="preserve"><value>{check}：{text}</value></data>
+  <data name="gui.crash.window" xml:space="preserve"><value>出现意外错误（{message}）。窗口仍可使用；{details}</value></data>
+  <data name="gui.crash.files" xml:space="preserve"><value>以下文件因出现意外错误而无法检查，其他文件已检查：
+{list}</value></data>
+  <data name="gui.status.crash" xml:space="preserve"><value>已停止：出现意外错误。</value></data>
+  <data name="check.data_left_out" xml:space="preserve"><value>未计入的数据</value></data>
+  <data name="data_left_out.counts" xml:space="preserve"><value>未计入检查：{face_sets} 个面组含超出顶点列表的索引；{triangles} 个三角形属于这些面组，或用到 {vertices} 个含非有限数值的顶点之一；修复会跳过此网格</value></data>
+  <data name="fix.data_left_out" xml:space="preserve"><value>此网格有未计入检查的数据</value></data>
+  <data name="check.version" xml:space="preserve"><value>FLVER 版本</value></data>
+  <data name="version.unseen" xml:space="preserve"><value>0x{version:X}：不是艾尔登法环自带文件中出现过的版本（0x2001A、0x20014）；修复前会先询问</value></data>
+  <data name="fix.kind.unseen_version" xml:space="preserve"><value>此版本未在艾尔登法环自带文件中出现过；如需修复，请加上 --confirm-version</value></data>
+  <data name="gui.fix.version" xml:space="preserve"><value>版本未在游戏自带文件中出现过：勾选后才会修复（{files} 个文件）</value></data>
+  <data name="cli.file" xml:space="preserve"><value>文件</value></data>
+  <data name="read.too_large" xml:space="preserve"><value>无法读取：文件过大</value></data>
+  <data name="fix.kind.too_large" xml:space="preserve"><value>文件过大</value></data>
+  <data name="gui.settings.memory" xml:space="preserve"><value>内存上限</value></data>
+  <data name="gui.settings.memory.gb" xml:space="preserve"><value>{gb} GB</value></data>
+  <data name="gui.settings.memory.unlimited" xml:space="preserve"><value>不限</value></data>
+  <data name="gui.settings.memory_note" xml:space="preserve"><value>本机内存 {total}，当前生效的上限为 {now}。所需内存超出上限的文件会单独报告，其他文件照常处理；调高上限可能让它通过。不限时，单个文件可能占满本机内存。</value></data>
+  <data name="gui.settings.memory_later" xml:space="preserve"><value>调低的内存上限将在下次启动时生效。</value></data>
+  <data name="gui.settings.tab.general" xml:space="preserve"><value>常规</value></data>
+  <data name="gui.settings.tab.flver" xml:space="preserve"><value>FLVER 修复</value></data>
+  <data name="gui.settings.tab.maps" xml:space="preserve"><value>法线贴图</value></data>
+  <data name="gui.settings.map_format" xml:space="preserve"><value>修复后的贴图写为</value></data>
+  <data name="gui.settings.map_format.r8g8b8a8" xml:space="preserve"><value>32 位 R8G8B8A8_UNORM：无损，大小约为 BC7 的 4 倍（默认）</value></data>
+  <data name="gui.settings.map_format.bc7" xml:space="preserve"><value>BC7_UNORM：体积更小，与游戏自带格式相同，每次写入略有损失</value></data>
+  <data name="gui.settings.bc7_encoder" xml:space="preserve"><value>BC7 编码器</value></data>
+  <data name="gui.settings.bc7_encoder.cpu" xml:space="preserve"><value>CPU：较慢，更接近原图（默认）</value></data>
+  <data name="gui.settings.bc7_encoder.gpu" xml:space="preserve"><value>GPU：较快，损失略多</value></data>
+  <data name="gui.settings.bc7_encoder_note" xml:space="preserve"><value>仅在上方选择 BC7 时使用。</value></data>
+  <data name="gui.settings.decode_time" xml:space="preserve"><value>读取贴图的时间上限</value></data>
+  <data name="gui.settings.encode_time" xml:space="preserve"><value>写入贴图的时间上限</value></data>
+  <data name="gui.settings.minutes" xml:space="preserve"><value>{minutes} 分钟</value></data>
+  <data name="gui.settings.no_time_limit" xml:space="preserve"><value>不限</value></data>
+  <data name="gui.settings.time_note" xml:space="preserve"><value>texconv 超过此时长即被终止，该贴图会单独报告且保持不变，其他文件照常处理。</value></data>
+  <data name="gui.settings.large_map_warning" xml:space="preserve"><value>以 BC7 写入边长超过 2048 像素的贴图前提醒</value></data>
+  <data name="gui.settings.texconv_version" xml:space="preserve"><value>检测到的版本：{version}</value></data>
+  <data name="gui.settings.texconv_checking" xml:space="preserve"><value>正在检查版本…</value></data>
+  <data name="gui.settings.texconv_no_file" xml:space="preserve"><value>此路径下没有文件</value></data>
+  <data name="gui.settings.texconv_no_version" xml:space="preserve"><value>texconv 未报告版本</value></data>
+  <data name="gui.file_in_folder" xml:space="preserve"><value>{name}（{folder}）</value></data>
+  <data name="gui.status.slow" xml:space="preserve"><value>{file} 已用时超过 {seconds} 秒，可能过大或已损坏。点“取消”会在此文件完成后停止。</value></data>
+  <data name="gui.status.stopping" xml:space="preserve"><value>将在当前文件完成后停止。</value></data>
+  <data name="cli.slow" xml:space="preserve"><value>{file}：已用时超过 {seconds} 秒，仍在处理；可能过大或已损坏</value></data>
+  <data name="read.out_of_memory" xml:space="preserve"><value>无法检查：所需内存超出内存上限；调高上限（在设置中，或用 ercc --memory-limit）可能有帮助</value></data>
+  <data name="read.no_texconv" xml:space="preserve"><value>无法检查：未设置 texconv，或在所设路径找不到它（在设置中设置，或用 ercc --texconv）</value></data>
+  <data name="read.not_image" xml:space="preserve"><value>无法读取：不是 texconv 能读取的图像</value></data>
+  <data name="read.not_dds" xml:space="preserve"><value>无法读取：不是 DDS 文件，或其文件头已损坏</value></data>
+  <data name="read.truncated" xml:space="preserve"><value>无法读取：文件比其文件头所示的短</value></data>
+  <data name="read.not_2d" xml:space="preserve"><value>无法读取：是立方体贴图、体积纹理或纹理数组，而不是单张 2D 纹理</value></data>
+  <data name="read.texconv_failed" xml:space="preserve"><value>无法读取：texconv 运行失败</value></data>
+  <data name="read.texconv_timed_out" xml:space="preserve"><value>无法读取：texconv 运行超过 5 分钟，已被停止</value></data>
+  <data name="check.layout" xml:space="preserve"><value>法线贴图布局</value></data>
+  <data name="check.dds_format" xml:space="preserve"><value>纹理格式</value></data>
+  <data name="check.normal_like" xml:space="preserve"><value>是否像法线贴图</value></data>
+  <data name="layout.directx" xml:space="preserve"><value>判定为 DirectX（绿色沿 +V）：DirectX 配对 {directx}，交换配对 {swapped}；{tiles} 个分块中 {agree%} 一致</value></data>
+  <data name="layout.green_inverted" xml:space="preserve"><value>判定为绿色反转（OpenGL 贴图即如此）：DirectX 配对 {directx}，交换配对 {swapped}；{tiles} 个分块中 {agree%} 一致；游戏自带的部分贴图也会这样判定</value></data>
+  <data name="layout.swapped" xml:space="preserve"><value>判定为红绿互换：DirectX 配对 {directx}，交换配对 {swapped}；{tiles} 个分块中 {agree%} 一致；游戏自带的部分贴图也会这样判定</value></data>
+  <data name="layout.swapped_inverted" xml:space="preserve"><value>判定为红绿互换且反转：DirectX 配对 {directx}，交换配对 {swapped}；{tiles} 个分块中 {agree%} 一致；游戏自带的部分贴图也会这样判定</value></data>
+  <data name="layout.tie" xml:space="preserve"><value>红色与绿色同向变化，无法区分布局（两种配对都得到 {directx}）；未检测</value></data>
+  <data name="layout.untestable" xml:space="preserve"><value>过于平坦，无法检测（有细节的分块：{tiles} 个）</value></data>
+  <data name="dds_format.dds" xml:space="preserve"><value>{format}</value></data>
+  <data name="dds_format.srgb" xml:space="preserve"><value>{format}：以 sRGB 存储，游戏很可能会对其做伽马解码（未在游戏中验证）；各项检查按存储值读取</value></data>
+  <data name="dds_format.signed" xml:space="preserve"><value>{format}：有符号格式，不支持；其他检查未运行</value></data>
+  <data name="dds_format.image" xml:space="preserve"><value>{type} 图像，每通道 {bits} 位（{format}）</value></data>
+  <data name="dds_format.image_format" xml:space="preserve"><value>{type} 图像（{format}）</value></data>
+  <data name="normal_like.yes" xml:space="preserve"><value>红绿相关系数 {correlation}，平均倾斜 {tilt}</value></data>
+  <data name="normal_like.flat" xml:space="preserve"><value>平坦：平均倾斜 {tilt}</value></data>
+  <data name="normal_like.colour" xml:space="preserve"><value>可能不是法线贴图：红色与绿色同向变化（相关系数 {correlation}，平均倾斜 {tilt}），像颜色或遮罩纹理</value></data>
+  <data name="normal_like.one_flat" xml:space="preserve"><value>可能不是法线贴图：红色或绿色没有变化（平均倾斜 {tilt}），像遮罩纹理</value></data>
+  <data name="fix.kind.out_of_memory" xml:space="preserve"><value>所需内存超出内存上限；文件未改动；调高上限可能有帮助</value></data>
+  <data name="fix.kind.verify_failed" xml:space="preserve"><value>修复后的文件读回后不一致；文件未改动</value></data>
+  <data name="fix.kind.bad_source" xml:space="preserve"><value>源图像就是该 DDS 本身，或不是 PNG、TGA 或 TIF</value></data>
+  <data name="fix.kind.needs_source" xml:space="preserve"><value>修正该 DDS 需要其源图像（--source &lt;dds&gt; &lt;图像&gt;），或改用只修正 DDS 的方式（--dds-only）</value></data>
+  <data name="fix.kind.not_normal" xml:space="preserve"><value>它可能不是法线贴图；如需修正，请加上 --confirm-not-normal</value></data>
+  <data name="fix.kind.source_differs" xml:space="preserve"><value>DDS 与其源图像不一致；请选择使用哪一个</value></data>
+  <data name="fix.kind.layout_unconfirmed" xml:space="preserve"><value>源图像的修正未经确认（--confirm-layout）</value></data>
+  <data name="fix.kind.alpha_added" xml:space="preserve"><value>16 位 RGB 图像只能加上一个全不透明的 Alpha 通道后写回；请加上 --accept-alpha，或只修正 DDS；未作任何改动</value></data>
+  <data name="fix.kind.grey_write" xml:space="preserve"><value>灰度图像无法原样写回；图像及其 DDS 均未改动；可只修正 DDS</value></data>
+  <data name="fix.kind.palette_write" xml:space="preserve"><value>调色板图像只能写回为 RGB；图像及其 DDS 均未改动；可只修正 DDS</value></data>
+  <data name="fix.kind.image_kind" xml:space="preserve"><value>修正不支持写入这类图像；文件未改动</value></data>
+  <data name="fix.kind.timed_out" xml:space="preserve"><value>texconv 超过时间上限后被终止；文件未改动；调长上限、改用 GPU 编码器或 32 位格式可能有帮助</value></data>
+  <data name="fix.kind.texconv_failed" xml:space="preserve"><value>texconv 运行失败；文件未改动</value></data>
+  <data name="fix.kind.same_output" xml:space="preserve"><value>本次运行中另一张图像会保存为同名 DDS；此图像未写入任何文件</value></data>
+  <data name="layout.fix_green_inverted" xml:space="preserve"><value>已将绿色通道翻转回 DirectX 格式</value></data>
+  <data name="layout.fix_swapped" xml:space="preserve"><value>已将红色和绿色通道互换回 DirectX 格式</value></data>
+  <data name="layout.fix_swapped_inverted" xml:space="preserve"><value>已翻转绿色通道并互换红色和绿色通道，恢复为 DirectX 格式</value></data>
+  <data name="layout.fix_from_source" xml:space="preserve"><value>已由修正后的源图像重新生成</value></data>
+  <data name="dds_format.fix_unorm" xml:space="preserve"><value>已改为以 UNORM（而非 sRGB）存储</value></data>
+  <data name="dds_format.fix_bc7" xml:space="preserve"><value>已写为 BC7：顶层平均误差 {mean}，第 99 百分位 {p99}（满值 255）</value></data>
+  <data name="gui.mapfix.settings" xml:space="preserve"><value>修复后的贴图按设置写为 {format}。原文件会复制到各文件旁的 _backup\&lt;日期时间&gt;\ 中。</value></data>
+  <data name="gui.mapfix.format_rgba32" xml:space="preserve"><value>32 位 R8G8B8A8_UNORM</value></data>
+  <data name="gui.mapfix.format_bc7" xml:space="preserve"><value>BC7_UNORM（{encoder} 编码器）</value></data>
+  <data name="gui.mapfix.layout" xml:space="preserve"><value>法线贴图布局：勾选后才会修正（{items} 项）</value></data>
+  <data name="gui.mapfix.tick_all" xml:space="preserve"><value>全部勾选</value></data>
+  <data name="gui.mapfix.dds_alone" xml:space="preserve"><value>只修正 DDS：未选择源图像</value></data>
+  <data name="gui.mapfix.rebuilt" xml:space="preserve"><value>随后由它重新生成 {dds}</value></data>
+  <data name="gui.mapfix.not_normal" xml:space="preserve"><value>可能不是法线贴图：勾选后才会修正（{items} 项）</value></data>
+  <data name="gui.mapfix.pairs" xml:space="preserve"><value>DDS 与其源图像不一致：请选择使用哪一个（{pairs} 对）</value></data>
+  <data name="gui.mapfix.pair" xml:space="preserve"><value>{dds} 与 {image}</value></data>
+  <data name="gui.mapfix.differ_layout" xml:space="preserve"><value>布局：图像判定为{image}，DDS 判定为{dds}</value></data>
+  <data name="gui.mapfix.differ_size" xml:space="preserve"><value>尺寸：图像为 {iw} x {ih}，DDS 为 {dw} x {dh}</value></data>
+  <data name="gui.mapfix.differ_size_unknown" xml:space="preserve"><value>尺寸：图像的文件头未给出尺寸，可能与 DDS 的 {dw} x {dh} 不同</value></data>
+  <data name="gui.mapfix.reading.directx" xml:space="preserve"><value>DirectX 格式</value></data>
+  <data name="gui.mapfix.reading.green_inverted" xml:space="preserve"><value>绿色通道翻转</value></data>
+  <data name="gui.mapfix.reading.swapped" xml:space="preserve"><value>红色和绿色通道互换</value></data>
+  <data name="gui.mapfix.reading.swapped_inverted" xml:space="preserve"><value>红色和绿色通道互换且翻转</value></data>
+  <data name="gui.mapfix.reading.tie" xml:space="preserve"><value>无法区分（红色与绿色同向变化）</value></data>
+  <data name="gui.mapfix.reading.untestable" xml:space="preserve"><value>过于平坦，无法检测</value></data>
+  <data name="gui.mapfix.reading.none" xml:space="preserve"><value>无判定</value></data>
+  <data name="gui.mapfix.use_source" xml:space="preserve"><value>使用源图像：修正源图像，并由它重新生成 DDS</value></data>
+  <data name="gui.mapfix.use_dds" xml:space="preserve"><value>使用 DDS：只修正 DDS，图像保持不变</value></data>
+  <data name="gui.mapfix.skip" xml:space="preserve"><value>跳过：两者都不改动</value></data>
+  <data name="gui.mapfix.alpha" xml:space="preserve"><value>16 位 RGB 源图像：只能加上一个全不透明的 Alpha 通道后写回（{items} 张）</value></data>
+  <data name="gui.mapfix.alpha_item" xml:space="preserve"><value>{image}：加上 Alpha 通道并修正</value></data>
+  <data name="gui.mapfix.alpha_off" xml:space="preserve"><value>不勾选时，图像及其 DDS 均不改动。</value></data>
+  <data name="gui.mapfix.dds_note" xml:space="preserve"><value>DDS 提醒：将单独修正 {files} 个 DDS，解码后重新写为 {format}。32 位格式无损，大小约为 BC7 的 4 倍；可在设置中改选 BC7。若之后再从未修正的源图像导出 DDS，修正就会失效；选择源图像后可同时修正两者。</value></data>
+  <data name="gui.mapfix.large_note" xml:space="preserve"><value>大贴图提醒：将以 BC7 写入 {files} 张边长超过 2048 像素的贴图。每张可能需要很多分钟，超过设置中的写入时间上限后 texconv 会被终止。32 位格式很快，GPU 编码器也更快。</value></data>
+  <data name="gui.mapfix.dont_show" xml:space="preserve"><value>不再显示（可在 设置 &gt; 法线贴图 &gt; 警告 中重新开启）</value></data>
+  <data name="gui.mapfix.reason.nothing" xml:space="preserve"><value>无需修改</value></data>
+  <data name="gui.mapfix.reason.claimed" xml:space="preserve"><value>其源图像已随 {dds} 在本次修复；请之后再修复它</value></data>
+  <data name="gui.mapfix.reason.grey" xml:space="preserve"><value>其源图像为灰度图像，无法原样写回；移除源图像后可只修正 DDS</value></data>
+  <data name="gui.mapfix.reason.palette" xml:space="preserve"><value>其源图像为调色板图像，只能写回为 RGB；移除源图像后可只修正 DDS</value></data>
+  <data name="gui.mapfix.no_texconv" xml:space="preserve"><value>未设置 texconv，或在设置中的位置找不到；未作任何改动</value></data>
+  <data name="gui.save_dds" xml:space="preserve"><value>将所选另存为 DDS</value></data>
+  <data name="gui.savedds.settings" xml:space="preserve"><value>每张图像会另存到其旁边，名为 &lt;图像名&gt;.dds，格式按设置为 {format}。已有同名文件会先复制到 _backup\&lt;日期时间&gt;\ 中。</value></data>
+  <data name="gui.savedds.will" xml:space="preserve"><value>将保存（{files} 张图像）</value></data>
+  <data name="gui.savedds.as" xml:space="preserve"><value>{image}  另存为 {dds}</value></data>
+  <data name="gui.savedds.layout" xml:space="preserve"><value>法线贴图布局：勾选后才会在新 DDS 中修正；图像本身不改动（{items} 项）</value></data>
+  <data name="gui.savedds.not_normal" xml:space="preserve"><value>可能不是法线贴图：勾选后才会保存（{items} 项）</value></data>
+  <data name="gui.savedds.wont" xml:space="preserve"><value>不会保存</value></data>
+  <data name="gui.savedds.reason.dds" xml:space="preserve"><value>已是 DDS</value></data>
+  <data name="gui.savedds.reason.same" xml:space="preserve"><value>列表中靠前的另一张图像会保存为同名 DDS（{dds}）</value></data>
+  <data name="gui.savedds.save_files" xml:space="preserve"><value>保存 {files} 张图像</value></data>
+  <data name="gui.savedds.not_saved" xml:space="preserve"><value>以下图像未保存：
+{list}</value></data>
+  <data name="gui.status.saving" xml:space="preserve"><value>正在保存：{done}/{files} 张图像</value></data>
+  <data name="gui.status.saved" xml:space="preserve"><value>{saved} 张图像已另存为 DDS，{not_saved} 张未保存；被替换的文件在各文件旁的 _backup 中</value></data>
+  <data name="gui.preview.title" xml:space="preserve"><value>光照预览</value></data>
+  <data name="gui.preview.as_is" xml:space="preserve"><value>游戏中的效果</value></data>
+  <data name="gui.preview.before" xml:space="preserve"><value>修正前</value></data>
+  <data name="gui.preview.as_fixed" xml:space="preserve"><value>修正后：{fix}</value></data>
+  <data name="gui.preview.bump" xml:space="preserve"><value>参照：一个凸起，光照相同</value></data>
+  <data name="gui.preview.note_light" xml:space="preserve"><value>光线来自左上方（见箭头）。</value></data>
+  <data name="gui.preview.note_bump" xml:space="preserve"><value>参照为凸起：左上方亮，右下方暗。</value></data>
+  <data name="gui.preview.note_use" xml:space="preserve"><value>贴图中凸起的细节应与参照一致。若细节明暗相反（右下方亮），在游戏中会显得凹陷。</value></data>
+  <data name="gui.preview.correct" xml:space="preserve"><value>布局正确：布局检查已通过，无需修正。凸起的细节仍应与参照一致。</value></data>
+  <data name="gui.preview.unsure" xml:space="preserve"><value>布局检查无法判定：请将贴图与参照对比。</value></data>
+  <data name="gui.preview.none" xml:space="preserve"><value>选择一张贴图即可查看光照效果。</value></data>
+  <data name="gui.preview.reading" xml:space="preserve"><value>正在读取 {file}……</value></data>
+  <data name="gui.preview.failed" xml:space="preserve"><value>无法显示 {file}：{reason}</value></data>
+  <data name="gui.preview.check_again" xml:space="preserve"><value>{file} 当前内容尚未检查；重新检查后可查看修正后的效果。</value></data>
+  <data name="gui.preview.busy" xml:space="preserve"><value>当前任务结束后再显示预览。</value></data>
+  <data name="gui.preview.no_texconv" xml:space="preserve"><value>在设置中填写 texconv 路径后即可查看预览。</value></data>
+  <data name="gui.preview.zoom_note" xml:space="preserve"><value>在图片上滚动滚轮可缩放，拖动可移动，双击可查看整张贴图。</value></data>
+  <data name="gui.preview.zoom" xml:space="preserve"><value>{zoom}倍</value></data>
+</root>

@@ -1,0 +1,53 @@
+<Window x:Class="ERConventionChecker.Gui.MainWindow"
+        x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ERConventionChecker.Gui"
+        Width="1200" Height="680" MinWidth="820" MinHeight="460"
+        WindowStartupLocation="CenterScreen" AllowDrop="True">
+  <Window.Resources>
+    <ResourceDictionary>
+    <ResourceDictionary.MergedDictionaries>
+      <ResourceDictionary Source="Styles.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Window.Resources>
+
+  <DockPanel Margin="16,12,16,10">
+    <!--
+      The toolbar row: the buttons, then a note that files and folders can be dropped anywhere on the window (the window
+      itself takes drops) and how folders give normal maps. The note wraps in a narrow window rather than being cut.
+    -->
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10" LastChildFill="True">
+      <Button x:Name="AddButton" DockPanel.Dock="Left" Click="OnAddFiles" Margin="0,0,8,0" VerticalAlignment="Center" />
+      <Button x:Name="CheckAgainButton" DockPanel.Dock="Left" Click="OnCheckAgain" Margin="0,0,8,0" IsEnabled="False" VerticalAlignment="Center" />
+      <Button x:Name="SettingsButton" DockPanel.Dock="Left" Click="OnSettings" VerticalAlignment="Center" />
+      <TextBlock x:Name="DropText" Margin="16,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                 Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+    </DockPanel>
+
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0" MinHeight="32">
+      <TextBlock x:Name="StatusLine" VerticalAlignment="Center" Margin="0,0,12,0" />
+      <ProgressBar x:Name="RunProgress" Width="240" VerticalAlignment="Center" Margin="0,0,12,0" Visibility="Collapsed" />
+      <Button x:Name="CancelButton" Click="OnCancel" Visibility="Collapsed" />
+    </StackPanel>
+
+    <TabControl x:Name="Tabs" BorderThickness="1" Padding="8" BorderBrush="{DynamicResource ControlElevationBorderBrush}"
+                Background="{DynamicResource SolidBackgroundFillColorTertiaryBrush}">
+      <TabItem x:Name="FlverTab" Style="{StaticResource FolderTab}">
+        <!-- Fix selected goes in its Actions from the window's code: a XAML-defined control's content can't hold named elements. -->
+        <local:ResultList x:Name="FlverList" HelpKey="gui.confidence_help" />
+      </TabItem>
+      <TabItem x:Name="NormalMapsTab" Style="{StaticResource FolderTab}">
+        <DockPanel>
+          <Border x:Name="TexconvBand" DockPanel.Dock="Top" Margin="0,0,0,8" Padding="14,12" CornerRadius="8"
+                  Background="{DynamicResource Band.Back}">
+            <TextBlock x:Name="TexconvText" TextWrapping="Wrap" Foreground="{DynamicResource Band.Fore}" />
+          </Border>
+          <!-- Pick source image... goes in its Actions from the window's code, as Fix selected does on the FLVER tab. -->
+          <local:ResultList x:Name="MapList" HelpKey="gui.map_confidence_help" ShowsMesh="False" TicksByFile="True" />
+        </DockPanel>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>
