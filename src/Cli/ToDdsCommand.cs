@@ -56,6 +56,8 @@ static class ToDdsCommand
             return CliApp.Usage(error, culture);
         if (CliApp.ReportMissing(inputs, error, culture) || CliApp.ReportMissingTexconv(maps.Texconv, error, culture))
             return CliApp.Error;
+        bool notImages = CliApp.ReportUnsupported(inputs.Where(p => File.Exists(p) && !MapFixRunner.IsImage(p)).ToList(),
+            "cli.to_dds.not_image", error, culture);
         var images = FileDiscovery.NormalMapImages(inputs).Where(MapFixRunner.IsImage).ToList();
         if (images.Count == 0)
         {
@@ -103,6 +105,6 @@ static class ToDdsCommand
             report.Map(fix, check.Results, unconfirmed, crash);
         }
         report.Summary();
-        return report.ExitCode;
+        return notImages ? CliApp.Error : report.ExitCode;
     }
 }

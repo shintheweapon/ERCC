@@ -85,9 +85,10 @@ static class FixCommand
             return CliApp.Usage(error, culture);
         if (CliApp.ReportMissing(inputs, error, culture) || CliApp.ReportMissingTexconv(maps.Texconv, error, culture))
             return CliApp.Error;
-        var (flverInputs, mapInputs) = InputFiles.Split(inputs);
-        var files = takeFlver ? FileDiscovery.FlverFiles(flverInputs) : new List<string>();
-        var mapFiles = takeMaps ? MapFixCommand.Maps(FileDiscovery.NormalMapFiles(mapInputs), flags) : new List<string>();
+        var kinds = InputFiles.Split(inputs);
+        bool unsupported = CliApp.ReportUnsupported(kinds.Unsupported, "files.not_supported", error, culture);
+        var files = takeFlver ? FileDiscovery.FlverFiles(kinds.Flver) : new List<string>();
+        var mapFiles = takeMaps ? MapFixCommand.Maps(FileDiscovery.NormalMapFiles(kinds.Maps), flags) : new List<string>();
         if (files.Count == 0 && mapFiles.Count == 0)
         {
             error.WriteLine(Text.Get(takeMaps ? "cli.no_check_files" : "cli.no_files", culture));
@@ -118,6 +119,6 @@ static class FixCommand
             new MapFixCommand(flags, maps, settings, rule, checks?.Where(MapChecks.Contains).ToList(), dryRun, culture, report, log, slow, output)
                 .Run(mapFiles);
         report.Summary();
-        return report.ExitCode;
+        return unsupported ? CliApp.Error : report.ExitCode;
     }
 }

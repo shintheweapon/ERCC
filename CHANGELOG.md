@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- A file named directly whose type the tool doesn't check (a `.jpg`, for example) now gets a message. The window shows
+  one message naming such files (the first ten, then how many more) before it checks the others, where it used to
+  pass over them. `ercc check` and `fix` print one line for each on standard error, check the other files and exit
+  with 2, where they used to read such a file as a broken FLVER file. `ercc to-dds` prints its own line for each named
+  file that isn't a PNG, TGA or TIF image (a `.dds` or `.flver` too), where it used to pass over them. Files of other
+  types in a folder are left out without a message, as before.
+- Pick source image... takes only `.png`, `.tga`, `.tif` and `.tiff` files. Any other file typed into its dialog gets
+  a message and isn't picked; a JPG used to be checked as a map there.
 - The Normal maps tab has a lit preview, in a window of its own: the selected map lit from the top left as the game
   reads it, beside a raised bump lit the same way, with notes on how to compare them; before and after its layout fix
   when it has one; "Correct layout" when the layout check passed, and a line saying so when the check couldn't tell.

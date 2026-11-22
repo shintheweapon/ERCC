@@ -52,6 +52,22 @@ public sealed class CliFixTests : IDisposable
         ? Directory.GetFiles(Path.Combine(folder, "_backup"), "*", SearchOption.AllDirectories)
         : Array.Empty<string>();
 
+    // ---- Part 6: a file of a type the tool doesn't check ----
+
+    [Fact]
+    public void AJpgNamedWithAFlverGetsOneLineAndTheFlverIsPreviewed()
+    {
+        string jpg = Path.Combine(folder, "img.jpg");
+        File.WriteAllBytes(jpg, CliTests.JpegStart);
+        var path = WriteFlver();
+        var (code, output, err) = Run("fix", jpg, path, "--dry-run");
+        Assert.Equal(CliApp.Error, code);
+        Assert.Contains("img.jpg: Not supported: the tool checks .flver files and normal maps in DDS, PNG, TGA or TIF format.", err);
+        Assert.DoesNotContain("img.jpg", output);
+        Assert.Contains("X.flver", output);
+        Assert.Contains("1 file(s): 1 would be fixed", output);
+    }
+
     // ---- A fix, and a second run ----
 
     [Fact]

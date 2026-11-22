@@ -58,6 +58,7 @@
   <data name="cli.crash" xml:space="preserve"><value>ercc stopped: something went wrong ({message}). {details}</value></data>
   <data name="cli.no_files" xml:space="preserve"><value>No .flver files found.</value></data>
   <data name="cli.no_check_files" xml:space="preserve"><value>No .flver files or normal maps found.</value></data>
+  <data name="files.not_supported" xml:space="preserve"><value>Not supported: the tool checks .flver files and normal maps in DDS, PNG, TGA or TIF format.</value></data>
   <data name="cli.texconv_missing" xml:space="preserve"><value>texconv not found: {path}</value></data>
   <data name="cli.summary" xml:space="preserve"><value>{files} file(s): {pass} pass, {review} need user review, {fail} fail, {inconclusive} inconclusive, {errors} not read</value></data>
   <data name="cli.mesh" xml:space="preserve"><value>mesh</value></data>
@@ -93,6 +94,12 @@
   <data name="gui.source_filter" xml:space="preserve"><value>Images (*.png, *.tga, *.tif, *.tiff)|*.png;*.tga;*.tif;*.tiff</value></data>
   <data name="gui.source" xml:space="preserve"><value>Source: {name}</value></data>
   <data name="gui.remove_source" xml:space="preserve"><value>Remove source</value></data>
+  <data name="gui.source_not_image" xml:space="preserve"><value>{name} was not picked: a source image is a PNG, TGA or TIF file.</value></data>
+  <data name="gui.not_supported" xml:space="preserve"><value>These files were left out:
+{list}
+
+{reason}</value></data>
+  <data name="gui.list.more" xml:space="preserve"><value>...and {count} more</value></data>
   <data name="gui.map_confidence_help" xml:space="preserve"><value>Normal-map layout: the lowest of three levels: tiles tested (under 2 low, 2 to 7 medium), the margin between the two pairings (under 0.05 low, under 0.10 medium), and tiles agreeing with the whole map (under 75% low, under 90% medium); a Fail is at most Medium. Looks like a normal map: Need User Review is Low. Texture format: a DDS stored as sRGB is Fail, Medium.</value></data>
   <data name="gui.settings_not_saved" xml:space="preserve"><value>The settings could not be saved: {message}</value></data>
   <data name="gui.settings.language" xml:space="preserve"><value>Language</value></data>
@@ -159,6 +166,7 @@
   <data name="cli.to_dds.summary_dry" xml:space="preserve"><value>{files} image(s): {fixed} would be saved as DDS, {not_fixed} would not be saved</value></data>
   <data name="cli.to_dds.dry_run_hint" xml:space="preserve"><value>Nothing was written. To save these images as DDS files, run the same command without --dry-run.</value></data>
   <data name="cli.no_image_files" xml:space="preserve"><value>No PNG, TGA or TIF images found.</value></data>
+  <data name="cli.to_dds.not_image" xml:space="preserve"><value>Not taken: to-dds saves PNG, TGA or TIF images as DDS.</value></data>
   <data name="fix.kind.changed" xml:space="preserve"><value>the file changed since it was checked</value></data>
   <data name="fix.kind.missing" xml:space="preserve"><value>the file is missing</value></data>
   <data name="fix.kind.read_only" xml:space="preserve"><value>the file is read-only</value></data>

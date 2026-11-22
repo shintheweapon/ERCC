@@ -39,8 +39,9 @@ list is sized by it, so a damaged file can't make the reader set aside gigabytes
 ### The window
 Start `ERConventionChecker.exe` (built in `src/Gui/bin`). Drop `.flver` files, normal maps (`.dds`, `.png`, `.tga`,
 `.tif`, `.tiff`) or folders on the window, or use Add files: they are checked as soon as they are added. Folders are
-searched the same way as by `ercc` (`.flver` files, and `*_n.dds` maps), and other files are left out. FLVER files are
-listed on the FLVER tab and maps on the Normal maps tab; a check that adds only one kind shows its tab, and the status
+searched the same way as by `ercc` (`.flver` files, and `*_n.dds` maps), and other files in them are left out. A file
+of another type dropped or added directly (a `.jpg`, for example) gets a message naming it, and the other files are
+checked after the message. FLVER files are listed on the FLVER tab and maps on the Normal maps tab; a check that adds only one kind shows its tab, and the status
 line counts both tabs. Check again checks every listed file again, and each map's source image, for example after
 editing them in another tool; files that no longer exist are taken off the list. The window uses the Fluent theme of WPF and follows Windows' light or dark mode
 unless Settings sets a theme. Its title bar shows the version (set in `src/Directory.Build.props`), which crash logs
@@ -82,8 +83,8 @@ name too.
   mesh index ([`docs/CHECKS.md`](docs/CHECKS.md#normal-maps)). The maps need texconv, which is not included: until its
   path is set in Settings, a band says so and each map added is listed as "could not be checked: texconv is not set";
   Check again checks them once it is set.
-- Pick source image... names the image a DDS was made from: select a row of the DDS, click it and pick the image. The
-  image is checked and shown under the DDS (its rows indented under "Source: name"), and Remove source takes it off.
+- Pick source image... names the image a DDS was made from: select a row of the DDS, click it and pick the image, a
+  `.png`, `.tga`, `.tif` or `.tiff` file (any other file gets a message, and nothing changes). The image is checked and shown under the DDS (its rows indented under "Source: name"), and Remove source takes it off.
   Picking again replaces it. An image listed on its own, or picked for two DDS files, shows in each place.
 - The lit preview shows the selected map lit as the game reads it, in a window of its own beside the main window: lit
   from the top left (the arrow), next to a raised bump lit the same way, with short notes on how to compare them. A map
@@ -143,6 +144,10 @@ ercc to-dds <images or folders>... [--texconv <path>] [--confirm-layout] [--conf
 
 - Folders are searched for `.flver` files, including subfolders, except `_backup` folders, where backups go; of files
   with the same name, the first in sorted order is checked. A file named directly is checked wherever it is.
+- A file named directly whose type `check` and `fix` don't take (any file but `.flver`, `.dds`, `.png`, `.tga`, `.tif`
+  and `.tiff`) gets one line on standard error, "Not supported: the tool checks .flver files and normal maps in DDS,
+  PNG, TGA or TIF format.", the other files are checked, and the exit code is 2. Files of other types in a folder are
+  left out without a line.
 - `check` also takes normal maps: `*_n.dds` files in the folders, by the same rules, and `.dds`, `.png`, `.tga`,
   `.tif` or `.tiff` files named directly. Each map gets three rows, the layout, the texture format and whether it
   looks like a normal map ([`docs/CHECKS.md`](docs/CHECKS.md#normal-maps)). The maps need texconv, which is not
@@ -159,7 +164,8 @@ ercc to-dds <images or folders>... [--texconv <path>] [--confirm-layout] [--conf
   (see [Settings](#settings)), which by default follows the system language. `--json` writes JSON with English keys;
   each file has a `kind`, `flver` or `normal_map`; a row for the whole file, and every row of a map, has `mesh` null.
 - The exit code of `check` is 0 when every result is Pass, Need User Review or Info, 1 when any is Fail or
-  Inconclusive, and 2 when a file can't be read, a file hits an unexpected error, or an argument is wrong.
+  Inconclusive, and 2 when a file can't be read, a file named is of a type it doesn't take, a file hits an unexpected
+  error, or an argument is wrong.
 - A file that hits an unexpected error is reported as "could not be checked", with the path of its crash log (see
   [Crash logs](#crash-logs)), and the other files are still checked.
 
@@ -183,8 +189,8 @@ ercc to-dds <images or folders>... [--texconv <path>] [--confirm-layout] [--conf
   files, run the same command without `--dry-run`.
 - **An unexpected error** while a file is fixed leaves it unchanged (or, when it comes after the backup, with the
   original in the backup folder), and the report names its crash log.
-- **The exit code** is 2 when an argument is wrong, or a file can't be read, was refused or failed. Otherwise it is 1
-  when a result after the fix is Fail or Inconclusive (in a dry run, a result before the fix), and otherwise 0.
+- **The exit code** is 2 when an argument is wrong, a file named is of a type it doesn't take, or a file can't be
+  read, was refused or failed. Otherwise it is 1 when a result after the fix is Fail or Inconclusive (in a dry run, a result before the fix), and otherwise 0.
 
 `fix` also fixes normal maps, found as `check` finds them, after the FLVER files
 ([`docs/CHECKS.md`](docs/CHECKS.md#normal-map-fixes) says what each fix changes). A folder's `*_n.dds` maps need
@@ -226,8 +232,10 @@ the folders, is saved as `<image name>.dds` beside it, with a full chain of mip 
 - An image that reads as a wrong layout is fixed in the DDS only, with `--confirm-layout`; the image itself is never
   written. Without the option it is listed and not saved.
 - `--confirm-not-normal`, `--no-large-map-warning` and `--dry-run` work as for `fix`.
-- **The exit code** is 2 when an argument is wrong, or an image can't be read, was refused or failed. Otherwise it is 1
-  when an image waited for `--confirm-layout`, or a new DDS's check is Fail or Inconclusive, and otherwise 0.
+- A file named directly that isn't a `.png`, `.tga`, `.tif` or `.tiff` image (a `.dds` or a `.jpg`, for example) gets
+  one line on standard error, "Not taken: to-dds saves PNG, TGA or TIF images as DDS.", and the other images go on.
+- **The exit code** is 2 when an argument is wrong, a file named isn't an image it takes, or an image can't be read,
+  was refused or failed. Otherwise it is 1 when an image waited for `--confirm-layout`, or a new DDS's check is Fail or Inconclusive, and otherwise 0.
 
 ## Settings
 The window saves the settings, when Settings is closed with OK, in `%APPDATA%\ERConventionChecker\settings.json`

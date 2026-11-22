@@ -131,9 +131,10 @@ public static class CliApp
             return Usage(error, culture);
         if (ReportMissing(inputs, error, culture) || ReportMissingTexconv(mapOptions.Texconv, error, culture))
             return Error;
-        var (flverInputs, mapInputs) = InputFiles.Split(inputs);
-        var files = FileDiscovery.FlverFiles(flverInputs);
-        var maps = FileDiscovery.NormalMapFiles(mapInputs);
+        var kinds = InputFiles.Split(inputs);
+        bool unsupported = ReportUnsupported(kinds.Unsupported, "files.not_supported", error, culture);
+        var files = FileDiscovery.FlverFiles(kinds.Flver);
+        var maps = FileDiscovery.NormalMapFiles(kinds.Maps);
         if (files.Count == 0 && maps.Count == 0)
         {
             error.WriteLine(Text.Get("cli.no_check_files", culture));
@@ -161,7 +162,7 @@ public static class CliApp
         }
         else
             ResultsText.Write(outcomes, logs, output, culture);
-        if (outcomes.Any(o => o.ReadError != null))
+        if (unsupported || outcomes.Any(o => o.ReadError != null))
             return Error;
         return outcomes.SelectMany(o => o.Results).Any(r => r.Verdict is Verdict.Fail or Verdict.Inconclusive) ? Found : AllPass;
     }
@@ -181,6 +182,17 @@ public static class CliApp
             return false;
         error.WriteLine(Text.Fill(Text.Get("cli.texconv_missing", culture), new Dictionary<string, object> { ["path"] = texconvOption }));
         return true;
+    }
+
+    /// <summary>
+    /// Writes a line for each file named directly of a type the command doesn't take, with the reason
+    /// <paramref name="reasonKey"/> gives; true when there was one. The run goes on with the other files.
+    /// </summary>
+    internal static bool ReportUnsupported(IReadOnlyList<string> files, string reasonKey, TextWriter error, CultureInfo culture)
+    {
+        foreach (var p in files)
+            error.WriteLine($"{Path.GetFileName(p)}: {Text.Get(reasonKey, culture)}");
+        return files.Count > 0;
     }
 
     /// <summary>Writes a line for each input that is neither a file nor a folder; true when there was one.</summary>

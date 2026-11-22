@@ -106,20 +106,82 @@ public sealed class MapWindowTests : IDisposable
         Assert.Equal(6, window.MapList.Rows.Items.Count);
     });
 
+    // ---- Part 6: files named directly of a type the tool doesn't check ----
+
+    const string NotSupportedEnglish = "Not supported: the tool checks .flver files and normal maps in DDS, PNG, TGA or TIF format.";
+
     [Fact]
-    public void MapsNamedDirectlyAreListedAndOtherFilesLeftOut() => Sta.Run(async () =>
+    public void MapsNamedDirectlyAreListedAndOtherFilesGetOneMessageBeforeTheCheck() => Sta.Run(async () =>
     {
         var names = new[] { "a_n.dds", "b.png", "c.tga", "d.tif", "e.tiff" };
         var paths = names.Select(n => File(n)).ToList();
-        var window = Window(new FixedSource(Array.Empty<ResultsJson.FileOutcome>()), new FixedSource(names.Select(n => MapOutcome(n)).ToList()));
-        await window.CheckAsync(paths.Append(File("f.txt")));
+        var maps = new FixedSource(names.Select(n => MapOutcome(n)).ToList());
+        var window = Window(new FixedSource(Array.Empty<ResultsJson.FileOutcome>()), maps);
+        var messages = new List<(string Text, int RunsBefore)>();
+        window.ShowMessage = m => messages.Add((m, maps.Runs.Count));
+        await window.CheckAsync(paths.Append(File("f.txt")).Append(File("h.jpg")));
         Assert.Equal(paths, window.ListedMaps);
         Assert.Empty(window.ListedFiles);
+        var (text, runsBefore) = Assert.Single(messages);
+        Assert.Equal("These files were left out:\nf.txt\nh.jpg\n\n" + NotSupportedEnglish, text);
+        Assert.Equal(0, runsBefore);
+    });
 
-        var other = Window(new FixedSource(Array.Empty<ResultsJson.FileOutcome>()), new FixedSource(Array.Empty<ResultsJson.FileOutcome>()));
-        await other.CheckAsync(new[] { File("g.txt") });
-        Assert.Empty(other.ListedMaps);
-        Assert.Equal("No .flver files or normal maps found.", other.StatusText);
+    [Fact]
+    public void OnlyOtherFilesGetTheMessageAndNothingIsListed() => Sta.Run(async () =>
+    {
+        var window = Window(new FixedSource(Array.Empty<ResultsJson.FileOutcome>()), new FixedSource(Array.Empty<ResultsJson.FileOutcome>()),
+            new AppSettings { Language = "zh-CN" });
+        var messages = new List<string>();
+        window.ShowMessage = messages.Add;
+        await window.CheckAsync(new[] { File("g.txt") });
+        Assert.Empty(window.ListedMaps);
+        Assert.Empty(window.ListedFiles);
+        Assert.Equal("未找到 .flver 文件或法线贴图。", window.StatusText);
+        Assert.Equal("以下文件未检查：\ng.txt\n\n不支持：本工具检查 .flver 文件，以及 DDS、PNG、TGA 或 TIF 格式的法线贴图。", Assert.Single(messages));
+    });
+
+    [Fact]
+    public void TwelveOtherFilesShowTenNamesAndHowManyMore() => Sta.Run(async () =>
+    {
+        var window = Window(new FixedSource(Array.Empty<ResultsJson.FileOutcome>()), new FixedSource(Array.Empty<ResultsJson.FileOutcome>()));
+        var messages = new List<string>();
+        window.ShowMessage = messages.Add;
+        await window.CheckAsync(Enumerable.Range(1, 12).Select(i => File($"f{i:D2}.jpg")));
+        var names = string.Join("\n", Enumerable.Range(1, 10).Select(i => $"f{i:D2}.jpg"));
+        Assert.Equal($"These files were left out:\n{names}\n...and 2 more\n\n" + NotSupportedEnglish, Assert.Single(messages));
+    });
+
+    [Fact]
+    public void AnOtherFileInADroppedFolderGetsNoMessage() => Sta.Run(async () =>
+    {
+        string dds = File("drop/a_n.dds");
+        File("drop/x.jpg");
+        var window = Window(new FixedSource(Array.Empty<ResultsJson.FileOutcome>()), new FixedSource(new[] { MapOutcome("a_n.dds") }));
+        var messages = new List<string>();
+        window.ShowMessage = messages.Add;
+        await window.CheckAsync(new[] { Path.Combine(samples.Folder, "drop") });
+        Assert.Equal(new[] { dds }, window.ListedMaps);
+        Assert.Empty(messages);
+    });
+
+    [Theory]
+    [InlineData("photo.jpg")]
+    [InlineData("other_n.dds")]
+    [InlineData("part.flver")]
+    public void PickSourceRefusesAFileThatIsNotAnImage(string name) => Sta.Run(async () =>
+    {
+        string dds = File("a_n.dds"), picked = File(name);
+        var maps = new FixedSource(new[] { MapOutcome("a_n.dds"), MapOutcome(name) });
+        var window = Window(new FixedSource(Array.Empty<ResultsJson.FileOutcome>()), maps, pick: () => picked);
+        var messages = new List<string>();
+        window.ShowMessage = messages.Add;
+        await window.CheckAsync(new[] { dds });
+        maps.Runs.Clear();
+        await Pick(window, dds);
+        Assert.Equal($"{name} was not picked: a source image is a PNG, TGA or TIF file.", Assert.Single(messages));
+        Assert.Empty(maps.Runs);
+        Assert.DoesNotContain(window.MapList.Rows.Entries, e => e.IsSourceLine);
     });
 
     [Fact]

@@ -53,6 +53,32 @@ public sealed class ToDdsCliTests : MapCliRun
         Assert.Contains("the file is read-only", refused.Out);
     }
 
+    [Theory]
+    [InlineData("en", ": Not taken: to-dds saves PNG, TGA or TIF images as DDS.")]
+    [InlineData("zh-CN", ": 未处理：to-dds 只把 PNG、TGA 或 TIF 图像另存为 DDS。")]
+    public void FilesNamedThatAreNotImagesGetALineEachAndTheImageIsSaved(string language, string reason)
+    {
+        // Part 6: to-dds takes .png, .tga, .tif and .tiff only; a .dds or .flver named is not taken either.
+        string image = Write("a_n.png", Png(Directx(levels: 1)));
+        string jpg = Write("b.jpg", CliTests.JpegStart), dds = Write("c.dds", new byte[] { 1 }), flver = Write("d.flver", new byte[] { 1 });
+        var (code, output, err) = Run("to-dds", image, jpg, dds, flver, "--dry-run", "--lang", language);
+        Assert.Equal(CliApp.Error, code);
+        foreach (var name in new[] { "b.jpg", "c.dds", "d.flver" })
+            Assert.Contains(name + reason, err);
+        Assert.Contains(language == "en" ? "1 image(s): 1 would be saved as DDS" : "a_n.png", output);
+        Assert.DoesNotContain("b.jpg", output);
+    }
+
+    [Fact]
+    public void AJpgInAFolderGivesNoLine()
+    {
+        Write(@"p\x_n.png", Png(Directx(levels: 1)));
+        Write(@"p\e.jpg", CliTests.JpegStart);
+        var (code, output, err) = Run("to-dds", Path.Combine(folder, "p"), "--dry-run");
+        Assert.True(code == CliApp.AllPass, output + err);
+        Assert.DoesNotContain("e.jpg", err + output);
+    }
+
     [Fact]
     public void ADryRunSavesNothing()
     {

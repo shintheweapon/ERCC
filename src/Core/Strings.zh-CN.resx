@@ -58,6 +58,7 @@
   <data name="cli.crash" xml:space="preserve"><value>ercc 已停止：出现意外错误（{message}）。{details}</value></data>
   <data name="cli.no_files" xml:space="preserve"><value>未找到 .flver 文件。</value></data>
   <data name="cli.no_check_files" xml:space="preserve"><value>未找到 .flver 文件或法线贴图。</value></data>
+  <data name="files.not_supported" xml:space="preserve"><value>不支持：本工具检查 .flver 文件，以及 DDS、PNG、TGA 或 TIF 格式的法线贴图。</value></data>
   <data name="cli.texconv_missing" xml:space="preserve"><value>找不到 texconv：{path}</value></data>
   <data name="cli.summary" xml:space="preserve"><value>{files} 个文件：通过 {pass} 项，需用户复核 {review} 项，未通过 {fail} 项，无法判定 {inconclusive} 项，{errors} 个文件无法读取</value></data>
   <data name="cli.mesh" xml:space="preserve"><value>网格</value></data>
@@ -93,6 +94,12 @@
   <data name="gui.source_filter" xml:space="preserve"><value>图像（*.png、*.tga、*.tif、*.tiff）|*.png;*.tga;*.tif;*.tiff</value></data>
   <data name="gui.source" xml:space="preserve"><value>源图像：{name}</value></data>
   <data name="gui.remove_source" xml:space="preserve"><value>移除源图像</value></data>
+  <data name="gui.source_not_image" xml:space="preserve"><value>未选用 {name}：源图像须为 PNG、TGA 或 TIF 文件。</value></data>
+  <data name="gui.not_supported" xml:space="preserve"><value>以下文件未检查：
+{list}
+
+{reason}</value></data>
+  <data name="gui.list.more" xml:space="preserve"><value>……另有 {count} 个</value></data>
   <data name="gui.map_confidence_help" xml:space="preserve"><value>法线贴图布局：取三项中最低的一项：检验的块数（少于 2 为低，2 到 7 为中）、两种配对之差（低于 0.05 为低，低于 0.10 为中）、与整张贴图一致的块所占比例（低于 75% 为低，低于 90% 为中）；未通过最高为中。是否像法线贴图：需用户复核为低。纹理格式：以 sRGB 存储的 DDS 为未通过，中。</value></data>
   <data name="gui.settings_not_saved" xml:space="preserve"><value>无法保存设置：{message}</value></data>
   <data name="gui.settings.language" xml:space="preserve"><value>语言</value></data>
@@ -159,6 +166,7 @@
   <data name="cli.to_dds.summary_dry" xml:space="preserve"><value>{files} 张图像：{fixed} 张将另存为 DDS，{not_fixed} 张不会保存</value></data>
   <data name="cli.to_dds.dry_run_hint" xml:space="preserve"><value>预演：未写入任何文件。如需将这些图像另存为 DDS 文件，请去掉 --dry-run 后运行同一命令。</value></data>
   <data name="cli.no_image_files" xml:space="preserve"><value>未找到 PNG、TGA 或 TIF 图像。</value></data>
+  <data name="cli.to_dds.not_image" xml:space="preserve"><value>未处理：to-dds 只把 PNG、TGA 或 TIF 图像另存为 DDS。</value></data>
   <data name="fix.kind.changed" xml:space="preserve"><value>文件在检查后已被更改</value></data>
   <data name="fix.kind.missing" xml:space="preserve"><value>文件不存在</value></data>
   <data name="fix.kind.read_only" xml:space="preserve"><value>文件为只读</value></data>

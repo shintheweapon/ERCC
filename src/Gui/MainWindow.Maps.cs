@@ -84,6 +84,12 @@ internal partial class MainWindow
     {
         if (busy || SelectedDds is not { } dds || PickSourceFile() is not { } picked || !File.Exists(picked))
             return;
+        // A source image is what a map fix takes as one (MapFixRunner refuses any other).
+        if (!Core.Maps.MapFixRunner.IsImage(picked))
+        {
+            ShowMessage(Strings.Fill(Strings.Get("gui.source_not_image", culture), new Dictionary<string, object> { ["name"] = Path.GetFileName(picked) }));
+            return;
+        }
         string image = Path.GetFullPath(picked);
         await Busy(async () =>
         {

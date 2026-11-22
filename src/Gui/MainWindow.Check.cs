@@ -40,8 +40,9 @@ internal partial class MainWindow
     /// <summary>
     /// Checks what is named, as ercc does (<see cref="InputFiles.Split"/>): the .flver files named or found under the
     /// folders, and the normal maps named or found under them (<see cref="FileDiscovery.NormalMapFiles"/>: a folder gives
-    /// its <c>*_n.dds</c>). Other files are left out. A check that adds only one kind shows that kind's tab. While a check
-    /// runs, a new one isn't started.
+    /// its <c>*_n.dds</c>). Other files in a folder are left out; other files named directly get one message naming
+    /// them, before the check starts. A check that adds only one kind shows that kind's tab. While a check runs, a new
+    /// one isn't started.
     /// </summary>
     internal async Task CheckAsync(IEnumerable<string> inputs)
     {
@@ -50,12 +51,18 @@ internal partial class MainWindow
         await Busy(async () =>
         {
             var named = inputs.Where(p => File.Exists(p) || Directory.Exists(p)).ToList();
-            var (flver, maps) = await Task.Run(() =>
+            var (flver, maps, unsupported) = await Task.Run(() =>
             {
-                var (flverInputs, mapInputs) = InputFiles.Split(named);
-                return (FileDiscovery.FlverFiles(flverInputs).Where(p => p.EndsWith(".flver", StringComparison.OrdinalIgnoreCase)).ToList(),
-                    FileDiscovery.NormalMapFiles(mapInputs));
+                var kinds = InputFiles.Split(named);
+                return (FileDiscovery.FlverFiles(kinds.Flver), FileDiscovery.NormalMapFiles(kinds.Maps),
+                    kinds.Unsupported.Distinct(StringComparer.OrdinalIgnoreCase).ToList());
             });
+            if (unsupported.Count > 0)
+                ShowMessage(Strings.Fill(Strings.Get("gui.not_supported", culture), new Dictionary<string, object>
+                {
+                    ["list"] = FileListText(unsupported.Select(p => Path.GetFileName(p)).ToList()),
+                    ["reason"] = Strings.Get("files.not_supported", culture),
+                }));
             if (flver.Count == 0 && maps.Count == 0)
             {
                 SetStatus(c => Strings.Get("cli.no_check_files", c));
@@ -240,6 +247,16 @@ internal partial class MainWindow
     }
 
     static bool SamePath(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>File names for a message, one per line: the first ten, then how many more.</summary>
+    string FileListText(IReadOnlyList<string> names)
+    {
+        const int Shown = 10;
+        var lines = names.Take(Shown).ToList();
+        if (names.Count > Shown)
+            lines.Add(Strings.Fill(Strings.Get("gui.list.more", culture), new Dictionary<string, object> { ["count"] = (double)(names.Count - Shown) }));
+        return string.Join("\n", lines);
+    }
 
     static string Checked(CultureInfo c, int done, int files) =>
         Strings.Fill(Strings.Get("gui.status.checking", c), new Dictionary<string, object> { ["done"] = (double)done, ["files"] = (double)files });

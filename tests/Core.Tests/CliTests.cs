@@ -34,6 +34,48 @@ public sealed class CliTests : IDisposable
         return path;
     }
 
+    // ---- Part 6: a file of a type the tool doesn't check ----
+
+    /// <summary>The start of a JPEG file (its SOI and JFIF marker), enough to be one by its name and its first bytes.</summary>
+    internal static readonly byte[] JpegStart = { 0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, (byte)'J', (byte)'F', (byte)'I', (byte)'F', 0, 1 };
+
+    [Theory]
+    [InlineData("en", "img.jpg: Not supported: the tool checks .flver files and normal maps in DDS, PNG, TGA or TIF format.")]
+    [InlineData("zh-CN", "img.jpg: 不支持：本工具检查 .flver 文件，以及 DDS、PNG、TGA 或 TIF 格式的法线贴图。")]
+    public void AJpgNamedWithAFlverGetsOneLineAndTheFlverIsChecked(string language, string line)
+    {
+        string jpg = Path.Combine(folder, "img.jpg");
+        File.WriteAllBytes(jpg, JpegStart);
+        var (code, output, err) = Run("check", jpg, WriteFlver("t.flver"), "--lang", language);
+        Assert.Equal(CliApp.Error, code);
+        Assert.Contains(line, err);
+        // Today's wrong reason for exit code 2: the JPG read as a broken FLVER.
+        Assert.DoesNotContain("img.jpg", output);
+        Assert.Contains("t.flver", output);
+
+        var json = Run("check", jpg, WriteFlver("t.flver"), "--json", "--lang", language);
+        Assert.Equal(CliApp.Error, json.Code);
+        using var doc = JsonDocument.Parse(json.Out);
+        Assert.Equal(new[] { "t.flver" }, doc.RootElement.GetProperty("files").EnumerateArray().Select(f => f.GetProperty("file").GetString()));
+        Assert.Contains(line, json.Err);
+    }
+
+    [Fact]
+    public void AJpgAloneGetsItsLineThenNoFilesFound()
+    {
+        string jpg = Path.Combine(folder, "img.jpg");
+        File.WriteAllBytes(jpg, JpegStart);
+        var (code, output, err) = Run("check", jpg);
+        Assert.Equal(CliApp.Error, code);
+        var lines = err.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(new[]
+        {
+            "img.jpg: Not supported: the tool checks .flver files and normal maps in DDS, PNG, TGA or TIF format.",
+            "No .flver files or normal maps found.",
+        }, lines);
+        Assert.Equal("", output);
+    }
+
     [Fact]
     public void AConventionalFileExitsZero()
     {

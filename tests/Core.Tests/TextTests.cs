@@ -116,9 +116,9 @@ public class TextTests
     [Fact]
     public void NoEnglishCountReadsWronglyAtOne()
     {
-        // After a file name placeholder: "{file} is", "{file} has", "{dds} in this", "{fixed} saved as";
+        // After a file name placeholder: "{file} is", "{file} has", "{name} was", "{dds} in this", "{fixed} saved as";
         // "{pass} pass" is a verb; "{bits} bits" is only ever 8 or 16; "vertices" has no "(s)" form.
-        string[] allowed = { "is", "has", "in this", "saved as", "pass", "bits", "vertices" };
+        string[] allowed = { "is", "has", "was", "in this", "saved as", "pass", "bits", "vertices" };
         var wrong = new List<string>();
         foreach (var (key, value) in Strings(CultureInfo.InvariantCulture))
         {
