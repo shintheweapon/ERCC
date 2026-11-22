@@ -11,21 +11,21 @@ using Strings = ERConventionChecker.Core.Output.Text;
 namespace ERConventionChecker.Gui;
 
 /// <summary>
-/// The main window: Add files, Settings, a drop area, and the FLVER and Normal maps tabs. The layout is in
-/// MainWindow.xaml; this file sets the text, the theme and the buttons; MainWindow.Check.cs runs the checks.
+/// The main window: Add files, Settings, a note that files and folders can be dropped anywhere on the window (the
+/// window takes drops), and the FLVER and Normal maps tabs. The layout is in
+/// MainWindow.xaml; this file sets the text, the theme and the buttons; MainWindow.Check.cs runs the checks. Each tab's
+/// list is a <see cref="ResultList"/>.
 /// </summary>
 internal partial class MainWindow : Window
 {
-    static readonly string[] HeaderKeys =
-        { "", "gui.column.mesh", "gui.column.check", "gui.column.result", "gui.column.confidence", "gui.column.detail" };
-
     readonly IResultSource source;
     readonly string settingsPath;
     readonly CultureInfo systemCulture;
     readonly Func<SystemLook> system;
     readonly List<(string Key, Action<string> Set)> texts = new();
-    readonly ResultRows rows = new();
-    readonly List<(SelectionRule Rule, Button Button)> selectButtons = new();
+    // The FLVER tab's Fix selected, in its list's Actions (made here: a XAML-defined control's content can't hold
+    // named elements).
+    internal readonly Button FixButton = new() { IsEnabled = false };
     AppSettings settings;
     CultureInfo culture;
 
@@ -38,15 +38,9 @@ internal partial class MainWindow : Window
         this.systemCulture = systemCulture;
         this.system = system;
         culture = Strings.ForSetting(settings.Language, systemCulture);
+        FixButton.Click += OnFixSelected;
+        FlverList.Actions = new StackPanel { Orientation = Orientation.Horizontal, Children = { FixButton } };
 
-        foreach (var rule in Selection.Rules)
-        {
-            var button = new Button { Margin = new Thickness(0, 0, 6, 6) };
-            button.Click += (_, _) => rows.Tick(rule);
-            Localized($"gui.select.{rule.Id}", s => button.Content = s);
-            selectButtons.Add((rule, button));
-            SelectRow.Children.Add(button);
-        }
         // The version after the name, so screenshots and reports say which build they come from.
         Localized("gui.title", s => Title = $"{s} {AppVersion.Short}");
         Localized("gui.add_files", s => AddButton.Content = s);
@@ -55,22 +49,13 @@ internal partial class MainWindow : Window
         Localized("gui.drop", s => DropText.Text = s);
         Localized("gui.tab.flver", s => FlverTab.Header = s);
         Localized("gui.tab.normal_maps", s => NormalMapsTab.Header = s);
-        Localized("gui.confidence_link", s => HelpLinkText.Text = s);
-        Localized("gui.confidence_help", s => HelpText.Text = s);
         Localized("gui.fix", s => FixButton.Content = s);
         Localized("gui.cancel", s => CancelButton.Content = s);
-        Localized("gui.group.expand_all", s => ExpandAllButton.Content = s);
-        Localized("gui.group.collapse_all", s => CollapseAllButton.Content = s);
         Localized("gui.texconv_missing", s => TexconvText.Text = s);
-        Localized("gui.normal_maps_later", s => NormalMapsLater.Text = s);
-        SetUpFilters();
+        SetUpMaps();
+        SetUpRemove();
 
-        rows.TicksChanged += (_, _) => ShowTickCount();
-        Loaded += (_, _) => ApplyRowStyle();
-        // Each row takes its file's shade as it is loaded or reused. A local value, because the grid replaces a row
-        // background that comes from a style with its own RowBackground.
-        ResultGrid.LoadingRow += (_, e) => e.Row.SetResourceReference(BackgroundProperty,
-            e.Row.Item is RowView { Group.Shade: 1 } ? "Group.Shade.Odd" : "Group.Shade.Even");
+        FlverList.TicksChanged += (_, _) => ShowFixButton();
         DragOver += OnDragOver;
         Drop += OnDrop;
         SourceInitialized += (_, _) => Theme.SetTitleBar(this, IsDarkTheme);
@@ -87,40 +72,56 @@ internal partial class MainWindow : Window
     /// <summary>Whether the window shows the dark theme (and asks Windows for a dark title bar).</summary>
     internal bool IsDarkTheme { get; private set; }
 
-    internal ResultRows Rows => rows;
+    /// <summary>The FLVER tab's rows.</summary>
+    ResultRows rows => FlverList.Rows;
 
-    internal DataGrid Grid => ResultGrid;
+    // Test seams, as before the list became a control: they are the FLVER tab's.
+    internal ResultRows Rows => FlverList.Rows;
+
+    internal DataGrid Grid => FlverList.Grid;
 
     internal Button Fix => FixButton;
 
     internal Button CheckAgain => CheckAgainButton;
 
-    internal Button ExpandAll => ExpandAllButton;
+    internal Button ExpandAll => FlverList.ExpandAll;
 
-    internal Button CollapseAll => CollapseAllButton;
+    internal Button CollapseAll => FlverList.CollapseAll;
 
     internal ProgressBar Progress => RunProgress;
 
-    internal IReadOnlyList<(SelectionRule Rule, Button Button)> SelectButtons => selectButtons;
+    internal IReadOnlyList<(SelectionRule Rule, Button Button)> SelectButtons => FlverList.SelectButtons;
 
     internal string StatusText => StatusLine.Text;
 
-    internal string TickCountText => TickCount.Text;
+    internal string TickCountText => FlverList.TickCountText;
+
+    /// <summary>The filtered column headers: Mesh index, Check, Result, Confidence and Detail, in column order.</summary>
+    internal IReadOnlyList<FilterHeader> FilterHeaders => FlverList.FilterHeaders;
+
+    /// <summary>The tick column's filter header.</summary>
+    internal FilterHeader TickFilterHeader => FlverList.TickFilterHeader;
+
+    internal TextBox FileFilter => FlverList.FileFilter;
+
+    internal string FilterInfoText => FlverList.FilterInfoText;
+
+    internal bool ClearFiltersShown => FlverList.ClearFiltersShown;
 
     internal bool TexconvBandShown => TexconvBand.Visibility == Visibility.Visible;
 
     /// <summary>Shows a tab: 0 for FLVER, 1 for Normal maps.</summary>
     internal void ShowTab(int index) => Tabs.SelectedIndex = index;
 
-    /// <summary>Sets every text in the window, and the rows', in a language.</summary>
+    /// <summary>Sets every text in the window, and the lists', in a language.</summary>
     internal void Localize(CultureInfo language)
     {
         culture = language;
         foreach (var (key, set) in texts)
             set(Strings.Get(key, culture));
-        rows.Localize(culture);
-        ShowTickCount();
-        ShowFilterState();
+        FlverList.Localize(culture);
+        MapList.Localize(culture);
+        LocalizePreview();
         ShowStatus();
     }
 
@@ -136,8 +137,9 @@ internal partial class MainWindow : Window
     void ApplyTheme()
     {
         IsDarkTheme = Theme.Apply(this, settings.Theme, system());
-        if (IsLoaded)
-            ApplyRowStyle();
+        FlverList.ApplyTheme(IsDarkTheme);
+        MapList.ApplyTheme(IsDarkTheme);
+        ThemePreview();
     }
 
     void OnWindowsSettingChanged(object sender, UserPreferenceChangedEventArgs e) =>
@@ -145,59 +147,20 @@ internal partial class MainWindow : Window
 
     void Localized(string key, Action<string> set) => texts.Add((key, set));
 
-    void ShowTickCount()
-    {
-        int hidden = rows.HiddenTickedCount;
-        TickCount.Text = Strings.Fill(Strings.Get(hidden > 0 ? "gui.ticked_hidden" : "gui.ticked", culture),
-            new Dictionary<string, object> { ["ticked"] = (double)rows.TickedCount, ["hidden"] = (double)hidden });
-        ShowFixButton();
-    }
-
     void ShowNormalMapsState()
     {
         bool texconv = settings.TexconvPath.Length > 0 && File.Exists(settings.TexconvPath);
         TexconvBand.Visibility = texconv ? Visibility.Collapsed : Visibility.Visible;
-        NormalMapsLater.Visibility = texconv ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    void OnHelp(object sender, RoutedEventArgs e) => HelpPopup.IsOpen = true;
-
-    /// <summary>
-    /// The rows' style, built on the theme's own row style: the header template for a file's header entry. It is built in
-    /// code because the theme's style exists only once the theme is applied. The tick column's template follows the
-    /// theme too: in dark it adds the selected row's accent bar (<c>TickCellDark</c> in the window's XAML).
-    /// </summary>
-    void ApplyRowStyle()
-    {
-        ((DataGridTemplateColumn)ResultGrid.Columns[0]).CellTemplate = (DataTemplate)FindResource(IsDarkTheme ? "TickCellDark" : "TickCell");
-        var style = new Style(typeof(DataGridRow), ResultGrid.TryFindResource(typeof(DataGridRow)) as Style);
-        var header = new DataTrigger { Binding = new System.Windows.Data.Binding(nameof(RowView.IsHeader)), Value = true };
-        header.Setters.Add(new Setter(TemplateProperty, FindResource("HeaderRow")));
-        style.Triggers.Add(header);
-        ResultGrid.RowStyle = style;
+        ShowMapFixButton();
     }
 
     void OnCancel(object sender, RoutedEventArgs e) => CancelCheck();
-
-    /// <summary>
-    /// A header was clicked: opens or closes its file. The change waits until the click is over, as it rebuilds the
-    /// rows, the clicked one included.
-    /// </summary>
-    void OnHeaderClick(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { DataContext: RowView { Group: var group } })
-            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () => group.IsExpanded = !group.IsExpanded);
-    }
-
-    void OnExpandAll(object sender, RoutedEventArgs e) => rows.ExpandAll(true);
-
-    void OnCollapseAll(object sender, RoutedEventArgs e) => rows.ExpandAll(false);
 
     void OnCheckAgain(object sender, RoutedEventArgs e) => _ = RecheckAsync();
 
     void OnAddFiles(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Multiselect = true, Filter = Strings.Get("gui.flver_filter", culture) };
+        var dialog = new OpenFileDialog { Multiselect = true, Filter = Strings.Get("gui.add_filter", culture) };
         if (dialog.ShowDialog(this) == true)
             _ = CheckAsync(dialog.FileNames);
     }
@@ -208,12 +171,20 @@ internal partial class MainWindow : Window
     /// </summary>
     internal Func<int, MemoryLimit.Outcome> ApplyMemoryLimit { get; init; } = _ => MemoryLimit.Outcome.FromEnvironment;
 
+    /// <summary>
+    /// How Settings finds texconv's version (<see cref="SettingsWindow.TexconvVersion"/>); null keeps Settings' own,
+    /// which runs texconv. Tests give their own, so no window test runs a program.
+    /// </summary>
+    internal Func<string, string?>? TexconvVersion { get; init; }
+
     /// <summary>Raised when Settings has loaded, so a test can answer it as a user would.</summary>
     internal event Action<SettingsWindow>? SettingsOpened;
 
     void OnSettings(object sender, RoutedEventArgs e)
     {
-        var dialog = new SettingsWindow(settings, culture, systemCulture, system);
+        var dialog = TexconvVersion is { } version
+            ? new SettingsWindow(settings, culture, systemCulture, system) { TexconvVersion = version }
+            : new SettingsWindow(settings, culture, systemCulture, system);
         // A window can own a dialog only once it is shown (tests build windows they never show).
         if (IsVisible)
             dialog.Owner = this;

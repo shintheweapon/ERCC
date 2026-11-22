@@ -21,9 +21,11 @@ public sealed class CrashLog(string folder, Func<DateTime>? clock = null) : ICra
 {
     const int MaxSameName = 1000;
 
-    /// <summary>%LOCALAPPDATA%\ERConventionChecker\logs: the logs are about this machine, so they don't roam.</summary>
-    public static string DefaultFolder =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ERConventionChecker", "logs");
+    /// <summary>
+    /// %LOCALAPPDATA%\ERConventionChecker\logs (the logs are about this machine, so they don't roam), or the logs folder
+    /// in the folder <see cref="Settings.AppFolders.Variable"/> names.
+    /// </summary>
+    public static string DefaultFolder => Settings.AppFolders.LogsFolder(Environment.GetEnvironmentVariable);
 
     /// <summary>The folder the logs go to.</summary>
     public string Folder => folder;

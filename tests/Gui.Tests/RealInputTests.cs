@@ -74,17 +74,20 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
     static bool ShowsRowsOf(MainWindow window, FileGroup group) =>
         window.Rows.View.Cast<RowView>().Any(e => !e.IsHeader && e.Group == group);
 
-    /// <summary>Clicks a file's header twice: the first click closes the file, the second opens it again.</summary>
+    /// <summary>
+    /// Double-clicks a file's header twice (a single click highlights it since review round 3): the first double-click
+    /// closes the file, the second opens it again.
+    /// </summary>
     async Task HeaderClosesAndOpens(MainWindow window, FileGroup group, string step)
     {
         Assert.True(group.IsExpanded);
-        await RealMouse.Click(Header(window, group));
-        Report($"{step}, first click");
-        Assert.False(group.IsExpanded, $"{step}: the first click didn't close {group.File}");
+        await RealMouse.DoubleClick(Header(window, group));
+        Report($"{step}, first double-click");
+        Assert.False(group.IsExpanded, $"{step}: the first double-click didn't close {group.File}");
         Assert.False(ShowsRowsOf(window, group));
-        await RealMouse.Click(Header(window, group));
-        Report($"{step}, second click");
-        Assert.True(group.IsExpanded, $"{step}: the second click didn't open {group.File}");
+        await RealMouse.DoubleClick(Header(window, group));
+        Report($"{step}, second double-click");
+        Assert.True(group.IsExpanded, $"{step}: the second double-click didn't open {group.File}");
         Assert.True(ShowsRowsOf(window, group));
     }
 
@@ -206,6 +209,199 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
     });
 
     [ScreenshotFact]
+    public void ARealClickTicksALayoutFixInTheSaveDdsDialog() => Sta.Run(async () =>
+    {
+        var dialog = SaveDdsWindowTests.EveryPart(new AppSettings(), Core.Output.Text.English);
+        dialog.WindowStartupLocation = WindowStartupLocation.Manual;
+        dialog.Left = 40;
+        dialog.Top = 40;
+        dialog.Show();
+        Sta.Settle();
+        Assert.Equal("Save 1 image(s)", dialog.SaveButtonControl.Content);
+        await RealMouse.Click(dialog.LayoutBoxes[0]);
+        Assert.True(dialog.LayoutBoxes[0].IsChecked, "a real click didn't tick the layout fix");
+        Assert.Equal("Save 2 image(s)", dialog.SaveButtonControl.Content);
+        dialog.Close();
+    });
+
+    [ScreenshotFact]
+    public void RealClicksTickALayoutFixAndChooseASourceInTheMapFixDialog() => Sta.Run(async () =>
+    {
+        var dialog = MapFixWindowTests.EveryPart(new AppSettings(), Core.Output.Text.English);
+        dialog.WindowStartupLocation = WindowStartupLocation.Manual;
+        dialog.Left = 40;
+        dialog.Top = 40;
+        dialog.Show();
+        Sta.Settle();
+        Assert.Equal("Fix 0 file(s)", dialog.FixButtonControl.Content);
+        await RealMouse.Click(dialog.LayoutBoxes[0]);
+        Assert.True(dialog.LayoutBoxes[0].IsChecked, "a real click didn't tick the layout fix");
+        Assert.Equal("Fix 1 file(s)", dialog.FixButtonControl.Content);
+        var (_, useSource, _, skip) = dialog.Choices[0];
+        dialog.Scroller.ScrollToEnd();
+        useSource.BringIntoView();
+        Sta.Settle();
+        await RealMouse.Click(useSource);
+        Assert.True(useSource.IsChecked == true && skip.IsChecked == false, "a real click didn't choose the source image");
+        Assert.Equal("Fix 2 file(s)", dialog.FixButtonControl.Content);
+        dialog.Close();
+    });
+
+    [ScreenshotFact]
+    public void RealClicksOpenTheNormalMapsTabAndMoveTheReadTimeSlider() => Sta.Run(async () =>
+    {
+        // From 5 minutes (the third of six stops) the middle of the track is to the right, so the first click moves the
+        // thumb to 10 minutes; the thumb is then past the middle, so the second click moves it back.
+        var dialog = new SettingsWindow(new AppSettings(), Core.Output.Text.English, English, () => new SystemLook(false, false))
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40,
+            TexconvVersion = _ => null,
+        };
+        dialog.Show();
+        Sta.Settle();
+        await RealMouse.Click(dialog.TabItems[2]);
+        Assert.True(dialog.TabItems[2].IsSelected, "the click didn't open the Normal maps tab");
+        var limits = new List<int>();
+        for (int i = 0; i < 2; i++)
+        {
+            await RealMouse.Click(dialog.DecodeChoice.Control);
+            limits.Add(dialog.Result.DecodeTimeoutMinutes);
+        }
+        Assert.Equal(new[] { 10, 5 }, limits);
+        dialog.Close();
+    });
+
+    [ScreenshotFact]
+    public void RealClicksPickASourceAndCloseAndOpenAMapFile() => Sta.Run(async () =>
+    {
+        string dds = Path.Combine(samples.Folder, "a_n.dds"), image = Path.Combine(samples.Folder, "s.png");
+        File.WriteAllBytes(dds, Array.Empty<byte>());
+        File.WriteAllBytes(image, Array.Empty<byte>());
+        var window = new MainWindow(new FixedSource(Array.Empty<Core.Output.ResultsJson.FileOutcome>()), new AppSettings(),
+            Path.Combine(samples.Folder, "settings.json"), English, () => new SystemLook(false, false))
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40,
+            MapSource = new FixedSource(new[] { MapWindowTests.MapOutcome("a_n.dds"), MapWindowTests.MapOutcome("s.png") }),
+            PickSourceFile = () => image,
+        };
+        window.Show();
+        await window.CheckAsync(new[] { dds });
+        Sta.Settle();
+        Assert.Equal(1, window.TabShown);
+        // A row selected with the real mouse, then Pick source image... clicked.
+        var row = window.MapList.Rows.Items[0];
+        window.MapList.Grid.ScrollIntoView(row);
+        window.MapList.Grid.UpdateLayout();
+        await RealMouse.Click((DataGridRow)window.MapList.Grid.ItemContainerGenerator.ContainerFromItem(row));
+        Assert.True(window.PickSourceButton.IsEnabled, "a click on the DDS's row didn't enable Pick source image...");
+        await RealMouse.Click(window.PickSourceButton);
+        await window.LastPick!;
+        Assert.Contains(window.MapList.Rows.Entries, e => e.IsSourceLine);
+        // A double-click on the map's header closes its file.
+        var group = window.MapList.Rows.Groups[0];
+        var header = window.MapList.Rows.View.Cast<RowView>().Single(e => e.IsHeader && e.Group == group);
+        window.MapList.Grid.ScrollIntoView(header);
+        window.MapList.Grid.UpdateLayout();
+        await RealMouse.DoubleClick(RealMouse.Find<Button>((DataGridRow)window.MapList.Grid.ItemContainerGenerator.ContainerFromItem(header))!);
+        Sta.Settle();
+        Assert.False(group.IsExpanded);
+        window.Close();
+    });
+
+    /// <summary>
+    /// The lit preview's button with the real mouse: a map's row clicked, then Lit preview, opens the window (the app
+    /// doesn't turn on its opening by itself here). Its caption buttons are outside WPF's tree and are left to the
+    /// window's properties (MapPreviewWindowTests) and the hand run.
+    /// </summary>
+    [ScreenshotFact]
+    public void RealClicksOpenTheLitPreview() => Sta.Run(async () =>
+    {
+        string dds = Path.Combine(samples.Folder, "a_n.dds");
+        File.WriteAllBytes(dds, Array.Empty<byte>());
+        var window = new MainWindow(new FixedSource(Array.Empty<Core.Output.ResultsJson.FileOutcome>()), new AppSettings(),
+            Path.Combine(samples.Folder, "settings.json"), English, () => new SystemLook(false, false))
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40,
+            MapSource = new FixedSource(new[] { MapWindowTests.MapOutcome("a_n.dds") }),
+            MapPreviews = new FakePreviews(),
+        };
+        window.Show();
+        await window.CheckAsync(new[] { dds });
+        Sta.Settle();
+        var row = window.MapList.Rows.Items[0];
+        window.MapList.Grid.ScrollIntoView(row);
+        window.MapList.Grid.UpdateLayout();
+        await RealMouse.Click((DataGridRow)window.MapList.Grid.ItemContainerGenerator.ContainerFromItem(row));
+        Assert.Null(window.PreviewWindow);
+        Assert.True(window.PreviewButton.IsEnabled, "a click on the map's row didn't enable Lit preview");
+        await RealMouse.Click(window.PreviewButton);
+        if (window.LastPreview is { } read)
+            await read;
+        Sta.Settle();
+        Assert.NotNull(window.PreviewWindow);
+        Assert.Equal("a_n.dds", window.PreviewWindow!.LabelShown);
+        Assert.Equal(new[] { "Before the layout fix", "After the layout fix: green inverted" }, window.PreviewWindow.CaptionsShown);
+        window.Close();
+    });
+
+    /// <summary>
+    /// The lit preview's zoom with the real mouse (commit 2): two wheel notches over the first picture zoom both to
+    /// 1.25^2 = 1.5625, a drag moves both by its distance, and a double-click returns to the whole map.
+    /// </summary>
+    [ScreenshotFact]
+    public void RealWheelDragAndDoubleClickZoomTheLitPreview() => Sta.Run(async () =>
+    {
+        string dds = Path.Combine(samples.Folder, "a_n.dds");
+        File.WriteAllBytes(dds, Array.Empty<byte>());
+        var window = new MainWindow(new FixedSource(Array.Empty<Core.Output.ResultsJson.FileOutcome>()), new AppSettings(),
+            Path.Combine(samples.Folder, "settings.json"), English, () => new SystemLook(false, false))
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40,
+            MapSource = new FixedSource(new[] { MapWindowTests.MapOutcome("a_n.dds") }),
+            MapPreviews = new FakePreviews { Answer = (_, fix) => FakePreviews.Bump(fix) },
+        };
+        window.Show();
+        await window.CheckAsync(new[] { dds });
+        Sta.Settle();
+        window.MapList.Grid.SelectedItem = window.MapList.Rows.Items[0];
+        Sta.Settle();
+        await RealMouse.Click(window.PreviewButton);
+        if (window.LastPreview is { } read)
+            await read;
+        Sta.Settle();
+        var preview = window.PreviewWindow!;
+        var box = preview.PictureBoxes[0];
+        await RealMouse.Wheel(box, 2);
+        Assert.Equal(1.5625, preview.ZoomScale);
+        var before = preview.PictureTransforms[0].Value;
+        await RealMouse.Drag(box, new Vector(-40, -30));
+        var after = preview.PictureTransforms[0].Value;
+        // The pointer lands on whole pixels, so the distance is checked to within a DIP.
+        Assert.InRange(after.OffsetX - before.OffsetX, -41, -39);
+        Assert.InRange(after.OffsetY - before.OffsetY, -31, -29);
+        Assert.Same(preview.PictureTransforms[0], preview.PictureTransforms[1]);
+        await RealMouse.DoubleClick(box);
+        Assert.Equal(1, preview.ZoomScale);
+        window.Close();
+    });
+
+    [ScreenshotFact]
+    public void RealClicksOpenEachOfTheMainWindowsTabs() => Sta.Run(async () =>
+    {
+        foreach (var theme in new[] { AppSettings.LightTheme, AppSettings.DarkTheme })
+        {
+            var window = await Shown(theme: theme);
+            var tabs = ((System.Windows.Controls.TabControl)window.FindName("Tabs")).Items.Cast<System.Windows.Controls.TabItem>().ToList();
+            foreach (int i in new[] { 1, 0 })
+            {
+                await RealMouse.Click(tabs[i]);
+                Assert.True(tabs[i].IsSelected, $"{theme}: the click didn't open {tabs[i].Header}");
+            }
+            window.Close();
+        }
+    });
+
+    [ScreenshotFact]
     public void TheRealWheelScrollsALongListBothWaysAndLeavesEveryFileOpen() => Sta.Run(async () =>
     {
         var window = await Shown(Samples.ManyOutcomes(20));
@@ -246,7 +442,7 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
     /// </summary>
     static (Color Fill, Color Text, double Bar, Color BarColour) LookOf(MainWindow window, RowView entry) => LookOf(Container(window, entry));
 
-    static (Color Fill, Color Text, double Bar, Color BarColour) LookOf(DataGridRow row)
+    internal static (Color Fill, Color Text, double Bar, Color BarColour) LookOf(DataGridRow row)
     {
         var cells = RealMouse.FindAll<DataGridCell>(row).ToList();
         if (cells.Count == 0)
@@ -396,18 +592,23 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
         window.Close();
     });
 
+    /// <summary>
+    /// A header invoked through its automation peer (Enter, Space or a screen reader) highlights it, as a click does
+    /// since review round 3, and leaves its file open; each file opens and closes by a double-click, all of them by
+    /// Expand all and Collapse all.
+    /// </summary>
     [Fact]
-    public void AHeaderInvokedThroughItsAutomationPeerClosesAndOpensItsFile() => Sta.Run(async () =>
+    public void AHeaderInvokedThroughItsAutomationPeerHighlightsIt() => Sta.Run(async () =>
     {
         var window = await Shown();
-        var group = window.Rows.Groups[0];
-        foreach (bool open in new[] { false, true })
+        foreach (var group in window.Rows.Groups.Take(2))
         {
             // Invoke queues the click on the dispatcher, so the dispatcher runs before the check.
             ((IInvokeProvider)new ButtonAutomationPeer(Header(window, group))).Invoke();
             Sta.Settle();
-            Assert.Equal(open, group.IsExpanded);
-            Assert.Equal(open, ShowsRowsOf(window, group));
+            Assert.Equal(new object[] { window.Rows.Entries.First(e => e.IsHeader && e.Group == group) }, window.Grid.SelectedItems.Cast<object>());
+            Assert.True(group.IsExpanded);
+            Assert.True(ShowsRowsOf(window, group));
         }
         window.Close();
     });

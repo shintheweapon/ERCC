@@ -21,9 +21,26 @@ public enum ReadErrorKind
     TooLarge,
     /// <summary>
     /// Reading or checking the file needed more memory than the memory limit allows
-    /// (<see cref="Diagnostics.MemoryLimit"/>); the other files go on.
+    /// (<see cref="Diagnostics.MemoryLimit"/>); the other files go on. For a normal map, also texconv running out of
+    /// memory under the same limit.
     /// </summary>
     OutOfMemory,
+    // The kinds below are for normal maps (phase 5a). The enum stays in this namespace although it now covers maps
+    // too: moving it would edit seven files with no change in behaviour.
+    /// <summary>A normal map, but no texconv is set, or the path set doesn't name a file.</summary>
+    NoTexconv,
+    /// <summary>texconv can't read the file as an image (HRESULT 88982F50).</summary>
+    NotImage,
+    /// <summary>The file doesn't start with a DDS header, or the header is damaged.</summary>
+    NotDds,
+    /// <summary>The DDS is shorter than its header says.</summary>
+    Truncated,
+    /// <summary>The DDS is a cubemap, a volume or an array, not one 2D texture.</summary>
+    Not2D,
+    /// <summary>texconv failed for another reason; the message gives its HRESULT or exit code.</summary>
+    TexconvFailed,
+    /// <summary>texconv took longer than its time limit and was stopped.</summary>
+    TexconvTimedOut,
 }
 
 /// <summary>A FLVER file that could not be read, with why and the reader's message.</summary>

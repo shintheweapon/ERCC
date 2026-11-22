@@ -109,9 +109,9 @@ public sealed class VersionWindowTests : IDisposable
         Assert.Equal("cape.flver  0x20010", FixDialog.Label(box));
         Assert.False(box.IsChecked);
         Assert.Equal(new[] { "cape.flver  0x20010", "  mesh 2  Winding order (front face): reversed the winding order (face sets: 1, triangles: 4)" }, dialog.VersionLines);
-        Assert.Equal("Fix 1 files", dialog.FixButtonControl.Content);
+        Assert.Equal("Fix 1 file(s)", dialog.FixButtonControl.Content);
         Toggle(box);
-        Assert.Equal("Fix 2 files", dialog.FixButtonControl.Content);
+        Assert.Equal("Fix 2 file(s)", dialog.FixButtonControl.Content);
         Assert.Equal(new[] { @"samples\cape.flver" }, dialog.ConfirmedVersionFiles);
         dialog.Close();
     });
@@ -135,7 +135,7 @@ public sealed class VersionWindowTests : IDisposable
         await window.FixSelectedAsync();
         Assert.Equal(oddBefore, File.ReadAllBytes(odd));
         Assert.Single(Directory.GetFiles(Path.Combine(samples.Folder, "_backup"), "*.flver", SearchOption.AllDirectories));
-        Assert.Equal("1 files fixed, 0 not fixed; originals in _backup next to each file", window.StatusText);
+        Assert.Equal("1 file(s) fixed, 0 not fixed; originals in _backup next to each file", window.StatusText);
 
         // Again with the tick on: the odd file is fixed too.
         Invoke(window.SelectButtons.Single(b => b.Rule.Id == "failing").Button);

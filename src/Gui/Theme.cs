@@ -130,7 +130,20 @@ static class Theme
             return;
         int value = dark ? 1 : 0;
         _ = DwmSetWindowAttribute(handle, DwmUseImmersiveDarkMode, ref value, sizeof(int));
+        // A shown window kept its caption's old colour until its activation changed (found by the part 3 hand run;
+        // SWP_FRAMECHANGED didn't redraw it). Telling the frame it is inactive, then as it really is, draws it again.
+        bool active = GetForegroundWindow() == handle;
+        SendMessage(handle, WmNcActivate, (IntPtr)(active ? 0 : 1), IntPtr.Zero);
+        SendMessage(handle, WmNcActivate, (IntPtr)(active ? 1 : 0), IntPtr.Zero);
     }
+
+    const int WmNcActivate = 0x0086;
+
+    [DllImport("user32.dll")]
+    static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    static extern IntPtr SendMessage(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam);
 
     const int DwmUseImmersiveDarkMode = 20;
 

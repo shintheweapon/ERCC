@@ -52,6 +52,22 @@ public sealed class CliFixTests : IDisposable
         ? Directory.GetFiles(Path.Combine(folder, "_backup"), "*", SearchOption.AllDirectories)
         : Array.Empty<string>();
 
+    // ---- Part 6: a file of a type the tool doesn't check ----
+
+    [Fact]
+    public void AJpgNamedWithAFlverGetsOneLineAndTheFlverIsPreviewed()
+    {
+        string jpg = Path.Combine(folder, "img.jpg");
+        File.WriteAllBytes(jpg, CliTests.JpegStart);
+        var path = WriteFlver();
+        var (code, output, err) = Run("fix", jpg, path, "--dry-run");
+        Assert.Equal(CliApp.Error, code);
+        Assert.Contains("img.jpg: Not supported: the tool checks .flver files and normal maps in DDS, PNG, TGA or TIF format.", err);
+        Assert.DoesNotContain("img.jpg", output);
+        Assert.Contains("X.flver", output);
+        Assert.Contains("1 file(s): 1 would be fixed", output);
+    }
+
     // ---- A fix, and a second run ----
 
     [Fact]
@@ -68,7 +84,7 @@ public sealed class CliFixTests : IDisposable
         var backup = Assert.Single(Backups());
         Assert.Equal(original, File.ReadAllBytes(backup));
         Assert.NotEqual(original, File.ReadAllBytes(path));
-        Assert.Contains("1 files: 1 fixed, 0 with nothing to change, 0 not fixed", output);
+        Assert.Contains("1 file(s): 1 fixed, 0 with nothing to change, 0 not fixed", output);
     }
 
     [Fact]
@@ -81,7 +97,7 @@ public sealed class CliFixTests : IDisposable
         Assert.Contains("nothing to change", output);
         // The backup folder is skipped, so the backup isn't fixed or listed.
         Assert.Single(Backups());
-        Assert.Contains("1 files: 0 fixed, 1 with nothing to change, 0 not fixed", output);
+        Assert.Contains("1 file(s): 0 fixed, 1 with nothing to change, 0 not fixed", output);
     }
 
     // ---- The dry run ----
@@ -96,7 +112,7 @@ public sealed class CliFixTests : IDisposable
         Assert.Empty(Backups());
         Assert.Contains("Winding order (front face)  would fix: ", output);
         Assert.DoesNotContain("backup:", output);
-        Assert.Contains("1 files: 1 would be fixed, 0 with nothing to change, 0 would not be fixed", output);
+        Assert.Contains("1 file(s): 1 would be fixed, 0 with nothing to change, 0 would not be fixed", output);
         Assert.EndsWith("Nothing was written. To fix these files, run the same command without --dry-run." + Environment.NewLine, output);
         // The exit code is check's on the file as it is.
         Assert.Equal(Run("check", path).Code, code);
@@ -231,7 +247,7 @@ public sealed class CliFixTests : IDisposable
         Assert.Equal(CliApp.Error, code);
         Assert.Contains("not fixed: the file is read-only", output);
         Assert.Equal(original, File.ReadAllBytes(path));
-        Assert.Contains("1 files: 0 fixed, 0 with nothing to change, 1 not fixed", output);
+        Assert.Contains("1 file(s): 0 fixed, 0 with nothing to change, 1 not fixed", output);
     }
 
     [Fact]

@@ -5,55 +5,110 @@
         SizeToContent="WidthAndHeight" ResizeMode="NoResize" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
   <Window.Resources>
-    <Style x:Key="Heading" TargetType="TextBlock">
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Margin" Value="0,14,0,6" />
-    </Style>
-    <Style x:Key="Note" TargetType="TextBlock">
-      <Setter Property="TextWrapping" Value="Wrap" />
-      <Setter Property="MaxWidth" Value="460" />
-      <Setter Property="HorizontalAlignment" Value="Left" />
-      <Setter Property="Margin" Value="0,6,0,0" />
-      <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-    </Style>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Styles.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <Style x:Key="Heading" TargetType="TextBlock">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Margin" Value="0,14,0,6" />
+      </Style>
+      <Style x:Key="Note" TargetType="TextBlock">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="MaxWidth" Value="460" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Margin" Value="0,6,0,0" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+      </Style>
+    </ResourceDictionary>
   </Window.Resources>
-  <StackPanel Margin="20,6,20,16" Width="480">
-    <TextBlock x:Name="LanguageHeading" Style="{StaticResource Heading}" />
-    <ComboBox x:Name="LanguageBox" Width="220" HorizontalAlignment="Left" />
-    <TextBlock x:Name="ThemeHeading" Style="{StaticResource Heading}" />
-    <ComboBox x:Name="ThemeBox" Width="220" HorizontalAlignment="Left" />
-    <TextBlock x:Name="TexconvHeading" Style="{StaticResource Heading}" />
-    <DockPanel>
-      <Button x:Name="BrowseButton" DockPanel.Dock="Right" Margin="8,0,0,0" Click="OnBrowse" />
-      <TextBox x:Name="TexconvBox" />
-    </DockPanel>
-    <TextBlock x:Name="TexconvNote" Style="{StaticResource Note}" />
-    <TextBlock x:Name="WarningsHeading" Style="{StaticResource Heading}" />
-    <CheckBox x:Name="DdsWarning" />
-    <TextBlock x:Name="SecondTangentHeading" Style="{StaticResource Heading}" />
-    <StackPanel x:Name="SecondTangentChoices">
-      <RadioButton x:Name="SecondTangentAlways" GroupName="SecondTangent" Margin="0,0,0,4">
-        <TextBlock TextWrapping="Wrap" MaxWidth="440" />
-      </RadioButton>
-      <RadioButton x:Name="SecondTangentMatched" GroupName="SecondTangent" Margin="0,0,0,4">
-        <TextBlock TextWrapping="Wrap" MaxWidth="440" />
-      </RadioButton>
-      <RadioButton x:Name="SecondTangentLeave" GroupName="SecondTangent">
-        <TextBlock TextWrapping="Wrap" MaxWidth="440" />
-      </RadioButton>
-    </StackPanel>
-    <TextBlock x:Name="SecondTangentNote" Style="{StaticResource Note}" />
-    <StackPanel Orientation="Horizontal" Margin="0,14,0,6">
-      <TextBlock x:Name="MemoryHeading" FontWeight="SemiBold" />
-      <TextBlock x:Name="MemoryValue" Margin="8,0,0,0" />
-    </StackPanel>
-    <Slider x:Name="MemoryLimitSlider" Minimum="0" Maximum="5" TickFrequency="1" IsSnapToTickEnabled="True"
-            TickPlacement="BottomRight" SmallChange="1" LargeChange="1" Width="440" HorizontalAlignment="Left" />
-    <!-- One label under each tick; placed in code from the slider's track (PlaceMemoryLabels). -->
-    <Canvas x:Name="MemoryLabels" Width="440" Height="18" HorizontalAlignment="Left" />
-    <TextBlock x:Name="MemoryNote" Style="{StaticResource Note}" />
-    <TextBlock x:Name="BackupsHeading" Style="{StaticResource Heading}" />
-    <TextBlock x:Name="BackupNote" Style="{StaticResource Note}" />
+  <StackPanel Margin="20,10,20,16" Width="480">
+    <TabControl x:Name="Tabs" BorderThickness="1" Padding="8" BorderBrush="{DynamicResource ControlElevationBorderBrush}"
+                Background="{DynamicResource SolidBackgroundFillColorTertiaryBrush}">
+      <!-- General: language, theme, memory limit, backups. -->
+      <TabItem x:Name="GeneralTab" Style="{StaticResource FolderTab}">
+        <StackPanel x:Name="GeneralPage">
+          <TextBlock x:Name="LanguageHeading" Style="{StaticResource Heading}" />
+          <ComboBox x:Name="LanguageBox" Width="220" HorizontalAlignment="Left" />
+          <TextBlock x:Name="ThemeHeading" Style="{StaticResource Heading}" />
+          <ComboBox x:Name="ThemeBox" Width="220" HorizontalAlignment="Left" />
+          <StackPanel Orientation="Horizontal" Margin="0,14,0,6">
+            <TextBlock x:Name="MemoryHeading" FontWeight="SemiBold" />
+            <TextBlock x:Name="MemoryValue" Margin="8,0,0,0" />
+          </StackPanel>
+          <Slider x:Name="MemoryLimitSlider" TickFrequency="1" IsSnapToTickEnabled="True"
+                  TickPlacement="BottomRight" SmallChange="1" LargeChange="1" Width="440" HorizontalAlignment="Left" />
+          <!-- One label under each tick; placed in code from the slider's track (ChoiceSlider). -->
+          <Canvas x:Name="MemoryLabels" Width="440" Height="18" HorizontalAlignment="Left" />
+          <TextBlock x:Name="MemoryNote" Style="{StaticResource Note}" />
+          <TextBlock x:Name="BackupsHeading" Style="{StaticResource Heading}" />
+          <TextBlock x:Name="BackupNote" Style="{StaticResource Note}" />
+        </StackPanel>
+      </TabItem>
+      <!-- FLVER fixes: the second tangent. -->
+      <TabItem x:Name="FlverTab" Style="{StaticResource FolderTab}">
+        <StackPanel x:Name="FlverPage">
+          <TextBlock x:Name="SecondTangentHeading" Style="{StaticResource Heading}" />
+          <StackPanel x:Name="SecondTangentChoices">
+            <RadioButton x:Name="SecondTangentAlways" GroupName="SecondTangent" Margin="0,0,0,4">
+              <TextBlock TextWrapping="Wrap" MaxWidth="440" />
+            </RadioButton>
+            <RadioButton x:Name="SecondTangentMatched" GroupName="SecondTangent" Margin="0,0,0,4">
+              <TextBlock TextWrapping="Wrap" MaxWidth="440" />
+            </RadioButton>
+            <RadioButton x:Name="SecondTangentLeave" GroupName="SecondTangent">
+              <TextBlock TextWrapping="Wrap" MaxWidth="440" />
+            </RadioButton>
+          </StackPanel>
+          <TextBlock x:Name="SecondTangentNote" Style="{StaticResource Note}" />
+        </StackPanel>
+      </TabItem>
+      <!-- Normal maps: texconv, the output format, the BC7 encoder, the time limits, the warnings. -->
+      <TabItem x:Name="MapsTab" Style="{StaticResource FolderTab}">
+        <StackPanel x:Name="MapsPage">
+          <TextBlock x:Name="TexconvHeading" Style="{StaticResource Heading}" />
+          <DockPanel>
+            <Button x:Name="BrowseButton" DockPanel.Dock="Right" Margin="8,0,0,0" Click="OnBrowse" />
+            <TextBox x:Name="TexconvBox" />
+          </DockPanel>
+          <TextBlock x:Name="TexconvVersionText" Style="{StaticResource Note}" />
+          <TextBlock x:Name="TexconvNote" Style="{StaticResource Note}" />
+          <TextBlock x:Name="MapFormatHeading" Style="{StaticResource Heading}" />
+          <RadioButton x:Name="MapFormatRgba32" GroupName="MapFormat" Margin="0,0,0,4">
+            <TextBlock TextWrapping="Wrap" MaxWidth="440" />
+          </RadioButton>
+          <RadioButton x:Name="MapFormatBc7" GroupName="MapFormat">
+            <TextBlock TextWrapping="Wrap" MaxWidth="440" />
+          </RadioButton>
+          <TextBlock x:Name="EncoderHeading" Style="{StaticResource Heading}" />
+          <RadioButton x:Name="EncoderCpu" GroupName="Encoder" Margin="0,0,0,4">
+            <TextBlock TextWrapping="Wrap" MaxWidth="440" />
+          </RadioButton>
+          <RadioButton x:Name="EncoderGpu" GroupName="Encoder">
+            <TextBlock TextWrapping="Wrap" MaxWidth="440" />
+          </RadioButton>
+          <TextBlock x:Name="EncoderNote" Style="{StaticResource Note}" />
+          <StackPanel Orientation="Horizontal" Margin="0,14,0,6">
+            <TextBlock x:Name="DecodeHeading" FontWeight="SemiBold" />
+            <TextBlock x:Name="DecodeValue" Margin="8,0,0,0" />
+          </StackPanel>
+          <Slider x:Name="DecodeSlider" TickFrequency="1" IsSnapToTickEnabled="True"
+                  TickPlacement="BottomRight" SmallChange="1" LargeChange="1" Width="440" HorizontalAlignment="Left" />
+          <Canvas x:Name="DecodeLabels" Width="440" Height="18" HorizontalAlignment="Left" />
+          <StackPanel Orientation="Horizontal" Margin="0,10,0,6">
+            <TextBlock x:Name="EncodeHeading" FontWeight="SemiBold" />
+            <TextBlock x:Name="EncodeValue" Margin="8,0,0,0" />
+          </StackPanel>
+          <Slider x:Name="EncodeSlider" TickFrequency="1" IsSnapToTickEnabled="True"
+                  TickPlacement="BottomRight" SmallChange="1" LargeChange="1" Width="440" HorizontalAlignment="Left" />
+          <Canvas x:Name="EncodeLabels" Width="440" Height="18" HorizontalAlignment="Left" />
+          <TextBlock x:Name="TimeNote" Style="{StaticResource Note}" />
+          <TextBlock x:Name="WarningsHeading" Style="{StaticResource Heading}" />
+          <CheckBox x:Name="DdsWarning" Margin="0,0,0,4" />
+          <CheckBox x:Name="LargeMapWarning" />
+        </StackPanel>
+      </TabItem>
+    </TabControl>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
       <Button x:Name="OkButton" IsDefault="True" MinWidth="90" Margin="0,0,8,0" Click="OnOk" />
       <Button x:Name="CancelButton" IsCancel="True" MinWidth="90" />

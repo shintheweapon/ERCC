@@ -15,14 +15,36 @@ public static class FileDiscovery
     /// Inside a folder named, files under a <see cref="Backup.FolderName"/> folder are skipped; a file named directly
     /// is kept.
     /// </summary>
-    public static List<string> FlverFiles(IEnumerable<string> inputs)
+    public static List<string> FlverFiles(IEnumerable<string> inputs) =>
+        Find(inputs, p => p.EndsWith(".flver", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// The normal maps named or found under the folders named, by the same rules as <see cref="FlverFiles"/>: in a
+    /// folder, every <c>*_n.dds</c> (as er_conventions' <c>normal_maps</c>); a file named directly is kept.
+    /// </summary>
+    public static List<string> NormalMapFiles(IEnumerable<string> inputs) =>
+        Find(inputs, p => p.EndsWith("_n.dds", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// The images <c>ercc to-dds</c> takes: the files named directly, and <c>*_n.png</c>, <c>*_n.tga</c>, <c>*_n.tif</c>
+    /// and <c>*_n.tiff</c> under the folders named, one per file name, as <see cref="NormalMapFiles"/>.
+    /// </summary>
+    public static List<string> NormalMapImages(IEnumerable<string> inputs) =>
+        Find(inputs, p => new[] { "_n.png", "_n.tga", "_n.tif", "_n.tiff" }.Any(end => p.EndsWith(end, StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>
+    /// The files named directly and found under the folders named (recursively, skipping backup folders) that
+    /// <paramref name="wanted"/> takes, one per file name (case ignored): the first in sorted order. The name is the key
+    /// on purpose: the game's folders hold copies of one file under one name. Every later step uses the full path.
+    /// </summary>
+    static List<string> Find(IEnumerable<string> inputs, Func<string, bool> wanted)
     {
         var found = new List<string>();
         foreach (var input in inputs)
         {
             if (Directory.Exists(input))
                 found.AddRange(Directory.EnumerateFiles(input, "*", SearchOption.AllDirectories)
-                    .Where(p => p.EndsWith(".flver", StringComparison.OrdinalIgnoreCase) && !InBackup(input, p)));
+                    .Where(p => wanted(p) && !InBackup(input, p)));
             else
                 found.Add(input);
         }
@@ -39,12 +61,12 @@ public static class FileDiscovery
 
     /// <summary>
     /// Every check's results for one file, or the message when the file can't be read, with the hash of the bytes
-    /// checked (null when they couldn't be read). It never throws for the file (<see cref="Guarded"/>).
+    /// checked (null when they couldn't be read). It never throws for the file (<see cref="FileGuard.Guarded"/>).
     /// </summary>
     public static ResultsJson.FileOutcome Check(string path)
     {
         byte[]? bytes = null;
-        var read = Guarded(Path.GetFileName(path), null, () =>
+        var read = FileGuard.Guarded(Path.GetFileName(path), null, () =>
         {
             bytes = FlverSource.ReadBytes(path);
             return null;
@@ -53,53 +75,11 @@ public static class FileDiscovery
     }
 
     /// <summary>Every check's results for a file's bytes already read, with their hash; never throws for the file.</summary>
-    public static ResultsJson.FileOutcome Check(string fileName, byte[] bytes) => Guarded(fileName, bytes, () =>
+    public static ResultsJson.FileOutcome Check(string fileName, byte[] bytes) => FileGuard.Guarded(fileName, bytes, () =>
     {
         Guard.ThrowIfFault(fileName);
         Guard.Hook(fileName, "check");
         var flver = FlverSource.FromBytes(fileName, bytes);
         return new(flver.FileName, flver.Version, CheckRegistry.Run(flver).ToList(), null) { ContentHash = ContentHash.Of(bytes) };
     })!;
-
-    /// <summary>
-    /// Runs <paramref name="body"/> for one file, so that nothing it throws stops the run: a file that can't be read
-    /// gives its reason; running out of memory gives <see cref="ReadErrorKind.OutOfMemory"/>, after
-    /// <see cref="MemoryLimit.Reclaim"/> so the next file gets the memory back; any other unexpected error gives a <see cref="ReadErrorKind.Internal"/>
-    /// outcome carrying the exception, for the caller to log.
-    /// </summary>
-    static ResultsJson.FileOutcome? Guarded(string fileName, byte[]? bytes, Func<ResultsJson.FileOutcome?> body)
-    {
-        try
-        {
-            return body();
-        }
-        catch (FlverReadException e)
-        {
-            return Unread(e, bytes);
-        }
-        catch (OutOfMemoryException e)
-        {
-            // What the file held is garbage now; without reclaiming it, the next file can run out as well.
-            MemoryLimit.Reclaim();
-            return Failed(fileName, bytes, ReadErrorKind.OutOfMemory, e.Message);
-        }
-        catch (Exception e) when (Guard.IsUnexpected(e))
-        {
-            return Failed(fileName, bytes, ReadErrorKind.Internal, e.Message) with { Error = e };
-        }
-    }
-
-    static ResultsJson.FileOutcome Unread(FlverReadException e, byte[]? bytes) =>
-        new(e.FileName, null, Array.Empty<CheckResult>(), e.ReaderMessage)
-        {
-            ReadErrorKind = e.Kind,
-            ContentHash = bytes is null ? null : ContentHash.Of(bytes),
-        };
-
-    static ResultsJson.FileOutcome Failed(string fileName, byte[]? bytes, ReadErrorKind kind, string message) =>
-        new(fileName, null, Array.Empty<CheckResult>(), message)
-        {
-            ReadErrorKind = kind,
-            ContentHash = bytes is null ? null : ContentHash.Of(bytes),
-        };
 }

@@ -84,6 +84,9 @@ sealed class FilterHeader : DockPanel
 
     internal Popup DropDown => popup;
 
+    /// <summary>The title's text block and the funnel, so a test can check the title fits beside the funnel.</summary>
+    internal (TextBlock Title, ToggleButton Funnel) Parts => (title, funnel);
+
     /// <summary>Shows the funnel as on or off, from the filter itself.</summary>
     public void ShowState()
     {

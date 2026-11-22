@@ -254,7 +254,7 @@ public sealed class SameNameWindowTests : IDisposable
         for (int i = 0; i < 200 && window.IsChecking; i++)
             await Task.Delay(50);
         Sta.Settle();
-        Assert.Equal("1 files fixed, 1 not fixed; originals in _backup next to each file", window.StatusText);
+        Assert.Equal("1 file(s) fixed, 1 not fixed; originals in _backup next to each file", window.StatusText);
         Assert.Contains("the file changed since it was checked", Assert.Single(messages));
         Assert.Single(Directory.GetDirectories(Path.Combine(a, "_backup")));
         window.Close();

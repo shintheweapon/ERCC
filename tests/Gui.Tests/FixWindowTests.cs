@@ -97,7 +97,7 @@ public sealed class FixWindowTests : IDisposable
     // ---- The dialog ----
 
     /// <summary>A preview with every part: a file that will change, a refused file, and items with nothing to do.</summary>
-    static (IReadOnlyList<FileFixReport> Preview, IReadOnlyList<CheckResult> Inconclusive) EveryPart()
+    internal static (IReadOnlyList<FileFixReport> Preview, IReadOnlyList<CheckResult> Inconclusive) EveryPart()
     {
         var body = new FileFixReport(@"samples\body.flver", FileFixStatus.WouldWrite, null, null, new[]
         {
@@ -156,7 +156,7 @@ public sealed class FixWindowTests : IDisposable
             "locked.flver: the file is read-only",
         }, dialog.WontBeFixedLines);
         Assert.Contains("Always copy the first tangent into the second tangent (default)", dialog.SettingsLine);
-        Assert.Equal("Fix 2 files", dialog.FixButtonControl.Content);
+        Assert.Equal("Fix 2 file(s)", dialog.FixButtonControl.Content);
         dialog.Close();
     });
 
@@ -173,10 +173,10 @@ public sealed class FixWindowTests : IDisposable
         dialog.Show();
         Sta.Settle();
         Assert.Empty(dialog.WillBeFixedLines);
-        Assert.Equal("Fix 0 files", dialog.FixButtonControl.Content);
+        Assert.Equal("Fix 0 file(s)", dialog.FixButtonControl.Content);
         Assert.False(dialog.FixButtonControl.IsEnabled);
         Toggle(Assert.Single(dialog.InconclusiveBoxes));
-        Assert.Equal("Fix 1 files", dialog.FixButtonControl.Content);
+        Assert.Equal("Fix 1 file(s)", dialog.FixButtonControl.Content);
         Assert.True(dialog.FixButtonControl.IsEnabled);
         Assert.Equal(new[] { (@"samples\cape.flver", 0, "winding") }, dialog.ConfirmedInconclusive);
         dialog.Close();
@@ -240,7 +240,7 @@ public sealed class FixWindowTests : IDisposable
         var backup = Assert.Single(Directory.GetFiles(Path.Combine(samples.Folder, "_backup"), "real.flver", SearchOption.AllDirectories));
         Assert.Equal(original, File.ReadAllBytes(backup));
         Assert.Equal(Verdict.Pass, window.Rows.Items.Single(r => r.Row.Result?.CheckId == "winding").Row.Result!.Verdict);
-        Assert.Equal("1 files fixed, 0 not fixed; originals in _backup next to each file", window.StatusText);
+        Assert.Equal("1 file(s) fixed, 0 not fixed; originals in _backup next to each file", window.StatusText);
         Assert.Equal(0, window.Rows.TickedCount);
     });
 
@@ -279,7 +279,7 @@ public sealed class FixWindowTests : IDisposable
         Answer(window, dialog =>
         {
             wont = dialog.WontBeFixedLines.ToList();
-            Assert.Equal("Fix 0 files", dialog.FixButtonControl.Content);
+            Assert.Equal("Fix 0 file(s)", dialog.FixButtonControl.Content);
             Invoke(dialog.CancelButtonControl);
         });
         await window.FixSelectedAsync();
@@ -305,7 +305,7 @@ public sealed class FixWindowTests : IDisposable
         });
         await window.FixSelectedAsync();
         Assert.Equal("These files weren't fixed:\nreal.flver: the file is read-only", message);
-        Assert.Equal("0 files fixed, 1 not fixed; originals in _backup next to each file", window.StatusText);
+        Assert.Equal("0 file(s) fixed, 1 not fixed; originals in _backup next to each file", window.StatusText);
     });
 
     // ---- Every kind of row, and a long list ----

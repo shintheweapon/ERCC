@@ -6,195 +6,25 @@
         Width="1200" Height="680" MinWidth="820" MinHeight="460"
         WindowStartupLocation="CenterScreen" AllowDrop="True">
   <Window.Resources>
-    <BooleanToVisibilityConverter x:Key="Visible" />
-    <local:NonEmptyToVisible x:Key="NonEmpty" />
-
-    <!-- Tabs as plain text: the selected one is underlined in the accent colour. -->
-    <Style x:Key="PlainTab" TargetType="TabItem">
-      <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="TabItem">
-            <Border x:Name="Line" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,2"
-                    Padding="2,4,2,6" Margin="0,0,24,0">
-              <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" />
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="Line" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-              </Trigger>
-              <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-
-    <!-- Cell text: centred vertically, cut with an ellipsis. -->
-    <Style x:Key="CellText" TargetType="TextBlock">
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="Margin" Value="6,0" />
-      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-    </Style>
-    <Style x:Key="DetailText" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
-      <Setter Property="ToolTip" Value="{Binding DetailTip}" />
-    </Style>
-    <Style x:Key="MeshText" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
-      <Setter Property="ToolTip" Value="{Binding Mesh}" />
-    </Style>
-
-    <DataTemplate x:Key="TickCell">
-      <CheckBox IsChecked="{Binding IsTicked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                Visibility="{Binding CanTick, Converter={StaticResource Visible}}"
-                HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="0" Padding="0" />
-    </DataTemplate>
-
-    <!--
-      The tick cell in the dark theme: the same tick box, plus a bar in the accent colour on the left while the row is
-      selected (the dark selection fill is subtle, so the bar marks it). It is drawn inside the fixed-width cell: a
-      border on the row widened it past the grid, and Fluent's cell template ignores the cell's own border.
-    -->
-    <DataTemplate x:Key="TickCellDark">
-      <Grid>
-        <Rectangle x:Name="SelectionBar" Width="3" HorizontalAlignment="Left" Visibility="Collapsed"
-                   Fill="{DynamicResource AccentFillColorDefaultBrush}" />
-        <CheckBox IsChecked="{Binding IsTicked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                  Visibility="{Binding CanTick, Converter={StaticResource Visible}}"
-                  HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="0" Padding="0" />
-      </Grid>
-      <DataTemplate.Triggers>
-        <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True">
-          <Setter TargetName="SelectionBar" Property="Visibility" Value="Visible" />
-        </DataTrigger>
-      </DataTemplate.Triggers>
-    </DataTemplate>
-
-    <!-- A small count tag in a group header, hidden when its text is empty. -->
-    <Style x:Key="GroupTag" TargetType="Border">
-      <Setter Property="CornerRadius" Value="9" />
-      <Setter Property="Padding" Value="8,1" />
-      <Setter Property="Margin" Value="8,0,0,0" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-
-    <!--
-      A file's header row: an arrow, the file name and its counts; a click opens or closes the file. A plain button's
-      Click handler does it. The button holds no state of its own: a two-way binding here would join the row's binding
-      group, which holds the new value until the row commits an edit, and a toggle button's Checked and Unchecked fire
-      when a scrolled row is reused for another file.
-    -->
-    <ControlTemplate x:Key="HeaderRow" TargetType="DataGridRow">
-      <Border Background="{TemplateBinding Background}" BorderThickness="0,0,0,1"
-              BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
-        <Button Click="OnHeaderClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Cursor="Hand">
-          <Button.Template>
-            <ControlTemplate TargetType="Button">
-              <Border Background="Transparent" Padding="10,0">
-                <ContentPresenter VerticalAlignment="Center" />
-              </Border>
-            </ControlTemplate>
-          </Button.Template>
-          <StackPanel Orientation="Horizontal">
-            <TextBlock x:Name="Arrow" Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="10"
-                       VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-            <TextBlock Text="{Binding Group.Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
-            <Border Style="{StaticResource GroupTag}" Background="{DynamicResource Tag.Fail.Back}"
-                    Visibility="{Binding Group.FailText, Converter={StaticResource NonEmpty}}">
-              <TextBlock Text="{Binding Group.FailText}" Foreground="{DynamicResource Tag.Fail.Fore}" />
-            </Border>
-            <Border Style="{StaticResource GroupTag}" Background="{DynamicResource Tag.Review.Back}"
-                    Visibility="{Binding Group.ReviewText, Converter={StaticResource NonEmpty}}">
-              <TextBlock Text="{Binding Group.ReviewText}" Foreground="{DynamicResource Tag.Review.Fore}" />
-            </Border>
-            <Border Style="{StaticResource GroupTag}" Background="{DynamicResource Tag.Inconclusive.Back}"
-                    Visibility="{Binding Group.InconclusiveText, Converter={StaticResource NonEmpty}}">
-              <TextBlock Text="{Binding Group.InconclusiveText}" Foreground="{DynamicResource Tag.Inconclusive.Fore}" />
-            </Border>
-            <Border Style="{StaticResource GroupTag}" Background="{DynamicResource Tag.Pass.Back}"
-                    Visibility="{Binding Group.PassText, Converter={StaticResource NonEmpty}}">
-              <TextBlock Text="{Binding Group.PassText}" Foreground="{DynamicResource Tag.Pass.Fore}" />
-            </Border>
-          </StackPanel>
-        </Button>
-      </Border>
-      <ControlTemplate.Triggers>
-        <DataTrigger Binding="{Binding Group.IsExpanded}" Value="False">
-          <Setter TargetName="Arrow" Property="Text" Value="&#xE76C;" />
-        </DataTrigger>
-      </ControlTemplate.Triggers>
-    </ControlTemplate>
-
-    <DataTemplate x:Key="ResultTag">
-      <Border x:Name="Tag" CornerRadius="9" Padding="8,1" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0">
-        <TextBlock x:Name="Label" Text="{Binding VerdictText}" />
-      </Border>
-      <DataTemplate.Triggers>
-        <DataTrigger Binding="{Binding Verdict}" Value="">
-          <Setter TargetName="Tag" Property="Visibility" Value="Collapsed" />
-        </DataTrigger>
-        <DataTrigger Binding="{Binding Verdict}" Value="Pass">
-          <Setter TargetName="Tag" Property="Background" Value="{DynamicResource Tag.Pass.Back}" />
-          <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Tag.Pass.Fore}" />
-        </DataTrigger>
-        <DataTrigger Binding="{Binding Verdict}" Value="Review">
-          <Setter TargetName="Tag" Property="Background" Value="{DynamicResource Tag.Review.Back}" />
-          <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Tag.Review.Fore}" />
-        </DataTrigger>
-        <DataTrigger Binding="{Binding Verdict}" Value="Fail">
-          <Setter TargetName="Tag" Property="Background" Value="{DynamicResource Tag.Fail.Back}" />
-          <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Tag.Fail.Fore}" />
-        </DataTrigger>
-        <DataTrigger Binding="{Binding Verdict}" Value="Inconclusive">
-          <Setter TargetName="Tag" Property="Background" Value="{DynamicResource Tag.Inconclusive.Back}" />
-          <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Tag.Inconclusive.Fore}" />
-        </DataTrigger>
-        <DataTrigger Binding="{Binding Verdict}" Value="Info">
-          <Setter TargetName="Tag" Property="Background" Value="{DynamicResource Tag.Info.Back}" />
-          <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Tag.Info.Fore}" />
-        </DataTrigger>
-      </DataTemplate.Triggers>
-    </DataTemplate>
-
-    <DataTemplate x:Key="ConfidenceTag">
-      <Border x:Name="Tag" CornerRadius="9" Padding="8,1" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0">
-        <TextBlock x:Name="Label" Text="{Binding ConfidenceText}" />
-      </Border>
-      <DataTemplate.Triggers>
-        <DataTrigger Binding="{Binding Confidence}" Value="">
-          <Setter TargetName="Tag" Property="Visibility" Value="Collapsed" />
-        </DataTrigger>
-        <DataTrigger Binding="{Binding Confidence}" Value="High">
-          <Setter TargetName="Tag" Property="Background" Value="{DynamicResource Tag.High.Back}" />
-          <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Tag.High.Fore}" />
-        </DataTrigger>
-        <DataTrigger Binding="{Binding Confidence}" Value="Medium">
-          <Setter TargetName="Tag" Property="Background" Value="{DynamicResource Tag.Medium.Back}" />
-          <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Tag.Medium.Fore}" />
-        </DataTrigger>
-        <DataTrigger Binding="{Binding Confidence}" Value="Low">
-          <Setter TargetName="Tag" Property="Background" Value="{DynamicResource Tag.Low.Back}" />
-          <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Tag.Low.Fore}" />
-        </DataTrigger>
-      </DataTemplate.Triggers>
-    </DataTemplate>
+    <ResourceDictionary>
+    <ResourceDictionary.MergedDictionaries>
+      <ResourceDictionary Source="Styles.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
   </Window.Resources>
 
   <DockPanel Margin="16,12,16,10">
-    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
-      <Button x:Name="AddButton" Click="OnAddFiles" Margin="0,0,8,0" />
-      <Button x:Name="CheckAgainButton" Click="OnCheckAgain" Margin="0,0,8,0" IsEnabled="False" />
-      <Button x:Name="SettingsButton" Click="OnSettings" />
-    </StackPanel>
-
-    <Grid DockPanel.Dock="Top" Height="64" Margin="0,0,0,8">
-      <Rectangle RadiusX="8" RadiusY="8" StrokeDashArray="4 3" StrokeThickness="1.5"
-                 Stroke="{DynamicResource TextFillColorTertiaryBrush}" Fill="Transparent" />
-      <TextBlock x:Name="DropText" HorizontalAlignment="Center" VerticalAlignment="Center"
+    <!--
+      The toolbar row: the buttons, then a note that files and folders can be dropped anywhere on the window (the window
+      itself takes drops) and how folders give normal maps. The note wraps in a narrow window rather than being cut.
+    -->
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10" LastChildFill="True">
+      <Button x:Name="AddButton" DockPanel.Dock="Left" Click="OnAddFiles" Margin="0,0,8,0" VerticalAlignment="Center" />
+      <Button x:Name="CheckAgainButton" DockPanel.Dock="Left" Click="OnCheckAgain" Margin="0,0,8,0" IsEnabled="False" VerticalAlignment="Center" />
+      <Button x:Name="SettingsButton" DockPanel.Dock="Left" Click="OnSettings" VerticalAlignment="Center" />
+      <TextBlock x:Name="DropText" Margin="16,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
                  Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-    </Grid>
+    </DockPanel>
 
     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0" MinHeight="32">
       <TextBlock x:Name="StatusLine" VerticalAlignment="Center" Margin="0,0,12,0" />
@@ -202,68 +32,21 @@
       <Button x:Name="CancelButton" Click="OnCancel" Visibility="Collapsed" />
     </StackPanel>
 
-    <TabControl x:Name="Tabs" BorderThickness="0" Padding="0" Background="Transparent">
-      <TabItem x:Name="FlverTab" Style="{StaticResource PlainTab}">
-        <DockPanel Margin="0,8,0,0">
-          <Grid DockPanel.Dock="Bottom" Margin="0,8,0,0">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="Auto" />
-              <ColumnDefinition Width="Auto" />
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <TextBlock x:Name="TickCount" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0" />
-            <StackPanel Grid.Column="1" Orientation="Horizontal">
-              <TextBlock x:Name="FilterInfo" VerticalAlignment="Center" Margin="0,0,8,0" Visibility="Collapsed" />
-              <Button x:Name="ClearFiltersButton" Click="OnClearFilters" Margin="0,0,16,0" Visibility="Collapsed" />
-              <Button x:Name="ExpandAllButton" Click="OnExpandAll" Margin="0,0,6,0" />
-              <Button x:Name="CollapseAllButton" Click="OnCollapseAll" Margin="0,0,16,0" />
-              <TextBlock VerticalAlignment="Center">
-                <Hyperlink x:Name="HelpLink" Click="OnHelp"><Run x:Name="HelpLinkText" /></Hyperlink>
-              </TextBlock>
-            </StackPanel>
-            <Popup x:Name="HelpPopup" PlacementTarget="{Binding ElementName=TickCount}" Placement="Top"
-                   StaysOpen="False" AllowsTransparency="True">
-              <Border MaxWidth="460" Padding="14,10" CornerRadius="8" BorderThickness="1"
-                      Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
-                      BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
-                <TextBlock x:Name="HelpText" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-              </Border>
-            </Popup>
-            <StackPanel Grid.Column="3" Orientation="Horizontal">
-              <Button x:Name="FixButton" IsEnabled="False" Click="OnFixSelected" />
-            </StackPanel>
-          </Grid>
-          <WrapPanel x:Name="SelectRow" DockPanel.Dock="Bottom" Margin="0,8,0,0" />
-          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-            <TextBlock x:Name="FileFilterLabel" VerticalAlignment="Center" Margin="0,0,8,0" />
-            <TextBox x:Name="FileFilterBox" Width="260" />
-          </StackPanel>
-          <DataGrid x:Name="ResultGrid" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
-                    CanUserReorderColumns="False" CanUserSortColumns="False" CanUserResizeRows="False"
-                    HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
-                    SelectionUnit="FullRow" SelectionMode="Extended"
-                    EnableRowVirtualization="True" VirtualizingPanel.VirtualizationMode="Recycling"
-                   
-                    RowBackground="Transparent" AlternatingRowBackground="Transparent" IsSynchronizedWithCurrentItem="False">
-            <DataGrid.Columns>
-              <DataGridTemplateColumn Width="44" MinWidth="44" CellTemplate="{StaticResource TickCell}" />
-              <DataGridTextColumn Width="200" MinWidth="200" Binding="{Binding Mesh}" ElementStyle="{StaticResource MeshText}" IsReadOnly="True" />
-              <DataGridTextColumn Width="170" MinWidth="170" Binding="{Binding CheckText}" ElementStyle="{StaticResource CellText}" IsReadOnly="True" />
-              <DataGridTemplateColumn Width="150" MinWidth="150" CellTemplate="{StaticResource ResultTag}" IsReadOnly="True" />
-              <DataGridTemplateColumn Width="96" MinWidth="96" CellTemplate="{StaticResource ConfidenceTag}" IsReadOnly="True" />
-              <DataGridTextColumn Width="*" MinWidth="160" Binding="{Binding Detail}" ElementStyle="{StaticResource DetailText}" IsReadOnly="True" />
-            </DataGrid.Columns>
-          </DataGrid>
-        </DockPanel>
+    <TabControl x:Name="Tabs" BorderThickness="1" Padding="8" BorderBrush="{DynamicResource ControlElevationBorderBrush}"
+                Background="{DynamicResource SolidBackgroundFillColorTertiaryBrush}">
+      <TabItem x:Name="FlverTab" Style="{StaticResource FolderTab}">
+        <!-- Fix selected goes in its Actions from the window's code: a XAML-defined control's content can't hold named elements. -->
+        <local:ResultList x:Name="FlverList" HelpKey="gui.confidence_help" />
       </TabItem>
-      <TabItem x:Name="NormalMapsTab" Style="{StaticResource PlainTab}">
-        <StackPanel Margin="0,8,0,0">
-          <Border x:Name="TexconvBand" Padding="14,12" CornerRadius="8" Background="{DynamicResource Band.Back}">
+      <TabItem x:Name="NormalMapsTab" Style="{StaticResource FolderTab}">
+        <DockPanel>
+          <Border x:Name="TexconvBand" DockPanel.Dock="Top" Margin="0,0,0,8" Padding="14,12" CornerRadius="8"
+                  Background="{DynamicResource Band.Back}">
             <TextBlock x:Name="TexconvText" TextWrapping="Wrap" Foreground="{DynamicResource Band.Fore}" />
           </Border>
-          <TextBlock x:Name="NormalMapsLater" Margin="2,4,0,0" />
-        </StackPanel>
+          <!-- Pick source image... goes in its Actions from the window's code, as Fix selected does on the FLVER tab. -->
+          <local:ResultList x:Name="MapList" HelpKey="gui.map_confidence_help" ShowsMesh="False" TicksByFile="True" />
+        </DockPanel>
       </TabItem>
     </TabControl>
   </DockPanel>

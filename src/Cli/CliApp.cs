@@ -8,7 +8,9 @@ using ERConventionChecker.Core.Settings;
 namespace ERConventionChecker.Cli;
 
 /// <summary>
-/// ercc check &lt;files or folders&gt;... [--json] [--lang en|zh-CN], and ercc fix (<see cref="FixCommand"/>).
+/// ercc check &lt;files or folders&gt;... [--json] [--lang en|zh-CN] [--texconv &lt;path&gt;] [--decode-timeout ...], ercc fix
+/// (<see cref="FixCommand"/>) and ercc to-dds (<see cref="ToDdsCommand"/>). check takes FLVER files and normal maps (<see cref="InputFiles.Split"/>); a map needs
+/// texconv, from --texconv or the saved setting, and without it is that map's read error.
 /// check: exit code 0 when every result is Pass or Info,
 /// 1 when any is Fail or Inconclusive (Need User Review alone gives 0), 2 on a read error or a bad argument. Without --lang, the text follows the
 /// saved language setting, which by default follows the system language. An unexpected error in one file is that
@@ -32,6 +34,12 @@ public static class CliApp
 
     /// <summary>The clock the slow-file notice times files with: the system's, or a test's.</summary>
     internal static TimeProvider Clock => TestClock.Value ?? TimeProvider.System;
+
+    /// <summary>
+    /// For tests only: the texconv a run uses in this flow, made from the path and the time limits in force, in place of
+    /// the real one (<see cref="Texconv"/>); nothing else sets it. The path must still name a file.
+    /// </summary>
+    internal static readonly AsyncLocal<Func<string, Core.Maps.TexconvTimes, Core.Maps.ITexconv>?> TestTexconv = new();
 
     /// <summary>
     /// Runs <paramref name="body"/>; an unexpected exception writes a crash log, prints one line to
@@ -82,13 +90,8 @@ public static class CliApp
         return (others.ToArray(), gb, false);
     }
 
-    /// <summary>"could not be checked: something went wrong (&lt;message&gt;)", in the culture's brackets.</summary>
-    internal static string Internal(string? message, CultureInfo culture) =>
-        Text.Fill(Text.Get("cli.internal", culture), new Dictionary<string, object>
-        {
-            ["reason"] = Text.Get("read.internal", culture),
-            ["message"] = message ?? "",
-        });
+    /// <summary>"could not be checked: something went wrong (&lt;message&gt;)" (<see cref="ResultsText.Internal"/>).</summary>
+    internal static string Internal(string? message, CultureInfo culture) => ResultsText.Internal(message, culture);
 
     /// <summary>"details: &lt;log&gt;", or why the log couldn't be written (<see cref="Text.LogDetails"/>).</summary>
     internal static string Details(LogWrite written, CultureInfo culture) => Text.LogDetails(written, culture);
@@ -100,42 +103,55 @@ public static class CliApp
         var inputs = new List<string>();
         if (args.Length > 0 && args[0] == "fix")
             return FixCommand.Run(args, output, error, culture, settings);
+        if (args.Length > 0 && args[0] == "to-dds")
+            return ToDdsCommand.Run(args, output, error, culture, settings);
         if (args.Length == 0 || args[0] != "check")
             return Usage(error, culture);
-        for (int i = 1; i < args.Length; i++)
+        var (rest, mapOptions, bad) = MapOptions.Take(args[1..], settings, writing: false);
+        if (bad)
+            return Usage(error, culture);
+        for (int i = 0; i < rest.Length; i++)
         {
-            switch (args[i])
+            switch (rest[i])
             {
                 case "--json":
                     json = true;
                     break;
-                case "--lang" when i + 1 < args.Length && args[i + 1] is "en" or "zh-CN":
-                    culture = args[++i] == "en" ? Text.English : Text.Chinese;
+                case "--lang" when i + 1 < rest.Length && rest[i + 1] is "en" or "zh-CN":
+                    culture = rest[++i] == "en" ? Text.English : Text.Chinese;
                     break;
                 case var a when a.StartsWith("--", StringComparison.Ordinal):
                     return Usage(error, culture);
                 default:
-                    inputs.Add(args[i]);
+                    inputs.Add(rest[i]);
                     break;
             }
         }
         if (inputs.Count == 0)
             return Usage(error, culture);
-        if (ReportMissing(inputs, error, culture))
+        if (ReportMissing(inputs, error, culture) || ReportMissingTexconv(mapOptions.Texconv, error, culture))
             return Error;
-        var files = FileDiscovery.FlverFiles(inputs);
-        if (files.Count == 0)
+        var kinds = InputFiles.Split(inputs);
+        bool unsupported = ReportUnsupported(kinds.Unsupported, "files.not_supported", error, culture);
+        var files = FileDiscovery.FlverFiles(kinds.Flver);
+        var maps = FileDiscovery.NormalMapFiles(kinds.Maps);
+        if (files.Count == 0 && maps.Count == 0)
         {
-            error.WriteLine(Text.Get("cli.no_files", culture));
+            error.WriteLine(Text.Get("cli.no_check_files", culture));
             return Error;
         }
+        var (texconv, noTexconv) = Texconv(mapOptions.TexconvPath(settings), mapOptions.Times);
         List<ResultsJson.FileOutcome> outcomes;
         using (var slow = new SlowFileNotice(error, culture, Clock))
             outcomes = files.Select(file =>
             {
                 slow.Begin(file);
                 return FileDiscovery.Check(file);
-            }).ToList();
+            }).Concat(maps.Select(map =>
+            {
+                slow.Begin(map);
+                return Core.Maps.MapFiles.Check(map, texconv, noTexconv);
+            })).ToList();
         var log = new CrashLog(settings.CrashLogFolder);
         var logs = outcomes.Where(o => o.Error != null).ToDictionary(o => o, o => log.Write("check", o.File, o.Error!));
         if (json)
@@ -145,53 +161,38 @@ public static class CliApp
                 error.WriteLine($"{o.File}: {Details(written, culture)}");
         }
         else
-            WriteText(outcomes, logs, output, culture);
-        if (outcomes.Any(o => o.ReadError != null))
+            ResultsText.Write(outcomes, logs, output, culture);
+        if (unsupported || outcomes.Any(o => o.ReadError != null))
             return Error;
         return outcomes.SelectMany(o => o.Results).Any(r => r.Verdict is Verdict.Fail or Verdict.Inconclusive) ? Found : AllPass;
     }
 
-    static void WriteText(List<ResultsJson.FileOutcome> outcomes, Dictionary<ResultsJson.FileOutcome, LogWrite> logs,
-        TextWriter output, CultureInfo culture)
+    /// <summary>
+    /// texconv at <paramref name="path"/> under the time limits <paramref name="times"/>, or none, with the message a map
+    /// then gets (<see cref="Core.Maps.TexconvProcess.At"/>, which the window uses too); tests give their own through
+    /// <see cref="TestTexconv"/>.
+    /// </summary>
+    internal static (Core.Maps.ITexconv? Texconv, string NoTexconv) Texconv(string path, Core.Maps.TexconvTimes times) =>
+        Core.Maps.TexconvProcess.At(path, times, TestTexconv.Value);
+
+    /// <summary>Writes a line when <c>--texconv</c> names no file; true when it did.</summary>
+    internal static bool ReportMissingTexconv(string? texconvOption, TextWriter error, CultureInfo culture)
     {
-        string mesh = Text.Get("cli.mesh", culture), file = Text.Get("cli.file", culture);
-        foreach (var o in outcomes)
-        {
-            output.WriteLine(o.File);
-            if (logs.TryGetValue(o, out var written))
-            {
-                output.WriteLine("  " + Internal(o.ReadError, culture));
-                output.WriteLine("  " + Details(written, culture));
-                continue;
-            }
-            if (o.ReadErrorKind == Core.Flver.ReadErrorKind.OutOfMemory)
-            {
-                // The runtime's own message says nothing useful; the text says what may help.
-                output.WriteLine("  " + Text.Get("read.out_of_memory", culture));
-                continue;
-            }
-            if (o.ReadError != null)
-            {
-                output.WriteLine("  " + Text.Fill(Text.Get("cli.read_error", culture), new Dictionary<string, object> { ["message"] = o.ReadError }));
-                continue;
-            }
-            foreach (var r in o.Results)
-            {
-                string confidence = Text.ConfidenceName(r.Confidence, culture);
-                output.WriteLine($"  {(r.Mesh == VersionCheck.FileRow ? file : $"{mesh} {r.Mesh}")}  {Text.CheckName(r.CheckId, culture)}  {Text.VerdictName(r.Verdict, culture)}"
-                    + (confidence.Length > 0 ? $"  {confidence}" : "") + $"  {Text.Detail(r, culture)}");
-            }
-        }
-        var all = outcomes.SelectMany(o => o.Results).ToList();
-        output.WriteLine(Text.Fill(Text.Get("cli.summary", culture), new Dictionary<string, object>
-        {
-            ["files"] = (double)outcomes.Count,
-            ["pass"] = (double)all.Count(r => r.Verdict == Verdict.Pass),
-            ["review"] = (double)all.Count(r => r.Verdict == Verdict.Review),
-            ["fail"] = (double)all.Count(r => r.Verdict == Verdict.Fail),
-            ["inconclusive"] = (double)all.Count(r => r.Verdict == Verdict.Inconclusive),
-            ["errors"] = (double)outcomes.Count(o => o.ReadError != null),
-        }));
+        if (texconvOption == null || File.Exists(texconvOption))
+            return false;
+        error.WriteLine(Text.Fill(Text.Get("cli.texconv_missing", culture), new Dictionary<string, object> { ["path"] = texconvOption }));
+        return true;
+    }
+
+    /// <summary>
+    /// Writes a line for each file named directly of a type the command doesn't take, with the reason
+    /// <paramref name="reasonKey"/> gives; true when there was one. The run goes on with the other files.
+    /// </summary>
+    internal static bool ReportUnsupported(IReadOnlyList<string> files, string reasonKey, TextWriter error, CultureInfo culture)
+    {
+        foreach (var p in files)
+            error.WriteLine($"{Path.GetFileName(p)}: {Text.Get(reasonKey, culture)}");
+        return files.Count > 0;
     }
 
     /// <summary>Writes a line for each input that is neither a file nor a folder; true when there was one.</summary>

@@ -13,8 +13,8 @@ using Xunit.Abstractions;
 namespace ERConventionChecker.Gui.Tests;
 
 /// <summary>
-/// Phase 4d4 in the window: 20 rounds of a check, Check again, Settings opened and closed, and Fix selected through its
-/// dialog (cancelled, and every fifth round confirmed on fresh copies) give back what they take. Every closed dialog
+/// Phase 4d4 in the window: 20 rounds of a check, Check again, Settings opened and closed, Fix selected on both tabs and Save selected as DDS through their
+/// dialog (cancelled, and every fifth round confirmed on fresh copies), and the lit preview opened and closed, give back what they take. Every closed dialog
 /// and a closed main window are collected, and the heap stays within a set limit. Handles: WPF itself keeps about five
 /// for every window shown and closed in these tests, a plain Window as much as the app's dialogs, so the rounds may keep
 /// as many as the same number of plain windows does, and only a few more.
@@ -36,24 +36,28 @@ public sealed class WindowLeakTests(ITestOutputHelper log) : IDisposable
     }
 
     /// <summary>
-    /// A fresh folder of small FLVER files, their winding reversed, so each has a fix to make. The names differ from
-    /// round to round: the list holds every round's files.
+    /// A fresh folder of small FLVER files, their winding reversed, so each has a fix to make, and a normal map, which
+    /// the Normal maps tab lists with made-up rows (<see cref="NamedMaps"/>) and fixes through a made-up fix source
+    /// (5c part 4). The names differ from round to round: the lists hold every round's files.
     /// </summary>
     string Files(int round)
     {
         string folder = Directory.CreateDirectory(Path.Combine(samples.Folder, $"round{round:D2}")).FullName;
         for (int i = 0; i < 5; i++)
             FixWindowTests.WriteFlver(Path.Combine(folder, $"r{round:D2}_part{i}.flver"));
+        File.WriteAllBytes(Path.Combine(folder, $"r{round:D2}_map_n.dds"), Array.Empty<byte>());
         return folder;
     }
 
     static async Task<(long Heap, int Handles)> Measure()
     {
-        // Let the dispatcher finish closing windows, then collect what nothing holds.
+        // Let the dispatcher finish closing windows, let go of UI Automation's references, then collect what nothing
+        // holds.
         for (int i = 0; i < 3; i++)
         {
             await Task.Delay(50);
             Sta.Settle(DispatcherPriority.ContextIdle);
+            AutomationHolds.Release();
             GC.Collect();
             GC.WaitForPendingFinalizers();
         }
@@ -97,15 +101,89 @@ public sealed class WindowLeakTests(ITestOutputHelper log) : IDisposable
         }
         window.FixDialogOpened += Fix;
         await window.FixSelectedAsync();
+        Invoke(window.MapList.SelectButtons.Single(b => b.Rule.Id == "all").Button);
+        void MapFix(MapFixDialog dialog)
+        {
+            window.MapFixDialogOpened -= MapFix;
+            dialogs.Add(new WeakReference(dialog));
+            dialog.Dispatcher.BeginInvoke(() =>
+            {
+                Invoke(dialog.TickAllButton!);
+                Invoke(confirm ? dialog.FixButtonControl : dialog.CancelButtonControl);
+            }, DispatcherPriority.ApplicationIdle);
+        }
+        window.MapFixDialogOpened += MapFix;
+        await window.MapFixSelectedAsync();
+        // Save selected as DDS on the same ticks: the round's map is a DDS, so the dialog lists it as already a DDS.
+        Invoke(window.MapList.SelectButtons.Single(b => b.Rule.Id == "all").Button);
+        void Save(SaveDdsDialog dialog)
+        {
+            window.SaveDdsDialogOpened -= Save;
+            dialogs.Add(new WeakReference(dialog));
+            dialog.Dispatcher.BeginInvoke(() => Invoke(dialog.CancelButtonControl), DispatcherPriority.ApplicationIdle);
+        }
+        window.SaveDdsDialogOpened += Save;
+        await window.SaveDdsSelectedAsync();
+        // The lit preview (5c part 5): opened by its button on the round's map, read, and closed.
+        window.MapList.Grid.SelectedItem = window.MapList.Rows.Items.Last(r => r.SourceOf == null);
+        Sta.Settle();
+        Invoke(window.PreviewButton);
+        if (window.LastPreview is { } read)
+            await read;
+        Sta.Settle();
+        // Zoomed and moved once through its handlers (commit 2).
+        window.PreviewWindow!.ZoomAt(0, new System.Windows.Point(10, 10), 2);
+        window.PreviewWindow.DragBy(new System.Windows.Vector(-5, -5));
+        Sta.Settle();
+        dialogs.Add(new WeakReference(window.PreviewWindow!));
+        window.PreviewWindow!.Close();
+        Sta.Settle();
+    }
+
+    /// <summary>Made-up rows for every map, by its name: a wrong layout, so each has a fix to ask about.</summary>
+    sealed class NamedMaps : IResultSource
+    {
+        public Task<IReadOnlyList<Core.Output.ResultsJson.FileOutcome>> CheckAsync(IReadOnlyList<string> files, IProgress<int> progress, CancellationToken token) =>
+            Task.FromResult<IReadOnlyList<Core.Output.ResultsJson.FileOutcome>>(files.Select(f => MapWindowTests.MapOutcome(Path.GetFileName(f))).ToList());
+    }
+
+    /// <summary>A fix source that reads no file: fixed headers, and every map reported written with a passing check.</summary>
+    sealed class MadeUpMapFixes : IMapFixSource
+    {
+        public Task<IReadOnlyList<Core.Maps.MapHeaders?>> HeadersAsync(IReadOnlyList<Core.Maps.MapFixRequest> requests) =>
+            Task.FromResult<IReadOnlyList<Core.Maps.MapHeaders?>>(requests.Select(_ => (Core.Maps.MapHeaders?)new Core.Maps.MapHeaders((512, 256))).ToList());
+
+        public Task<IReadOnlyList<Core.Writing.FileFixReport>> FixAsync(IReadOnlyList<Core.Maps.MapFixRequest> requests, IProgress<int> progress, CancellationToken token) =>
+            Task.FromResult<IReadOnlyList<Core.Writing.FileFixReport>>(requests.Select(r => new Core.Writing.FileFixReport(r.Path,
+                Core.Writing.FileFixStatus.Written, null, null, Array.Empty<Core.Fixes.MeshFixOutcome>(), null,
+                MapWindowTests.MapOutcome(Path.GetFileName(r.Path), Core.Checks.Verdict.Pass), Array.Empty<string>())).ToList());
+
+        public Task<IReadOnlyList<(int Width, int Height)?>> SizesAsync(IReadOnlyList<string> images) =>
+            Task.FromResult<IReadOnlyList<(int Width, int Height)?>>(images.Select(_ => ((int, int)?)(512, 256)).ToList());
+
+        public Task<IReadOnlyList<Core.Writing.FileFixReport>> SaveAsync(IReadOnlyList<Core.Maps.ToDdsRequest> requests, IProgress<int> progress, CancellationToken token) =>
+            Task.FromResult<IReadOnlyList<Core.Writing.FileFixReport>>(Array.Empty<Core.Writing.FileFixReport>());
     }
 
     readonly List<string> messages = new();
 
-    /// <summary>A window with its own crash log folder and messages caught, so nothing reaches the real ones.</summary>
+    /// <summary>
+    /// A window with its own crash log folder and messages caught, so nothing reaches the real ones; texconv's path names
+    /// a file that exists (so the map tab's Fix selected is there), and Settings asks nothing of it.
+    /// </summary>
     MainWindow NewWindow()
     {
-        var window = new MainWindow(new FlverResultSource(), new AppSettings(), Path.Combine(samples.Folder, "settings.json"), English,
-            () => new SystemLook(false, false)) { CrashLog = new Core.Diagnostics.CrashLog(Path.Combine(samples.Folder, "logs")) };
+        string texconv = Path.Combine(samples.Folder, "texconv.exe");
+        File.WriteAllBytes(texconv, Array.Empty<byte>());
+        var window = new MainWindow(new FlverResultSource(), new AppSettings { TexconvPath = texconv }, Path.Combine(samples.Folder, "settings.json"), English,
+            () => new SystemLook(false, false))
+        {
+            CrashLog = new Core.Diagnostics.CrashLog(Path.Combine(samples.Folder, "logs")),
+            MapSource = new NamedMaps(),
+            MapFixes = new MadeUpMapFixes(),
+            MapPreviews = new FakePreviews(),
+            TexconvVersion = _ => null,
+        };
         window.ShowMessage = messages.Add;
         return window;
     }
@@ -120,14 +198,15 @@ public sealed class WindowLeakTests(ITestOutputHelper log) : IDisposable
         for (int round = 1; round <= 20; round++)
             await Round(window, Files(round), confirm: round % 5 == 0, dialogs);
         var after = await Measure();
-        int plain = await PlainWindowHandles(40);
-        log.WriteLine($"heap {before.Heap >> 10} KiB to {after.Heap >> 10} KiB, handles {before.Handles} to {after.Handles}; 40 plain windows kept {plain}");
+        // Five windows a round (Settings, both Fix dialogs, Save as DDS and the lit preview), 20 rounds.
+        int plain = await PlainWindowHandles(100);
+        log.WriteLine($"heap {before.Heap >> 10} KiB to {after.Heap >> 10} KiB, handles {before.Handles} to {after.Handles}; 100 plain windows (as many as the rounds showed) kept {plain}");
         Assert.Empty(messages);
         Assert.False(Directory.Exists(Path.Combine(samples.Folder, "logs")), "a crash log was written");
-        Assert.Equal(42, dialogs.Count);
+        Assert.Equal(105, dialogs.Count);
         Assert.True(dialogs.All(d => !d.IsAlive), $"{dialogs.Count(d => d.IsAlive)} of {dialogs.Count} closed dialogs are still held");
         Assert.True(after.Heap - before.Heap <= HeapGrowth, $"the heap grew from {before.Heap} to {after.Heap} bytes");
-        Assert.True(after.Handles - before.Handles <= plain + HandleGrowth, $"handles grew from {before.Handles} to {after.Handles}; 40 plain windows kept {plain}");
+        Assert.True(after.Handles - before.Handles <= plain + HandleGrowth, $"handles grew from {before.Handles} to {after.Handles}; 100 plain windows kept {plain}");
         Assert.False(window.SlowFileTimerRunning);
         window.Close();
     });

@@ -51,9 +51,11 @@ public static partial class Text
             };
         });
 
-    /// <summary>A result's detail in a language.</summary>
+    /// <summary>A result's detail in a language, with its numbers and its words (<see cref="CheckResult.Words"/>).</summary>
     public static string Detail(CheckResult result, CultureInfo culture) =>
-        Fill(Get(result.DetailKey, culture), result.Numbers.ToDictionary(n => n.Key, n => (object)n.Value));
+        Fill(Get(result.DetailKey, culture), result.Numbers.Select(n => KeyValuePair.Create(n.Key, (object)n.Value))
+            .Concat(result.Words.Select(w => KeyValuePair.Create(w.Key, (object)w.Value)))
+            .ToDictionary(p => p.Key, p => p.Value));
 
     public static string CheckName(string checkId, CultureInfo culture) => Get($"check.{checkId}", culture);
 
@@ -68,6 +70,6 @@ public static partial class Text
         ? Fill(Get("cli.log", culture), new Dictionary<string, object> { ["log"] = written.Path })
         : Fill(Get("cli.log_failed", culture), new Dictionary<string, object> { ["message"] = written.Failure ?? "" });
 
-    [GeneratedRegex(@"\{([a-z_]+)(%|:X)?\}")]
+    [GeneratedRegex(@"\{([a-z_][a-z0-9_]*)(%|:X)?\}")]
     private static partial Regex Placeholder();
 }

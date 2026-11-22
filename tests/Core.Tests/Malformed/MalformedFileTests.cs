@@ -141,7 +141,7 @@ public sealed class MalformedFileTests : IDisposable
         Assert.Equal("", check.Error);
         Assert.Equal(files.Select(Path.GetFileName), check.Lines.Where(l => l.EndsWith(".flver", StringComparison.Ordinal) && !l.StartsWith(' ')));
         Assert.DoesNotContain(check.Lines, l => l.Contains("something went wrong", StringComparison.Ordinal));
-        var counts = Summary(check.Lines, @"^([\d,]+) files: [\d,]+ pass, [\d,]+ need user review, [\d,]+ fail, [\d,]+ inconclusive, ([\d,]+) not read$");
+        var counts = Summary(check.Lines, @"^([\d,]+) file\(s\): [\d,]+ pass, [\d,]+ need user review, [\d,]+ fail, [\d,]+ inconclusive, ([\d,]+) not read$");
         Assert.Equal(new[] { files.Count, unread }, counts);
         Assert.Equal(CliApp.Error, check.Code);
 
@@ -149,7 +149,7 @@ public sealed class MalformedFileTests : IDisposable
         var before = Stamps(folder);
         var dry = Ercc(settings, "fix", folder, "--select", "all", "--confirm-inconclusive", "--confirm-version", "--dry-run");
         Assert.Equal("", dry.Error);
-        var dryCounts = Summary(dry.Lines, @"^([\d,]+) files: ([\d,]+) would be fixed, ([\d,]+) with nothing to change, ([\d,]+) would not be fixed$");
+        var dryCounts = Summary(dry.Lines, @"^([\d,]+) file\(s\): ([\d,]+) would be fixed, ([\d,]+) with nothing to change, ([\d,]+) would not be fixed$");
         Assert.Equal(files.Count, dryCounts[1] + dryCounts[2] + dryCounts[3]);
         Assert.Equal(files.Count, dryCounts[0]);
         Assert.True(dryCounts[1] > 0, "some damaged files can be fixed");
@@ -158,7 +158,7 @@ public sealed class MalformedFileTests : IDisposable
         // The real fix: each file unchanged with no backup, or fixed with its original in the backup folder.
         var fix = Ercc(settings, "fix", folder, "--select", "all", "--confirm-inconclusive", "--confirm-version");
         Assert.Equal("", fix.Error);
-        var fixCounts = Summary(fix.Lines, @"^([\d,]+) files: ([\d,]+) fixed, ([\d,]+) with nothing to change, ([\d,]+) not fixed$");
+        var fixCounts = Summary(fix.Lines, @"^([\d,]+) file\(s\): ([\d,]+) fixed, ([\d,]+) with nothing to change, ([\d,]+) not fixed$");
         Assert.Equal(new[] { files.Count, dryCounts[1], dryCounts[2], dryCounts[3] }, fixCounts);
         var backups = Directory.Exists(Path.Combine(folder, "_backup"))
             ? Directory.EnumerateFiles(Path.Combine(folder, "_backup"), "*", SearchOption.AllDirectories).ToDictionary(p => Path.GetFileName(p)!, File.ReadAllBytes)

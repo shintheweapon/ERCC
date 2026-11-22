@@ -56,7 +56,7 @@ sealed class RowFilter
     public bool IsActive => ticks != null || checks != null || verdicts != null || confidences != null || texts.Values.Any(t => t.Length > 0);
 
     /// <summary>A row's tick state.</summary>
-    public static TickState StateOf(RowView row) => !row.CanTick ? TickState.CannotTick : row.IsTicked ? TickState.Ticked : TickState.NotTicked;
+    public static TickState StateOf(RowView row) => row.TickState;
 
     public void SetTicks(IEnumerable<TickState>? values) => Set(() => ticks = values is null ? null : new HashSet<TickState>(values));
 
@@ -96,7 +96,9 @@ sealed class RowFilter
             return false;
         if (confidences != null && (result is null || !confidences.Contains(row.Confidence)))
             return false;
-        return Contains(row.Group.Label, texts[TextColumn.File]) && Contains(row.Mesh, texts[TextColumn.Mesh])
+        // A source's rows match on the DDS's name or the image's.
+        bool file = Contains(row.Group.Label, texts[TextColumn.File]) || row.SourceOf != null && Contains(row.SourceLabel, texts[TextColumn.File]);
+        return file && Contains(row.Mesh, texts[TextColumn.Mesh])
             && Contains(row.Detail, texts[TextColumn.Detail]);
     }
 

@@ -19,7 +19,8 @@ namespace ERConventionChecker.Gui.Tests;
 /// </summary>
 static class Sta
 {
-    public static void Run(Func<Task> body)
+    /// <param name="limit">How long the body may take; 5 minutes unless a test over the game's files needs longer.</param>
+    public static void Run(Func<Task> body, TimeSpan? limit = null)
     {
         Exception? failure = null;
         var thread = new Thread(() =>
@@ -46,7 +47,7 @@ static class Sta
         });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        if (!thread.Join(TimeSpan.FromMinutes(5)))
+        if (!thread.Join(limit ?? TimeSpan.FromMinutes(5)))
             throw new TimeoutException("the STA test body did not finish");
         if (failure != null)
             ExceptionDispatchInfo.Capture(failure).Throw();

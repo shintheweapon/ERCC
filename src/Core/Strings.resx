@@ -19,39 +19,53 @@
   <data name="confidence.high" xml:space="preserve"><value>High</value></data>
   <data name="confidence.medium" xml:space="preserve"><value>Medium</value></data>
   <data name="confidence.low" xml:space="preserve"><value>Low</value></data>
-  <data name="winding.share" xml:space="preserve"><value>{held} of {counted} counted triangles against the normals ({share%}); {skipped} skipped</value></data>
+  <data name="winding.share" xml:space="preserve"><value>{held} of {counted} counted triangle(s) against the normals ({share%}); {skipped} skipped</value></data>
   <data name="winding.none" xml:space="preserve"><value>no triangle could be counted ({skipped} skipped)</value></data>
-  <data name="tangent.median" xml:space="preserve"><value>median cosine between T and +V is {median} over {counted} corners</value></data>
+  <data name="tangent.median" xml:space="preserve"><value>median cosine between T and +V is {median} over {counted} corner(s)</value></data>
   <data name="tangent.none" xml:space="preserve"><value>no corner has a tangent, a UV and a triangle</value></data>
-  <data name="w_rule.share" xml:space="preserve"><value>W follows the W rule on {held} of {counted} corners ({share%})</value></data>
-  <data name="w_rule.not_unit" xml:space="preserve"><value>W is not +1 or -1 on {not_unit} of {counted} corners</value></data>
+  <data name="w_rule.share" xml:space="preserve"><value>W follows the W rule on {held} of {counted} corner(s) ({share%})</value></data>
+  <data name="w_rule.not_unit" xml:space="preserve"><value>W is not +1 or -1 on {not_unit} of {counted} corner(s)</value></data>
   <data name="w_rule.none" xml:space="preserve"><value>no corner has a tangent, a UV and a triangle</value></data>
-  <data name="cloth_w.share" xml:space="preserve"><value>W = -1 on {held} of {counted} corners ({share%})</value></data>
+  <data name="cloth_w.share" xml:space="preserve"><value>W = -1 on {held} of {counted} corner(s) ({share%})</value></data>
   <data name="cloth_w.none" xml:space="preserve"><value>no corner has a tangent, a UV and a triangle</value></data>
   <data name="normal_w.zero" xml:space="preserve"><value>NormalW is 0 on {held} of {counted} vertices ({share%})</value></data>
-  <data name="normal_w.unweighted" xml:space="preserve"><value>no bone weights: NormalW {min} to {max}, {values} values</value></data>
+  <data name="normal_w.unweighted" xml:space="preserve"><value>no bone weights: NormalW {min} to {max}, {values} value(s)</value></data>
   <data name="use_bone_weights.on" xml:space="preserve"><value>on</value></data>
   <data name="use_bone_weights.off" xml:space="preserve"><value>off</value></data>
   <data name="culling.on" xml:space="preserve"><value>on</value></data>
   <data name="culling.off" xml:space="preserve"><value>off</value></data>
   <data name="culling.mixed" xml:space="preserve"><value>on in some face sets, off in others</value></data>
   <data name="cli.usage" xml:space="preserve"><value>Usage: ercc check &lt;files or folders&gt;... [--json] [--lang en|zh-CN] [--memory-limit 2|4|8|16|32|unlimited]
+            [--texconv &lt;path&gt;] [--decode-timeout 1|2|5|10|30|unlimited]
+       (folders give .flver files and *_n.dds normal maps; files named: .flver, or .dds, .png, .tga, .tif, .tiff maps)
        ercc fix &lt;files or folders&gt;... [--select all|failing|failing-high|failing-high-medium|low-or-inconclusive]
-            [--checks winding,tangent,w_rule,cloth_w,normal_w] [--confirm-inconclusive] [--confirm-version]
+            [--checks winding,tangent,w_rule,cloth_w,normal_w,layout,dds_format] [--confirm-inconclusive] [--confirm-version]
             [--second-tangent always|copy-where-matched|leave] [--dry-run] [--lang en|zh-CN]
-            [--memory-limit 2|4|8|16|32|unlimited]</value></data>
+            [--memory-limit 2|4|8|16|32|unlimited]
+            for maps: [--texconv &lt;path&gt;] [--source &lt;dds&gt; &lt;image&gt;]... [--use-source &lt;dds&gt;]... [--use-dds &lt;dds&gt;]...
+            [--dds-only] [--confirm-layout] [--confirm-not-normal] [--accept-alpha] [--dds-format r8g8b8a8|bc7]
+            [--bc7-encoder cpu|gpu] [--decode-timeout 1|2|5|10|30|unlimited] [--encode-timeout 5|10|20|30|60|unlimited]
+            [--no-dds-warning] [--no-large-map-warning]
+       ercc to-dds &lt;images or folders&gt;... [--texconv &lt;path&gt;] [--confirm-layout] [--confirm-not-normal]
+            [--dds-format r8g8b8a8|bc7] [--bc7-encoder cpu|gpu] [--decode-timeout 1|2|5|10|30|unlimited]
+            [--encode-timeout 5|10|20|30|60|unlimited] [--no-large-map-warning] [--dry-run] [--lang en|zh-CN]
+            [--memory-limit 2|4|8|16|32|unlimited]
+       (folders give *_n.png, *_n.tga, *_n.tif and *_n.tiff images; each is saved as &lt;image name&gt;.dds beside it)</value></data>
   <data name="cli.read_error" xml:space="preserve"><value>could not be read: {message}</value></data>
   <data name="cli.internal" xml:space="preserve"><value>{reason} ({message})</value></data>
   <data name="cli.log" xml:space="preserve"><value>details: {log}</value></data>
   <data name="cli.log_failed" xml:space="preserve"><value>the details couldn't be saved: {message}</value></data>
   <data name="cli.crash" xml:space="preserve"><value>ercc stopped: something went wrong ({message}). {details}</value></data>
   <data name="cli.no_files" xml:space="preserve"><value>No .flver files found.</value></data>
-  <data name="cli.summary" xml:space="preserve"><value>{files} files: {pass} pass, {review} need user review, {fail} fail, {inconclusive} inconclusive, {errors} not read</value></data>
+  <data name="cli.no_check_files" xml:space="preserve"><value>No .flver files or normal maps found.</value></data>
+  <data name="files.not_supported" xml:space="preserve"><value>Not supported: the tool checks .flver files and normal maps in DDS, PNG, TGA or TIF format.</value></data>
+  <data name="cli.texconv_missing" xml:space="preserve"><value>texconv not found: {path}</value></data>
+  <data name="cli.summary" xml:space="preserve"><value>{files} file(s): {pass} pass, {review} need user review, {fail} fail, {inconclusive} inconclusive, {errors} not read</value></data>
   <data name="cli.mesh" xml:space="preserve"><value>mesh</value></data>
   <data name="gui.title" xml:space="preserve"><value>ER Convention Checker</value></data>
   <data name="gui.add_files" xml:space="preserve"><value>Add files</value></data>
   <data name="gui.settings" xml:space="preserve"><value>Settings</value></data>
-  <data name="gui.drop" xml:space="preserve"><value>Drop .flver files or folders here to check them</value></data>
+  <data name="gui.drop" xml:space="preserve"><value>You can drop .flver files, normal maps or folders anywhere on this window. In folders, maps are the files whose names end in _n.dds.</value></data>
   <data name="gui.tab.flver" xml:space="preserve"><value>FLVER</value></data>
   <data name="gui.tab.normal_maps" xml:space="preserve"><value>Normal maps</value></data>
   <data name="gui.column.file" xml:space="preserve"><value>File</value></data>
@@ -70,13 +84,25 @@
   <data name="gui.fix" xml:space="preserve"><value>Fix selected</value></data>
   <data name="gui.confidence_link" xml:space="preserve"><value>How confidence is set</value></data>
   <data name="gui.confidence_help" xml:space="preserve"><value>The lowest of three levels: how reliable the check is (tangent direction, W rule, winding order and NormalW high; W on _cloth meshes medium), how many triangles or corners were counted (under 30 low, under 300 medium), and how far the result is from its limit (under 1 point low, under 4 points medium; for the median cosine of tangent direction, under 0.02 low, under 0.05 medium). The limit is the Pass limit (95%, or a cosine of 0.9) for Pass and Need User Review, and the Fail limit (50%, or 0.5) for Fail.</value></data>
-  <data name="gui.status.checking" xml:space="preserve"><value>Checked {done} of {files} files</value></data>
+  <data name="gui.status.checking" xml:space="preserve"><value>Checked {done} of {files} file(s)</value></data>
   <data name="gui.status.cancelled" xml:space="preserve"><value>Check cancelled; the list is unchanged.</value></data>
   <data name="gui.cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="gui.ok" xml:space="preserve"><value>OK</value></data>
-  <data name="gui.texconv_missing" xml:space="preserve"><value>Set the path to texconv in Settings to use this tab. texconv is not included: download it from Microsoft's DirectXTex releases.</value></data>
-  <data name="gui.normal_maps_later" xml:space="preserve"><value>Normal-map checks come in a later build.</value></data>
-  <data name="gui.flver_filter" xml:space="preserve"><value>FLVER files (*.flver)|*.flver</value></data>
+  <data name="gui.texconv_missing" xml:space="preserve"><value>Set the path to texconv in Settings to use this tab. texconv is not included: download it from Microsoft's DirectXTex releases. Maps added now are listed as "could not be checked: texconv is not set"; Check again checks them once it is set.</value></data>
+  <data name="gui.add_filter" xml:space="preserve"><value>FLVER files and normal maps (*.flver, *.dds, *.png, *.tga, *.tif, *.tiff)|*.flver;*.dds;*.png;*.tga;*.tif;*.tiff|FLVER files (*.flver)|*.flver|Normal maps (*.dds, *.png, *.tga, *.tif, *.tiff)|*.dds;*.png;*.tga;*.tif;*.tiff</value></data>
+  <data name="gui.pick_source" xml:space="preserve"><value>Pick source image...</value></data>
+  <data name="gui.source_filter" xml:space="preserve"><value>Images (*.png, *.tga, *.tif, *.tiff)|*.png;*.tga;*.tif;*.tiff</value></data>
+  <data name="gui.source" xml:space="preserve"><value>Source: {name}</value></data>
+  <data name="gui.remove_source" xml:space="preserve"><value>Remove source</value></data>
+  <data name="gui.remove_highlighted" xml:space="preserve"><value>Remove highlighted files</value></data>
+  <data name="gui.remove_all" xml:space="preserve"><value>Remove all files</value></data>
+  <data name="gui.source_not_image" xml:space="preserve"><value>{name} was not picked: a source image is a PNG, TGA or TIF file.</value></data>
+  <data name="gui.not_supported" xml:space="preserve"><value>These files were left out:
+{list}
+
+{reason}</value></data>
+  <data name="gui.list.more" xml:space="preserve"><value>...and {count} more</value></data>
+  <data name="gui.map_confidence_help" xml:space="preserve"><value>Normal-map layout: the lowest of three levels: tiles tested (under 2 low, 2 to 7 medium), the margin between the two pairings (under 0.05 low, under 0.10 medium), and tiles agreeing with the whole map (under 75% low, under 90% medium); a Fail is at most Medium. Looks like a normal map: Need User Review is Low. Texture format: a DDS stored as sRGB is Fail, Medium.</value></data>
   <data name="gui.settings_not_saved" xml:space="preserve"><value>The settings could not be saved: {message}</value></data>
   <data name="gui.settings.language" xml:space="preserve"><value>Language</value></data>
   <data name="gui.settings.language.system" xml:space="preserve"><value>System</value></data>
@@ -84,7 +110,7 @@
   <data name="gui.settings.browse" xml:space="preserve"><value>Browse</value></data>
   <data name="gui.settings.texconv_note" xml:space="preserve"><value>Not included with this tool. Needed for the Normal maps tab.</value></data>
   <data name="gui.settings.warnings" xml:space="preserve"><value>Warnings</value></data>
-  <data name="gui.settings.dds_warning" xml:space="preserve"><value>Warn before re-encoding a DDS</value></data>
+  <data name="gui.settings.dds_warning" xml:space="preserve"><value>Warn before fixing a DDS by itself</value></data>
   <data name="gui.settings.backups" xml:space="preserve"><value>Backups</value></data>
   <data name="gui.settings.backup_note" xml:space="preserve"><value>Originals are copied to _backup\&lt;date and time&gt;\ next to each file before any fix.</value></data>
   <data name="gui.settings.theme" xml:space="preserve"><value>Theme</value></data>
@@ -111,7 +137,7 @@
   <data name="gui.filter.cannot_tick" xml:space="preserve"><value>Can't be selected</value></data>
   <data name="gui.no_meshes" xml:space="preserve"><value>no meshes, nothing to check</value></data>
   <data name="gui.filter.files" xml:space="preserve"><value>Filter files:</value></data>
-  <data name="gui.filter.shown" xml:space="preserve"><value>{shown} of {total} rows shown</value></data>
+  <data name="gui.filter.shown" xml:space="preserve"><value>{shown} of {total} row(s) shown</value></data>
   <data name="gui.ticked_hidden" xml:space="preserve"><value>{ticked} selected, {hidden} of them hidden by filters</value></data>
   <data name="cli.fix.fixed" xml:space="preserve"><value>fixed: {detail}</value></data>
   <data name="cli.fix.would_fix" xml:space="preserve"><value>would fix: {detail}</value></data>
@@ -124,9 +150,25 @@
   <data name="cli.fix.nothing" xml:space="preserve"><value>nothing to change</value></data>
   <data name="cli.fix.not_fixed" xml:space="preserve"><value>not fixed: {reason} ({message})</value></data>
   <data name="cli.fix.leftover" xml:space="preserve"><value>left as it is: {name} (from an earlier run)</value></data>
-  <data name="cli.fix.summary" xml:space="preserve"><value>{files} files: {fixed} fixed, {nothing} with nothing to change, {not_fixed} not fixed</value></data>
-  <data name="cli.fix.summary_dry" xml:space="preserve"><value>{files} files: {fixed} would be fixed, {nothing} with nothing to change, {not_fixed} would not be fixed</value></data>
+  <data name="cli.fix.summary" xml:space="preserve"><value>{files} file(s): {fixed} fixed, {nothing} with nothing to change, {not_fixed} not fixed</value></data>
+  <data name="cli.fix.summary_dry" xml:space="preserve"><value>{files} file(s): {fixed} would be fixed, {nothing} with nothing to change, {not_fixed} would not be fixed</value></data>
   <data name="cli.fix.dry_run_hint" xml:space="preserve"><value>Nothing was written. To fix these files, run the same command without --dry-run.</value></data>
+  <data name="cli.fix.dds_warning" xml:space="preserve"><value>DDS warning: {file} is fixed by itself. The DDS is decoded and written again as {format}. 32 bpp is exact but takes 4 bytes a pixel, against BC7's 1; BC7 (--dds-format bc7, or the fixedMapFormat setting) is smaller and the game's own format, with a little loss each time it is written. Exporting the DDS again from a source image that wasn't fixed undoes the fix; naming the source (--source &lt;dds&gt; &lt;image&gt;) fixes both. --no-dds-warning leaves this text out for one run, and the window's Settings turns it off.</value></data>
+  <data name="cli.fix.dds_warning_again" xml:space="preserve"><value>{file}: fixed by itself, as the DDS warning above says</value></data>
+  <data name="cli.fix.large_map_warning" xml:space="preserve"><value>Large-map warning: {file} is {width} x {height}. Writing a map with a side over 2,048 pixels as BC7 can take many minutes, and texconv is stopped after the encode time limit (--encode-timeout, or the encodeTimeoutMinutes setting). 32 bpp (--dds-format r8g8b8a8) is quick, and the GPU encoder (--bc7-encoder gpu) is faster. --no-large-map-warning leaves this text out for one run, and the window's Settings turns it off.</value></data>
+  <data name="cli.fix.large_map_again" xml:space="preserve"><value>{file}: {width} x {height}, as the large-map warning above says</value></data>
+  <data name="cli.fix.format_rgba32" xml:space="preserve"><value>32 bpp</value></data>
+  <data name="cli.fix.format_bc7" xml:space="preserve"><value>BC7</value></data>
+  <data name="cli.fix.unconfirmed" xml:space="preserve"><value>would fix with --confirm-layout: {detail}</value></data>
+  <data name="cli.fix.unconfirmed_source" xml:space="preserve"><value>would fix with --confirm-layout and either --source &lt;dds&gt; &lt;image&gt; or --dds-only: {detail}</value></data>
+  <data name="cli.fix.confirm_hint" xml:space="preserve"><value>Every layout fix asks first: to make the layout fixes listed above, run the same command with --confirm-layout.</value></data>
+  <data name="cli.fix.choose_pair" xml:space="preserve"><value>choose which to use with --use-source {dds} or --use-dds {dds}</value></data>
+  <data name="cli.to_dds.saved" xml:space="preserve"><value>saved as {name}</value></data>
+  <data name="cli.to_dds.summary" xml:space="preserve"><value>{files} image(s): {fixed} saved as DDS, {not_fixed} not saved</value></data>
+  <data name="cli.to_dds.summary_dry" xml:space="preserve"><value>{files} image(s): {fixed} would be saved as DDS, {not_fixed} would not be saved</value></data>
+  <data name="cli.to_dds.dry_run_hint" xml:space="preserve"><value>Nothing was written. To save these images as DDS files, run the same command without --dry-run.</value></data>
+  <data name="cli.no_image_files" xml:space="preserve"><value>No PNG, TGA or TIF images found.</value></data>
+  <data name="cli.to_dds.not_image" xml:space="preserve"><value>Not taken: to-dds saves PNG, TGA or TIF images as DDS.</value></data>
   <data name="fix.kind.changed" xml:space="preserve"><value>the file changed since it was checked</value></data>
   <data name="fix.kind.missing" xml:space="preserve"><value>the file is missing</value></data>
   <data name="fix.kind.read_only" xml:space="preserve"><value>the file is read-only</value></data>
@@ -173,23 +215,24 @@
   <data name="gui.settings.second_tangent_note" xml:space="preserve"><value>The checks don't read a vertex's second tangent. In most of the game's meshes that store one, it's a copy of the first tangent. Always copy overwrites a second tangent that differs; what such a tangent is for isn't known.</value></data>
   <data name="gui.fix.title" xml:space="preserve"><value>Fix selected</value></data>
   <data name="gui.fix.settings" xml:space="preserve"><value>Second tangent, as set in Settings: {second}. Originals go to _backup\&lt;date and time&gt;\ next to each file.</value></data>
-  <data name="gui.fix.will" xml:space="preserve"><value>Will be fixed ({files} files)</value></data>
+  <data name="gui.fix.will" xml:space="preserve"><value>Will be fixed ({files} file(s))</value></data>
   <data name="gui.fix.inconclusive" xml:space="preserve"><value>Inconclusive: fixed only if you tick it ({items})</value></data>
   <data name="gui.fix.wont" xml:space="preserve"><value>Won't be fixed</value></data>
-  <data name="gui.fix.fix_files" xml:space="preserve"><value>Fix {files} files</value></data>
+  <data name="gui.fix.fix_files" xml:space="preserve"><value>Fix {files} file(s)</value></data>
   <data name="gui.fix.not_fixed" xml:space="preserve"><value>These files weren't fixed:
 {list}</value></data>
-  <data name="gui.status.previewing" xml:space="preserve"><value>Looking at what would change: {done} of {files} files</value></data>
-  <data name="gui.status.fixing" xml:space="preserve"><value>Fixing: {done} of {files} files</value></data>
+  <data name="gui.status.previewing" xml:space="preserve"><value>Looking at what would change: {done} of {files} file(s)</value></data>
+  <data name="gui.status.fixing" xml:space="preserve"><value>Fixing: {done} of {files} file(s)</value></data>
   <data name="gui.status.fix_cancelled" xml:space="preserve"><value>Fix cancelled; nothing was changed.</value></data>
-  <data name="gui.status.fixed" xml:space="preserve"><value>{fixed} files fixed, {not_fixed} not fixed; originals in _backup next to each file</value></data>
+  <data name="gui.status.save_cancelled" xml:space="preserve"><value>Save cancelled; nothing was changed.</value></data>
+  <data name="gui.status.fixed" xml:space="preserve"><value>{fixed} file(s) fixed, {not_fixed} not fixed; originals in _backup next to each file</value></data>
   <data name="gui.fix.item" xml:space="preserve"><value>{check}: {text}</value></data>
   <data name="gui.crash.window" xml:space="preserve"><value>Something went wrong ({message}). The window is still usable; {details}</value></data>
   <data name="gui.crash.files" xml:space="preserve"><value>These files could not be checked because something went wrong; the other files were checked:
 {list}</value></data>
   <data name="gui.status.crash" xml:space="preserve"><value>Stopped: something went wrong.</value></data>
   <data name="check.data_left_out" xml:space="preserve"><value>Data left out</value></data>
-  <data name="data_left_out.counts" xml:space="preserve"><value>left out of the checks: {face_sets} face sets with an index past the vertex list; {triangles} triangles in them or on one of {vertices} vertices with a value that isn't a finite number; fixes skip this mesh</value></data>
+  <data name="data_left_out.counts" xml:space="preserve"><value>left out of the checks: {face_sets} face set(s) with an index past the vertex list; {triangles} triangle(s) in them or on one of {vertices} vertices with a value that isn't a finite number; fixes skip this mesh</value></data>
   <data name="fix.data_left_out" xml:space="preserve"><value>the mesh has data left out of the checks</value></data>
   <data name="check.version" xml:space="preserve"><value>FLVER version</value></data>
   <data name="version.unseen" xml:space="preserve"><value>0x{version:X}: not a version seen in Elden Ring's own files (0x2001A, 0x20014); fixes ask first</value></data>
@@ -203,11 +246,140 @@
   <data name="gui.settings.memory.unlimited" xml:space="preserve"><value>No limit</value></data>
   <data name="gui.settings.memory_note" xml:space="preserve"><value>This computer has {total} of memory; the limit in force now is {now}. A file that needs more than the limit is reported and the other files go on; a higher limit may let it through. With no limit, one file may use all of this computer's memory.</value></data>
   <data name="gui.settings.memory_later" xml:space="preserve"><value>The lower memory limit applies the next time the tool starts.</value></data>
+  <data name="gui.settings.tab.general" xml:space="preserve"><value>General</value></data>
+  <data name="gui.settings.tab.flver" xml:space="preserve"><value>FLVER fixes</value></data>
+  <data name="gui.settings.tab.maps" xml:space="preserve"><value>Normal maps</value></data>
+  <data name="gui.settings.map_format" xml:space="preserve"><value>Fixed maps are written as</value></data>
+  <data name="gui.settings.map_format.r8g8b8a8" xml:space="preserve"><value>32 bpp R8G8B8A8_UNORM: exact, about 4 times the size of BC7 (default)</value></data>
+  <data name="gui.settings.map_format.bc7" xml:space="preserve"><value>BC7_UNORM: smaller, the game's own format, with a little loss each time it is written</value></data>
+  <data name="gui.settings.bc7_encoder" xml:space="preserve"><value>BC7 encoder</value></data>
+  <data name="gui.settings.bc7_encoder.cpu" xml:space="preserve"><value>CPU: slower, closer to the original (default)</value></data>
+  <data name="gui.settings.bc7_encoder.gpu" xml:space="preserve"><value>GPU: faster, with a little more loss</value></data>
+  <data name="gui.settings.bc7_encoder_note" xml:space="preserve"><value>Used only when BC7 is chosen above.</value></data>
+  <data name="gui.settings.decode_time" xml:space="preserve"><value>Time limit to read a map</value></data>
+  <data name="gui.settings.encode_time" xml:space="preserve"><value>Time limit to write a map</value></data>
+  <data name="gui.settings.minutes" xml:space="preserve"><value>{minutes} min</value></data>
+  <data name="gui.settings.no_time_limit" xml:space="preserve"><value>No limit</value></data>
+  <data name="gui.settings.time_note" xml:space="preserve"><value>texconv is stopped after this long, and that map is reported and left unchanged; the other files go on.</value></data>
+  <data name="gui.settings.large_map_warning" xml:space="preserve"><value>Warn before a BC7 write of a map over 2,048 pixels a side</value></data>
+  <data name="gui.settings.texconv_version" xml:space="preserve"><value>Version found: {version}</value></data>
+  <data name="gui.settings.texconv_checking" xml:space="preserve"><value>Checking the version...</value></data>
+  <data name="gui.settings.texconv_no_file" xml:space="preserve"><value>No file at this path</value></data>
+  <data name="gui.settings.texconv_no_version" xml:space="preserve"><value>texconv didn't report a version</value></data>
   <data name="gui.file_in_folder" xml:space="preserve"><value>{name} ({folder})</value></data>
   <data name="gui.status.slow" xml:space="preserve"><value>{file} has taken over {seconds} s; it may be very large or damaged. Cancel stops after this file.</value></data>
   <data name="gui.status.stopping" xml:space="preserve"><value>Stopping after the current file.</value></data>
   <data name="cli.slow" xml:space="preserve"><value>{file}: still in progress after {seconds} s; it may be very large or damaged</value></data>
   <data name="read.out_of_memory" xml:space="preserve"><value>could not be checked: it needs more memory than the memory limit; a higher limit (Settings, or ercc --memory-limit) may help</value></data>
+  <data name="read.no_texconv" xml:space="preserve"><value>could not be checked: texconv is not set, or not found where it is set (Settings, or ercc --texconv)</value></data>
+  <data name="read.not_image" xml:space="preserve"><value>could not be read: not an image texconv can read</value></data>
+  <data name="read.not_dds" xml:space="preserve"><value>could not be read: not a DDS file, or its header is damaged</value></data>
+  <data name="read.truncated" xml:space="preserve"><value>could not be read: the file is shorter than its header says</value></data>
+  <data name="read.not_2d" xml:space="preserve"><value>could not be read: a cubemap, volume or texture array, not one 2D texture</value></data>
+  <data name="read.texconv_failed" xml:space="preserve"><value>could not be read: texconv failed</value></data>
+  <data name="read.texconv_timed_out" xml:space="preserve"><value>could not be read: texconv took over 5 minutes and was stopped</value></data>
+  <data name="check.layout" xml:space="preserve"><value>Normal-map layout</value></data>
+  <data name="check.dds_format" xml:space="preserve"><value>Texture format</value></data>
+  <data name="check.normal_like" xml:space="preserve"><value>Looks like a normal map</value></data>
+  <data name="layout.directx" xml:space="preserve"><value>reads as DirectX (green along +V): DirectX pairing {directx}, swapped {swapped}; {agree%} of {tiles} tile(s) agree</value></data>
+  <data name="layout.green_inverted" xml:space="preserve"><value>reads as green inverted (as OpenGL maps are): DirectX pairing {directx}, swapped {swapped}; {agree%} of {tiles} tile(s) agree; some of the game's own maps read this way too</value></data>
+  <data name="layout.swapped" xml:space="preserve"><value>reads as red and green swapped: DirectX pairing {directx}, swapped {swapped}; {agree%} of {tiles} tile(s) agree; some of the game's own maps read this way too</value></data>
+  <data name="layout.swapped_inverted" xml:space="preserve"><value>reads as red and green swapped, and inverted: DirectX pairing {directx}, swapped {swapped}; {agree%} of {tiles} tile(s) agree; some of the game's own maps read this way too</value></data>
+  <data name="layout.tie" xml:space="preserve"><value>red and green can't tell the layouts apart (they move alike, so both pairings give {directx}); not tested</value></data>
+  <data name="layout.untestable" xml:space="preserve"><value>too flat to test ({tiles} tile(s) with detail)</value></data>
+  <data name="dds_format.dds" xml:space="preserve"><value>{format}</value></data>
+  <data name="dds_format.srgb" xml:space="preserve"><value>{format}: stored as sRGB, which the game likely reads through a gamma curve (not verified in game); the checks read the values as stored</value></data>
+  <data name="dds_format.signed" xml:space="preserve"><value>{format}: a signed format, not supported; the other checks were not run</value></data>
+  <data name="dds_format.image" xml:space="preserve"><value>{type} image, {bits} bits per channel ({format})</value></data>
+  <data name="dds_format.image_format" xml:space="preserve"><value>{type} image ({format})</value></data>
+  <data name="normal_like.yes" xml:space="preserve"><value>red-green correlation {correlation}, mean tilt {tilt}</value></data>
+  <data name="normal_like.flat" xml:space="preserve"><value>flat: mean tilt {tilt}</value></data>
+  <data name="normal_like.colour" xml:space="preserve"><value>may not be a normal map: red and green move together (correlation {correlation}, mean tilt {tilt}), as in a colour or mask texture</value></data>
+  <data name="normal_like.one_flat" xml:space="preserve"><value>may not be a normal map: red or green doesn't vary (mean tilt {tilt}), as in a mask texture</value></data>
   <data name="fix.kind.out_of_memory" xml:space="preserve"><value>it needs more memory than the memory limit; the file is unchanged; a higher limit may help</value></data>
   <data name="fix.kind.verify_failed" xml:space="preserve"><value>the fixed file didn't read back the same; the file is unchanged</value></data>
+  <data name="fix.kind.bad_source" xml:space="preserve"><value>the source image is the DDS itself, or isn't a PNG, TGA or TIF</value></data>
+  <data name="fix.kind.needs_source" xml:space="preserve"><value>fixing the DDS needs its source image (--source &lt;dds&gt; &lt;image&gt;), or the DDS-only fix (--dds-only)</value></data>
+  <data name="fix.kind.not_normal" xml:space="preserve"><value>it may not be a normal map; add --confirm-not-normal to fix it</value></data>
+  <data name="fix.kind.source_differs" xml:space="preserve"><value>the DDS and its source image differ; choose which one to use</value></data>
+  <data name="fix.kind.layout_unconfirmed" xml:space="preserve"><value>the source image's fix wasn't confirmed (--confirm-layout)</value></data>
+  <data name="fix.kind.alpha_added" xml:space="preserve"><value>a 16-bit RGB image can only be written back with a solid Alpha channel added; add --accept-alpha, or fix the DDS alone; nothing was changed</value></data>
+  <data name="fix.kind.grey_write" xml:space="preserve"><value>a grey image can't be written back unchanged; the image and its DDS are unchanged; the DDS can be fixed alone</value></data>
+  <data name="fix.kind.palette_write" xml:space="preserve"><value>a palette image can only be written back as RGB; the image and its DDS are unchanged; the DDS can be fixed alone</value></data>
+  <data name="fix.kind.image_kind" xml:space="preserve"><value>the fixes don't write this kind of image; the file is unchanged</value></data>
+  <data name="fix.kind.timed_out" xml:space="preserve"><value>texconv was stopped after its time limit; the file is unchanged; a longer limit, the GPU encoder or 32 bpp may help</value></data>
+  <data name="fix.kind.texconv_failed" xml:space="preserve"><value>texconv failed; the file is unchanged</value></data>
+  <data name="fix.kind.same_output" xml:space="preserve"><value>another image in this run is saved as the same DDS; nothing was written for this one</value></data>
+  <data name="layout.fix_green_inverted" xml:space="preserve"><value>flipped the green channel back to DirectX</value></data>
+  <data name="layout.fix_swapped" xml:space="preserve"><value>swapped the red and green channels back to DirectX</value></data>
+  <data name="layout.fix_swapped_inverted" xml:space="preserve"><value>flipped the green channel and swapped the red and green channels back to DirectX</value></data>
+  <data name="layout.fix_from_source" xml:space="preserve"><value>rebuilt from the fixed source image</value></data>
+  <data name="dds_format.fix_unorm" xml:space="preserve"><value>now stored as UNORM, not sRGB</value></data>
+  <data name="dds_format.fix_bc7" xml:space="preserve"><value>written as BC7: top level mean error {mean} and 99th percentile {p99}, out of 255</value></data>
+  <data name="gui.mapfix.settings" xml:space="preserve"><value>Fixed maps are written as {format}, as set in Settings. Originals are copied to _backup\&lt;date and time&gt;\ next to each file.</value></data>
+  <data name="gui.mapfix.format_rgba32" xml:space="preserve"><value>32 bpp R8G8B8A8_UNORM</value></data>
+  <data name="gui.mapfix.format_bc7" xml:space="preserve"><value>BC7_UNORM ({encoder} encoder)</value></data>
+  <data name="gui.mapfix.layout" xml:space="preserve"><value>Normal-map layout: fixed only if you tick it ({items} item(s))</value></data>
+  <data name="gui.mapfix.tick_all" xml:space="preserve"><value>Tick all</value></data>
+  <data name="gui.mapfix.dds_alone" xml:space="preserve"><value>the DDS by itself: no source image is picked</value></data>
+  <data name="gui.mapfix.rebuilt" xml:space="preserve"><value>then {dds} is rebuilt from it</value></data>
+  <data name="gui.mapfix.not_normal" xml:space="preserve"><value>May not be a normal map: fixed only if you tick it ({items} item(s))</value></data>
+  <data name="gui.mapfix.pairs" xml:space="preserve"><value>The DDS and its source image differ: choose which to use ({pairs} pair(s))</value></data>
+  <data name="gui.mapfix.pair" xml:space="preserve"><value>{dds} and {image}</value></data>
+  <data name="gui.mapfix.differ_layout" xml:space="preserve"><value>Layout: the image reads as {image}, the DDS as {dds}</value></data>
+  <data name="gui.mapfix.differ_size" xml:space="preserve"><value>Size: the image is {iw} x {ih}, the DDS is {dw} x {dh}</value></data>
+  <data name="gui.mapfix.differ_size_unknown" xml:space="preserve"><value>Size: the image's header doesn't give its size, so it may differ from the DDS's {dw} x {dh}</value></data>
+  <data name="gui.mapfix.reading.directx" xml:space="preserve"><value>DirectX</value></data>
+  <data name="gui.mapfix.reading.green_inverted" xml:space="preserve"><value>green inverted</value></data>
+  <data name="gui.mapfix.reading.swapped" xml:space="preserve"><value>red and green swapped</value></data>
+  <data name="gui.mapfix.reading.swapped_inverted" xml:space="preserve"><value>red and green swapped and inverted</value></data>
+  <data name="gui.mapfix.reading.tie" xml:space="preserve"><value>a tie (red equals green)</value></data>
+  <data name="gui.mapfix.reading.untestable" xml:space="preserve"><value>too flat to test</value></data>
+  <data name="gui.mapfix.reading.none" xml:space="preserve"><value>no reading</value></data>
+  <data name="gui.mapfix.use_source" xml:space="preserve"><value>Use the source image: fix it, and rebuild the DDS from it</value></data>
+  <data name="gui.mapfix.use_dds" xml:space="preserve"><value>Use the DDS: fix the DDS by itself; the image is left as it is</value></data>
+  <data name="gui.mapfix.skip" xml:space="preserve"><value>Skip: change neither</value></data>
+  <data name="gui.mapfix.alpha" xml:space="preserve"><value>16-bit RGB source images: written back only with a solid Alpha channel added ({items} image(s))</value></data>
+  <data name="gui.mapfix.alpha_item" xml:space="preserve"><value>{image}: add the Alpha channel and fix it</value></data>
+  <data name="gui.mapfix.alpha_off" xml:space="preserve"><value>Unticked, the image and its DDS are left as they are.</value></data>
+  <data name="gui.mapfix.dds_note" xml:space="preserve"><value>DDS warning: {files} DDS file(s) will be fixed by themselves, decoded and written again as {format}. 32 bpp is exact and about 4 times the size of BC7; BC7 can be chosen in Settings. Exporting a DDS again from a source image that wasn't fixed undoes the fix; Pick source image... fixes both.</value></data>
+  <data name="gui.mapfix.large_note" xml:space="preserve"><value>Large-map warning: {files} map(s) over 2,048 pixels a side will be written as BC7. This can take many minutes a map, and texconv is stopped after the write time limit in Settings. 32 bpp is quick, and the GPU encoder is faster.</value></data>
+  <data name="gui.mapfix.dont_show" xml:space="preserve"><value>Don't show this again (Settings &gt; Normal maps &gt; Warnings turns it back on)</value></data>
+  <data name="gui.mapfix.reason.nothing" xml:space="preserve"><value>nothing to change</value></data>
+  <data name="gui.mapfix.reason.claimed" xml:space="preserve"><value>its source image is fixed with {dds} in this click; fix it again after</value></data>
+  <data name="gui.mapfix.reason.grey" xml:space="preserve"><value>its source image is grey and can't be written back unchanged; Remove source to fix the DDS by itself</value></data>
+  <data name="gui.mapfix.reason.palette" xml:space="preserve"><value>its source image is a palette image and can only be written back as RGB; Remove source to fix the DDS by itself</value></data>
+  <data name="gui.mapfix.no_texconv" xml:space="preserve"><value>texconv is not set, or not found where Settings says; nothing was changed</value></data>
+  <data name="gui.save_dds" xml:space="preserve"><value>Save selected as DDS</value></data>
+  <data name="gui.savedds.settings" xml:space="preserve"><value>Each image is saved beside it as &lt;image name&gt;.dds, in the format set in Settings: {format}. A file of that name is copied to _backup\&lt;date and time&gt;\ first.</value></data>
+  <data name="gui.savedds.will" xml:space="preserve"><value>Will be saved ({files} image(s))</value></data>
+  <data name="gui.savedds.as" xml:space="preserve"><value>{image}  as {dds}</value></data>
+  <data name="gui.savedds.layout" xml:space="preserve"><value>Normal-map layout: fixed in the new DDS only if you tick it; the image itself is not changed ({items} item(s))</value></data>
+  <data name="gui.savedds.not_normal" xml:space="preserve"><value>May not be a normal map: saved only if you tick it ({items} item(s))</value></data>
+  <data name="gui.savedds.wont" xml:space="preserve"><value>Won't be saved</value></data>
+  <data name="gui.savedds.reason.dds" xml:space="preserve"><value>already a DDS</value></data>
+  <data name="gui.savedds.reason.same" xml:space="preserve"><value>an image earlier in the list is saved as the same DDS ({dds})</value></data>
+  <data name="gui.savedds.save_files" xml:space="preserve"><value>Save {files} image(s)</value></data>
+  <data name="gui.savedds.not_saved" xml:space="preserve"><value>These images weren't saved:
+{list}</value></data>
+  <data name="gui.status.saving" xml:space="preserve"><value>Saving: {done} of {files} image(s)</value></data>
+  <data name="gui.status.saved" xml:space="preserve"><value>{saved} image(s) saved as DDS, {not_saved} not saved; files replaced are in _backup next to each</value></data>
+  <data name="gui.preview.title" xml:space="preserve"><value>Lit preview</value></data>
+  <data name="gui.preview.as_is" xml:space="preserve"><value>As the game reads it</value></data>
+  <data name="gui.preview.before" xml:space="preserve"><value>Before the layout fix</value></data>
+  <data name="gui.preview.as_fixed" xml:space="preserve"><value>After the layout fix: {fix}</value></data>
+  <data name="gui.preview.bump" xml:space="preserve"><value>Reference: a raised bump, lit the same way</value></data>
+  <data name="gui.preview.note_light" xml:space="preserve"><value>The light comes from the top left (the arrow).</value></data>
+  <data name="gui.preview.note_bump" xml:space="preserve"><value>The bump is raised: bright on its top left, shaded on its bottom right.</value></data>
+  <data name="gui.preview.note_use" xml:space="preserve"><value>Raised details in the map should look like the bump. Details lit the other way round (bright on the bottom right) will look dented in the game.</value></data>
+  <data name="gui.preview.correct" xml:space="preserve"><value>Correct layout: the layout check passed, no fix needed. Raised details should still look like the bump.</value></data>
+  <data name="gui.preview.unsure" xml:space="preserve"><value>The layout check couldn't tell: compare the map with the bump.</value></data>
+  <data name="gui.preview.none" xml:space="preserve"><value>Select one map to see it lit.</value></data>
+  <data name="gui.preview.reading" xml:space="preserve"><value>Reading {file}...</value></data>
+  <data name="gui.preview.failed" xml:space="preserve"><value>{file} can't be shown: {reason}</value></data>
+  <data name="gui.preview.check_again" xml:space="preserve"><value>{file} isn't checked as it is now; Check again to see it as fixed.</value></data>
+  <data name="gui.preview.busy" xml:space="preserve"><value>The preview waits until the current run ends.</value></data>
+  <data name="gui.preview.no_texconv" xml:space="preserve"><value>Set the path to texconv in Settings to see the preview.</value></data>
+  <data name="gui.preview.zoom_note" xml:space="preserve"><value>Scroll over a picture to zoom, drag to move it, double-click to see the whole map.</value></data>
+  <data name="gui.preview.zoom" xml:space="preserve"><value>{zoom}x</value></data>
 </root>

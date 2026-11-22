@@ -23,9 +23,18 @@ public static class ResultsJson
         /// log; null otherwise. JSON leaves it out.
         /// </summary>
         public Exception? Error { get; init; }
+
+        /// <summary>What kind of file it is: <see cref="FlverKind"/> or <see cref="NormalMapKind"/> (JSON <c>kind</c>).</summary>
+        public string Kind { get; init; } = FlverKind;
     }
 
-    /// <summary>A read-error kind as a key: not_found, not_flver2, unreadable, internal, too_large or out_of_memory.</summary>
+    /// <summary>The kinds of file: a FLVER, or a normal map (whose rows have no mesh).</summary>
+    public const string FlverKind = "flver", NormalMapKind = "normal_map";
+
+    /// <summary>
+    /// A read-error kind as a key: not_found, not_flver2, unreadable, internal, too_large, out_of_memory, and for normal
+    /// maps no_texconv, not_image, not_dds, truncated, not_2d, texconv_failed or texconv_timed_out.
+    /// </summary>
     public static string KindKey(Flver.ReadErrorKind kind) => kind switch
     {
         Flver.ReadErrorKind.NotFound => "not_found",
@@ -33,10 +42,17 @@ public static class ResultsJson
         Flver.ReadErrorKind.Internal => "internal",
         Flver.ReadErrorKind.TooLarge => "too_large",
         Flver.ReadErrorKind.OutOfMemory => "out_of_memory",
+        Flver.ReadErrorKind.NoTexconv => "no_texconv",
+        Flver.ReadErrorKind.NotImage => "not_image",
+        Flver.ReadErrorKind.NotDds => "not_dds",
+        Flver.ReadErrorKind.Truncated => "truncated",
+        Flver.ReadErrorKind.Not2D => "not_2d",
+        Flver.ReadErrorKind.TexconvFailed => "texconv_failed",
+        Flver.ReadErrorKind.TexconvTimedOut => "texconv_timed_out",
         _ => "unreadable",
     };
 
-    /// <summary>The JSON text for a run. Only file names appear, never folders.</summary>
+    /// <summary>The JSON text for a run: each file's kind, and a map's rows with no mesh. Only file names appear, never folders.</summary>
     public static string Write(IEnumerable<FileOutcome> files)
     {
         var doc = new
@@ -44,12 +60,13 @@ public static class ResultsJson
             files = files.Select(f => new
             {
                 file = f.File,
+                kind = f.Kind,
                 version = f.Version is { } v ? $"0x{v:X}" : null,
                 read_error = f.ReadError,
                 read_error_kind = f.ReadErrorKind is { } k ? KindKey(k) : null,
                 results = f.Results.Select(r => new
                 {
-                    mesh = r.Mesh == Checks.VersionCheck.FileRow ? (int?)null : r.Mesh,
+                    mesh = r.Mesh == Checks.VersionCheck.FileRow || f.Kind == NormalMapKind ? (int?)null : r.Mesh,
                     check = r.CheckId,
                     verdict = r.Verdict.ToString().ToLowerInvariant(),
                     confidence = r.Confidence?.ToString().ToLowerInvariant(),

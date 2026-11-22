@@ -5,8 +5,8 @@ using Strings = ERConventionChecker.Core.Output.Text;
 
 namespace ERConventionChecker.Gui;
 
-/// <summary>The main window's filters: a funnel in each filtered column header, and the file search above the list.</summary>
-internal partial class MainWindow
+/// <summary>The list's filters: a funnel in each filtered column header, and the file search above the list.</summary>
+internal partial class ResultList
 {
     readonly List<FilterHeader> filterHeaders = new();
     readonly DispatcherTimer fileFilterWait = new() { Interval = TimeSpan.FromMilliseconds(300) };
