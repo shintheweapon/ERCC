@@ -11,7 +11,8 @@ using Strings = ERConventionChecker.Core.Output.Text;
 namespace ERConventionChecker.Gui;
 
 /// <summary>
-/// The main window: Add files, Settings, a drop area, and the FLVER and Normal maps tabs. The layout is in
+/// The main window: Add files, Settings, a note that files and folders can be dropped anywhere on the window (the
+/// window takes drops), and the FLVER and Normal maps tabs. The layout is in
 /// MainWindow.xaml; this file sets the text, the theme and the buttons; MainWindow.Check.cs runs the checks. Each tab's
 /// list is a <see cref="ResultList"/>.
 /// </summary>

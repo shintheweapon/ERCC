@@ -38,14 +38,16 @@ list is sized by it, so a damaged file can't make the reader set aside gigabytes
 
 ### The window
 Start `ERConventionChecker.exe` (built in `src/Gui/bin`). Drop `.flver` files, normal maps (`.dds`, `.png`, `.tga`,
-`.tif`, `.tiff`) or folders on the window, or use Add files: they are checked as soon as they are added. Folders are
+`.tif`, `.tiff`) or folders anywhere on the window, or use Add files: they are checked as soon as they are added. Folders are
 searched the same way as by `ercc` (`.flver` files, and `*_n.dds` maps), and other files in them are left out. A file
 of another type dropped or added directly (a `.jpg`, for example) gets a message naming it, and the other files are
 checked after the message. FLVER files are listed on the FLVER tab and maps on the Normal maps tab; a check that adds only one kind shows its tab, and the status
 line counts both tabs. Check again checks every listed file again, and each map's source image, for example after
 editing them in another tool; files that no longer exist are taken off the list. The window uses the Fluent theme of WPF and follows Windows' light or dark mode
 unless Settings sets a theme. Its title bar shows the version (set in `src/Directory.Build.props`), which crash logs
-name too.
+name too. At the window's smallest size (820 × 460) the Normal maps tab's bottom row is cut on the right, so Save
+selected as DDS and Fix selected need a wider window; and while the texconv band shows, the list there has room for
+one row. Make the window larger to see more.
 - The FLVER tab lists the results file by file: each file has a header row with its name and its counts by result
   (click it, or use Expand all and Collapse all, to show or hide its rows), and the files are shaded by turns. Under
   it, one row per mesh and check: a tick box, the mesh index with the mesh's material name, the check, the result, the

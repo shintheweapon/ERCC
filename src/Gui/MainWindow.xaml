@@ -14,18 +14,17 @@
   </Window.Resources>
 
   <DockPanel Margin="16,12,16,10">
-    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
-      <Button x:Name="AddButton" Click="OnAddFiles" Margin="0,0,8,0" />
-      <Button x:Name="CheckAgainButton" Click="OnCheckAgain" Margin="0,0,8,0" IsEnabled="False" />
-      <Button x:Name="SettingsButton" Click="OnSettings" />
-    </StackPanel>
-
-    <Grid DockPanel.Dock="Top" Height="64" Margin="0,0,0,8">
-      <Rectangle RadiusX="8" RadiusY="8" StrokeDashArray="4 3" StrokeThickness="1.5"
-                 Stroke="{DynamicResource TextFillColorTertiaryBrush}" Fill="Transparent" />
-      <TextBlock x:Name="DropText" HorizontalAlignment="Center" VerticalAlignment="Center"
+    <!--
+      The toolbar row: the buttons, then a note that files and folders can be dropped anywhere on the window (the window
+      itself takes drops) and how folders give normal maps. The note wraps in a narrow window rather than being cut.
+    -->
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10" LastChildFill="True">
+      <Button x:Name="AddButton" DockPanel.Dock="Left" Click="OnAddFiles" Margin="0,0,8,0" VerticalAlignment="Center" />
+      <Button x:Name="CheckAgainButton" DockPanel.Dock="Left" Click="OnCheckAgain" Margin="0,0,8,0" IsEnabled="False" VerticalAlignment="Center" />
+      <Button x:Name="SettingsButton" DockPanel.Dock="Left" Click="OnSettings" VerticalAlignment="Center" />
+      <TextBlock x:Name="DropText" Margin="16,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
                  Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-    </Grid>
+    </DockPanel>
 
     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0" MinHeight="32">
       <TextBlock x:Name="StatusLine" VerticalAlignment="Center" Margin="0,0,12,0" />

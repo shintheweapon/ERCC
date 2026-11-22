@@ -65,7 +65,7 @@
   <data name="gui.title" xml:space="preserve"><value>ER Convention Checker</value></data>
   <data name="gui.add_files" xml:space="preserve"><value>添加文件</value></data>
   <data name="gui.settings" xml:space="preserve"><value>设置</value></data>
-  <data name="gui.drop" xml:space="preserve"><value>将 .flver 文件、法线贴图（.dds、.png、.tga、.tif）或文件夹拖放到此处即可检查</value></data>
+  <data name="gui.drop" xml:space="preserve"><value>可将 .flver 文件、法线贴图或文件夹拖放到本窗口任意位置。文件夹中，文件名以 _n.dds 结尾的文件视为法线贴图。</value></data>
   <data name="gui.tab.flver" xml:space="preserve"><value>FLVER</value></data>
   <data name="gui.tab.normal_maps" xml:space="preserve"><value>法线贴图</value></data>
   <data name="gui.column.file" xml:space="preserve"><value>文件</value></data>

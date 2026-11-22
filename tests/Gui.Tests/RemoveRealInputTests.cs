@@ -181,4 +181,87 @@ public sealed class RemoveRealInputTests : IDisposable
             }
         }
     });
+
+    /// <summary>The note's wording the user approved in part 7's mockup (2026-11-22), by language.</summary>
+    static readonly Dictionary<string, string> DropNote = new()
+    {
+        ["en"] = "You can drop .flver files, normal maps or folders anywhere on this window. In folders, maps are the files whose names end in _n.dds.",
+        ["zh-CN"] = "可将 .flver 文件、法线贴图或文件夹拖放到本窗口任意位置。文件夹中，文件名以 _n.dds 结尾的文件视为法线贴图。",
+    };
+
+    /// <summary>A string's value in the source resx file, found by walking up from the test's folder to the repo.</summary>
+    static string ResxValue(string file, string key)
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (folder != null && !File.Exists(Path.Combine(folder.FullName, "src", "Core", file)))
+            folder = folder.Parent;
+        Assert.True(folder != null, $"no src/Core/{file} above {AppContext.BaseDirectory}");
+        var data = System.Xml.Linq.XDocument.Load(Path.Combine(folder!.FullName, "src", "Core", file)).Root!.Elements("data")
+            .Single(d => (string?)d.Attribute("name") == key);
+        return (string)data.Element("value")!;
+    }
+
+    /// <summary>
+    /// Part 7: the drop area is gone, and the note beside the toolbar buttons says that files and folders can be dropped
+    /// anywhere, and how folders give normal maps. At the smallest size, in both languages: the note has the approved
+    /// wording (also the resx's), ends inside the window, is shown whole in at most two lines, and the tabs start right
+    /// under the toolbar row (its own 10 DIP margin). The Normal maps list's height with the texconv band is written
+    /// beside the screenshots, for the README.
+    /// </summary>
+    [ScreenshotFact]
+    public void TheDropNoteSitsBesideTheButtonsAndTheTabsFollowTheToolbar() => Sta.Run(async () =>
+    {
+        string folder = Environment.GetEnvironmentVariable("ERCC_SCREENSHOTS")!;
+        var measured = new List<string>();
+        foreach (var language in new[] { "en", "zh-CN" })
+        {
+            var outcomes = Samples.Outcomes();
+            var window = new MainWindow(new FixedSource(outcomes), new AppSettings { Language = language, Theme = "light" },
+                Path.Combine(samples.Folder, "settings.json"), CultureInfo.GetCultureInfo("en-GB"), () => new SystemLook(false, false))
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40,
+            };
+            window.ShowMessage = messages.Add;
+            window.CrashLog = crashes;
+            window.Show();
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            await window.CheckAsync(samples.Files(outcomes));
+            try
+            {
+                Sta.Settle();
+                window.UpdateLayout();
+                var root = (FrameworkElement)window.Content;
+                var note = (System.Windows.Controls.TextBlock)window.FindName("DropText");
+                var tabs = (System.Windows.Controls.TabControl)window.FindName("Tabs");
+                string resx = ResxValue(language == "en" ? "Strings.resx" : "Strings.zh-CN.resx", "gui.drop");
+                Assert.Equal(DropNote[language], resx);
+                Assert.Equal(DropNote[language], note.Text);
+
+                var noteBox = note.TransformToAncestor(root).TransformBounds(new Rect(0, 0, note.ActualWidth, note.ActualHeight));
+                Assert.True(noteBox.Right <= root.ActualWidth + 0.5, $"{language}: the note ends at {noteBox.Right:F0}, the window's content at {root.ActualWidth:F0}");
+                note.Measure(new Size(note.ActualWidth, double.PositiveInfinity));
+                Assert.True(note.DesiredSize.Height <= note.ActualHeight + 0.5, $"{language}: the note needs {note.DesiredSize.Height:F0} high and has {note.ActualHeight:F0}");
+                double line = note.FontSize * note.FontFamily.LineSpacing;
+                Assert.True(note.ActualHeight <= 2 * line + 1, $"{language}: the note is {note.ActualHeight:F0} high, more than two lines of {line:F0}");
+
+                // The toolbar row is the panel holding Add files: the tabs follow it, and the note sits in it.
+                var toolbar = (FrameworkElement)((FrameworkElement)window.FindName("AddButton")).Parent;
+                double toolbarBottom = toolbar.TransformToAncestor(root).Transform(new Point(0, toolbar.ActualHeight)).Y;
+                double tabsTop = tabs.TransformToAncestor(root).Transform(new Point(0, 0)).Y;
+                Assert.True(Math.Abs(tabsTop - toolbarBottom - 10) < 0.5, $"{language}: the tabs start {tabsTop - toolbarBottom:F0} DIPs under the toolbar row, not 10");
+                Assert.True(ReferenceEquals(note.Parent, toolbar), $"{language}: the note sits in a {note.Parent?.GetType().Name}, not in the toolbar row");
+
+                window.ShowTab(1);
+                Sta.Settle();
+                window.MapList.UpdateLayout();
+                measured.Add($"{language}: the Normal maps list at {window.ActualWidth:F0} x {window.ActualHeight:F0} with the texconv band is {window.MapList.Grid.ActualHeight:F1} DIPs high");
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+        File.WriteAllLines(Path.Combine(folder, "drop_note_measured.txt"), measured);
+    });
 }

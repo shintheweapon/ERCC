@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The drop area is gone. Files and folders still drop anywhere on the window, and a note beside the buttons says so,
+  and that in folders the normal maps are the files whose names end in `_n.dds`.
 - Each tab has Remove highlighted files, after the file filter: the files of the highlighted rows go off that tab's
   list, and nothing on disk changes. A DDS goes with its source; a source's line or rows alone take only the source
   off. The files left keep their ticks and whether they are open or closed.
