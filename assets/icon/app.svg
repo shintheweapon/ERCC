@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- ER Convention Checker icon, the large art (48 pixels and up): "ER" over "CC" in white on the window's red. -->
+  <rect x="16" y="16" width="224" height="224" rx="44" fill="#99000d"/>
+  <text x="128" y="122" text-anchor="middle" font-family="Segoe UI, sans-serif" font-weight="700" font-size="92" fill="#ffffff">ER</text>
+  <text x="128" y="206" text-anchor="middle" font-family="Segoe UI, sans-serif" font-weight="700" font-size="92" fill="#ffffff">CC</text>
+</svg>

@@ -22,5 +22,7 @@
     <!-- The damaged copies of the malformed-file harness, shared with Core.Tests. -->
     <Compile Include="..\Core.Tests\Malformed\Damage.cs" Link="Malformed\Damage.cs" />
     <Compile Include="..\Core.Tests\ManualClock.cs" Link="ManualClock.cs" />
+    <!-- The exe's icon, read through Windows' resource functions. -->
+    <Compile Include="..\Core.Tests\IconResource.cs" Link="IconResource.cs" />
   </ItemGroup>
 </Project>

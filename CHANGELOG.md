@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The window app and `ercc` have an icon: "ER" over "CC" in white on red, drawn pixel by pixel at the small sizes. The
+  window's title bars and taskbar button show it.
 - A click on a file's header highlights it, as a click on a row does, so Remove highlighted files works from it (on
   the Normal maps tab, Pick source image... and the lit preview follow it too); a double-click opens or closes the
   file, where a single click used to. Expand all and Collapse all are unchanged.
