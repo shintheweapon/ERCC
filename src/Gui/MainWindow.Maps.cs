@@ -67,8 +67,11 @@ internal partial class MainWindow
     }
 
     /// <summary>The listed maps as rows, each DDS with its source under it.</summary>
-    void ShowMapRows() => MapList.Show(checkedMaps.Select(m => new ListedFile(m.Path, m.Outcome,
-        sources.TryGetValue(m.Path, out var s) ? new ListedFile(s.Path, s.Outcome) : null)));
+    void ShowMapRows() => MapList.Show(MapRows());
+
+    /// <summary>The listed maps, each DDS with its source.</summary>
+    IEnumerable<ListedFile> MapRows() => checkedMaps.Select(m => new ListedFile(m.Path, m.Outcome,
+        sources.TryGetValue(m.Path, out var s) ? new ListedFile(s.Path, s.Outcome) : null));
 
     /// <summary>The DDS whose rows are selected, when the selected rows all belong to one listed DDS; null otherwise.</summary>
     string? SelectedDds => MapList.SelectedGroups is [var group] && group.Path.EndsWith(".dds", StringComparison.OrdinalIgnoreCase) ? group.Path : null;

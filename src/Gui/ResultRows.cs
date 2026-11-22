@@ -17,6 +17,12 @@ sealed record ResultRow(string File, CheckResult? Result, string? ReadError, Rea
 /// <summary>A listed file by its full path, with its outcome and, for a DDS on the Normal maps tab, its source image.</summary>
 sealed record ListedFile(string Path, ResultsJson.FileOutcome Outcome, ListedFile? Source = null);
 
+/// <summary>
+/// What Remove highlighted files takes off a list, by full path: <paramref name="Files"/>, each with its source, and the
+/// sources of <paramref name="Sources"/> (DDS files that stay).
+/// </summary>
+sealed record ListRemoval(IReadOnlyList<string> Files, IReadOnlyList<string> Sources);
+
 /// <summary>A row as the grid shows it: its text in the current language, its tags and its tick.</summary>
 sealed class RowView : INotifyPropertyChanged
 {
@@ -338,7 +344,6 @@ sealed class ResultRows
     public void Show(IEnumerable<(string Path, ResultsJson.FileOutcome Outcome)> listed) =>
         Show(listed.Select(f => new ListedFile(f.Path, f.Outcome)));
 
-    /// <summary>The listed files as rows (stub: sources not shown yet).</summary>
     /// <summary>
     /// The listed files as rows, with nothing ticked, as <see cref="Show(IEnumerable{ValueTuple{string, ResultsJson.FileOutcome}})"/>;
     /// a file's source image follows its own rows in its group: a source line, then the source's rows. The header counts
@@ -376,6 +381,42 @@ sealed class ResultRows
         View = FlatView(all);
         Refresh();
         OnTicksChanged();
+    }
+
+    /// <summary>
+    /// Shows the listed files as <see cref="Show(IEnumerable{ListedFile})"/> does, then ticks and closes again what was
+    /// ticked and closed before: a tick by its file's full path, its source (or none) and its result object; a closed
+    /// file by its full path. Files taken off the list take their ticks with them.
+    /// </summary>
+    public void ShowKeeping(IEnumerable<ListedFile> listedFiles)
+    {
+        var ticked = items.Where(r => r.IsTicked)
+            .Select(r => (r.Group.Path, r.SourceOf, Result: r.Row.Result!))
+            .ToHashSet(TickKey.Comparer);
+        var closed = groups.Where(g => !g.IsExpanded).Select(g => g.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Show(listedFiles);
+        foreach (var row in items.Where(r => r.Row.Result is { } result && ticked.Contains((r.Group.Path, r.SourceOf, result))))
+            row.SetTickQuietly(true);
+        foreach (var group in groups.Where(g => closed.Contains(g.Path)))
+            group.SetExpandedQuietly(false);
+        Refresh();
+        OnTicksChanged();
+    }
+
+    /// <summary>A tick's key: paths with case ignored, the result by reference (the same outcome can show in two places).</summary>
+    sealed class TickKey : IEqualityComparer<(string Path, string? SourceOf, CheckResult Result)>
+    {
+        public static readonly TickKey Comparer = new();
+
+        public bool Equals((string Path, string? SourceOf, CheckResult Result) a, (string Path, string? SourceOf, CheckResult Result) b) =>
+            string.Equals(a.Path, b.Path, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(a.SourceOf, b.SourceOf, StringComparison.OrdinalIgnoreCase)
+            && ReferenceEquals(a.Result, b.Result);
+
+        public int GetHashCode((string Path, string? SourceOf, CheckResult Result) key) => HashCode.Combine(
+            StringComparer.OrdinalIgnoreCase.GetHashCode(key.Path),
+            key.SourceOf is null ? 0 : StringComparer.OrdinalIgnoreCase.GetHashCode(key.SourceOf),
+            System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(key.Result));
     }
 
     /// <summary>

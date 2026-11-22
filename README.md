@@ -83,6 +83,10 @@ name too.
   mesh index ([`docs/CHECKS.md`](docs/CHECKS.md#normal-maps)). The maps need texconv, which is not included: until its
   path is set in Settings, a band says so and each map added is listed as "could not be checked: texconv is not set";
   Check again checks them once it is set.
+- Remove highlighted files, after the file filter on each tab, takes the files of the highlighted rows (clicked, or
+  Ctrl+clicked for more) off that tab's list; nothing on disk changes, and Add files brings a file back. A DDS goes
+  with its source; the "Source:" line or rows of a source alone take only the source off, as Remove source does. The
+  files left keep their ticks and whether they are open or closed.
 - Pick source image... names the image a DDS was made from: select a row of the DDS, click it and pick the image, a
   `.png`, `.tga`, `.tif` or `.tiff` file (any other file gets a message, and nothing changes). The image is checked and shown under the DDS (its rows indented under "Source: name"), and Remove source takes it off.
   Picking again replaces it. An image listed on its own, or picked for two DDS files, shows in each place.

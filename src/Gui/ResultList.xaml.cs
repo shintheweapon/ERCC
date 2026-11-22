@@ -39,10 +39,15 @@ internal partial class ResultList : UserControl
         Localized("gui.confidence_link", s => HelpLinkText.Text = s);
         Localized("gui.group.expand_all", s => ExpandAllButton.Content = s);
         Localized("gui.group.collapse_all", s => CollapseAllButton.Content = s);
+        Localized("gui.remove_highlighted", s => RemoveButton.Content = s);
         SetUpFilters();
 
         rows.TicksChanged += (_, _) => ShowTickCount();
-        ResultGrid.SelectionChanged += (_, _) => SelectedRowsChanged?.Invoke(this, EventArgs.Empty);
+        ResultGrid.SelectionChanged += (_, _) =>
+        {
+            ShowRemoveButton();
+            SelectedRowsChanged?.Invoke(this, EventArgs.Empty);
+        };
         Loaded += (_, _) => ApplyRowStyle();
         // Each row takes its file's shade as it is loaded or reused. A local value, because the grid replaces a row
         // background that comes from a style with its own RowBackground.
@@ -96,6 +101,43 @@ internal partial class ResultList : UserControl
     /// <summary>Raised when a source line's Remove source is clicked, with the DDS's full path.</summary>
     public event Action<string>? RemoveSourceRequested;
 
+    /// <summary>Raised when Remove highlighted files is clicked, with the files and sources the highlighted rows name.</summary>
+    public event Action<ListRemoval>? RemoveRequested;
+
+    /// <summary>Remove highlighted files, after the file filter.</summary>
+    internal Button Remove => RemoveButton;
+
+    bool canRemove = true;
+
+    /// <summary>Whether the window lets files be removed now (not while a check or fix runs); the button needs a highlighted row too.</summary>
+    internal bool CanRemove
+    {
+        get => canRemove;
+        set
+        {
+            canRemove = value;
+            ShowRemoveButton();
+        }
+    }
+
+    /// <summary>Remove highlighted files is there to click when a row is highlighted and the window lets files be removed.</summary>
+    void ShowRemoveButton() => RemoveButton.IsEnabled = canRemove && ResultGrid.SelectedItems.Count > 0;
+
+    /// <summary>
+    /// What the highlighted rows name for removal, by full path: a file's header or own row names the file (with its
+    /// source); a source's line or rows name only the source, unless its DDS is named too.
+    /// </summary>
+    internal static ListRemoval RemovalOf(IEnumerable<RowView> highlighted)
+    {
+        var rows = highlighted.ToList();
+        var files = rows.Where(r => r.SourceOf == null).Select(r => r.Group.Path).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var sources = rows.Where(r => r.SourceOf != null).Select(r => r.Group.Path)
+            .Where(dds => !files.Contains(dds, StringComparer.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return new(files, sources);
+    }
+
+    void OnRemove(object sender, RoutedEventArgs e) => RemoveRequested?.Invoke(RemovalOf(ResultGrid.SelectedItems.OfType<RowView>()));
+
     /// <summary>The files of the selected rows, each once, in list order.</summary>
     internal IReadOnlyList<FileGroup> SelectedGroups =>
         rows.Groups.Where(g => ResultGrid.SelectedItems.OfType<RowView>().Any(r => r.Group == g)).ToList();
@@ -108,6 +150,18 @@ internal partial class ResultList : UserControl
     internal void Show(IEnumerable<ListedFile> listed)
     {
         rows.Show(listed);
+        ResultGrid.ItemsSource = rows.View;
+        ShowTickCount();
+        ShowFilterState();
+    }
+
+    /// <summary>
+    /// Shows listed files again after some were taken off, keeping the ticks and the open or closed state of the files
+    /// left (<see cref="ResultRows.ShowKeeping"/>).
+    /// </summary>
+    internal void ShowKeeping(IEnumerable<ListedFile> listed)
+    {
+        rows.ShowKeeping(listed);
         ResultGrid.ItemsSource = rows.View;
         ShowTickCount();
         ShowFilterState();

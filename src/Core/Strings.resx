@@ -94,6 +94,7 @@
   <data name="gui.source_filter" xml:space="preserve"><value>Images (*.png, *.tga, *.tif, *.tiff)|*.png;*.tga;*.tif;*.tiff</value></data>
   <data name="gui.source" xml:space="preserve"><value>Source: {name}</value></data>
   <data name="gui.remove_source" xml:space="preserve"><value>Remove source</value></data>
+  <data name="gui.remove_highlighted" xml:space="preserve"><value>Remove highlighted files</value></data>
   <data name="gui.source_not_image" xml:space="preserve"><value>{name} was not picked: a source image is a PNG, TGA or TIF file.</value></data>
   <data name="gui.not_supported" xml:space="preserve"><value>These files were left out:
 {list}

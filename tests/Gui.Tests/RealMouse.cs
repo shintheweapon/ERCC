@@ -13,8 +13,33 @@ namespace ERConventionChecker.Gui.Tests;
 /// </summary>
 static class RealMouse
 {
-    /// <summary>Clicks the middle of an element, after checking that the point is on the element's window.</summary>
-    public static async Task Click(FrameworkElement element)
+    /// <summary>
+    /// Clicks the middle of an element, after checking that the point is on the element's window; with
+    /// <paramref name="control"/>, the Ctrl key is held down through the click (a Ctrl+click adds a row to a grid's
+    /// highlighted rows).
+    /// </summary>
+    public static async Task Click(FrameworkElement element, bool control = false)
+    {
+        if (control)
+            keybd_event(VK_CONTROL, 0, 0, UIntPtr.Zero);
+        try
+        {
+            await ClickOnce(element);
+        }
+        finally
+        {
+            if (control)
+                keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+        }
+    }
+
+    const byte VK_CONTROL = 0x11;
+    const uint KEYEVENTF_KEYUP = 0x0002;
+
+    [DllImport("user32.dll")]
+    static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extraInfo);
+
+    static async Task ClickOnce(FrameworkElement element)
     {
         var window = Window.GetWindow(element)!;
         BringToFront(window);

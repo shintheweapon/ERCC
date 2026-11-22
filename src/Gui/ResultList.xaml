@@ -220,6 +220,8 @@
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
       <TextBlock x:Name="FileFilterLabel" VerticalAlignment="Center" Margin="0,0,8,0" />
       <TextBox x:Name="FileFilterBox" Width="260" />
+      <!-- Takes the files of the highlighted rows off this list (5c part 6); nothing on disk changes. -->
+      <Button x:Name="RemoveButton" Click="OnRemove" Margin="8,0,0,0" IsEnabled="False" />
     </StackPanel>
     <DataGrid x:Name="ResultGrid" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
               CanUserReorderColumns="False" CanUserSortColumns="False" CanUserResizeRows="False"

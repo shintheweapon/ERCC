@@ -52,6 +52,7 @@ internal partial class MainWindow : Window
         Localized("gui.cancel", s => CancelButton.Content = s);
         Localized("gui.texconv_missing", s => TexconvText.Text = s);
         SetUpMaps();
+        SetUpRemove();
 
         FlverList.TicksChanged += (_, _) => ShowFixButton();
         DragOver += OnDragOver;

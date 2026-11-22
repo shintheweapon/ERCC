@@ -223,10 +223,14 @@ internal partial class MainWindow
 
     void ShowRows() => FlverList.Show(checkedFiles.Select(f => (f.Path, f.Outcome)));
 
-    /// <summary>Check again, Fix selected and Pick source image... follow whether a check or fix is running.</summary>
+    /// <summary>
+    /// Check again, Fix selected, Pick source image... and Remove highlighted files follow whether a check or fix is
+    /// running.
+    /// </summary>
     void ShowCheckAgain()
     {
         CheckAgainButton.IsEnabled = !busy && checkedFiles.Count + checkedMaps.Count > 0;
+        FlverList.CanRemove = MapList.CanRemove = !busy;
         ShowFixButton();
         ShowPickSource();
         ShowPreviewState();

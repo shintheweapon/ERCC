@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Each tab has Remove highlighted files, after the file filter: the files of the highlighted rows go off that tab's
+  list, and nothing on disk changes. A DDS goes with its source; a source's line or rows alone take only the source
+  off. The files left keep their ticks and whether they are open or closed.
 - A file named directly whose type the tool doesn't check (a `.jpg`, for example) now gets a message. The window shows
   one message naming such files (the first ten, then how many more) before it checks the others, where it used to
   pass over them. `ercc check` and `fix` print one line for each on standard error, check the other files and exit
