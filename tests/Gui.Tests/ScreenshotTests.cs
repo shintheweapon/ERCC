@@ -119,6 +119,9 @@ public sealed class ScreenshotTests : IDisposable
             await window.PickSourceAsync();
             window.MapList.Grid.SelectedItem = window.MapList.Rows.Items[0];
             Save(window, $"main_normal_maps_{name}");
+            // The Source line highlighted: the same fill and text as a highlighted row, and in dark the accent bar.
+            window.MapList.Grid.SelectedItem = window.MapList.Rows.Entries.Single(e => e.IsSourceLine);
+            Save(window, $"main_normal_maps_source_line_{name}");
             window.Close();
 
             // The lit preview beside the tab: a map with a layout fix (before and after), then one that passed.

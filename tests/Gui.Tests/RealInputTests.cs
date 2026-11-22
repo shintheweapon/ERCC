@@ -439,7 +439,7 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
     /// </summary>
     static (Color Fill, Color Text, double Bar, Color BarColour) LookOf(MainWindow window, RowView entry) => LookOf(Container(window, entry));
 
-    static (Color Fill, Color Text, double Bar, Color BarColour) LookOf(DataGridRow row)
+    internal static (Color Fill, Color Text, double Bar, Color BarColour) LookOf(DataGridRow row)
     {
         var cells = RealMouse.FindAll<DataGridCell>(row).ToList();
         if (cells.Count == 0)

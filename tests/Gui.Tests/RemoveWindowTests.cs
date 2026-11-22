@@ -6,6 +6,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Media;
 using ERConventionChecker.Core.Checks;
 using ERConventionChecker.Core.Output;
 using ERConventionChecker.Core.Settings;
@@ -381,6 +382,64 @@ public sealed class RemoveWindowTests : IDisposable
         var link = RealMouse.FindAll<TextBlock>(row).SelectMany(t => t.Inlines.OfType<Hyperlink>()).Single();
         PressLeft((IInputElement)link.Inlines.FirstInline);
         Assert.Equal(new object[] { own }, list.Grid.SelectedItems.Cast<object>());
+    });
+
+    // ---- How a highlighted Source line looks (c1addee's hand run found it drew no highlight) ----
+
+    /// <summary>
+    /// The Source line as drawn: its frame's fill, the colours of its arrow, its "Source:" text and its Remove source
+    /// link, and its bar (a rectangle named <c>SelectionBar</c>; its width while shown, else 0).
+    /// </summary>
+    static (Color Fill, Color Arrow, Color Text, Color Link, double Bar, Color BarColour) SourceLineLook(DataGridRow row)
+    {
+        static Color Colour(Brush? brush) => (brush as SolidColorBrush)?.Color ?? Colors.Transparent;
+        var texts = RealMouse.FindAll<TextBlock>(row).ToList();
+        var arrow = texts.First(t => t.Text.StartsWith("↳", StringComparison.Ordinal));
+        var text = texts.First(t => t.Text.StartsWith("Source: ", StringComparison.Ordinal));
+        var link = texts.SelectMany(t => t.Inlines.OfType<Hyperlink>()).Single();
+        var bar = RealMouse.FindAll<System.Windows.Shapes.Rectangle>(row).FirstOrDefault(r => r.Name == "SelectionBar");
+        // Visibility, which the template's trigger sets at once, not IsVisible, which was seen to lag behind it.
+        bool shown = bar is { Visibility: Visibility.Visible };
+        return (Colour(RealMouse.Find<Border>(row)!.Background), Colour(arrow.Foreground), Colour(text.Foreground),
+            Colour(link.Foreground), shown ? bar!.ActualWidth : 0, shown ? Colour(bar!.Fill) : Colors.Transparent);
+    }
+
+    /// <summary>
+    /// A highlighted Source line takes the look a highlighted check row has in the same window: its fill and its text
+    /// colour (the link's too), and in dark the accent bar. Unhighlighted again, it looks as before. In light, in dark
+    /// after a switch, and in light again after switching back.
+    /// </summary>
+    [Fact]
+    public void AHighlightedSourceLineLooksLikeAHighlightedRow() => Sta.Run(async () =>
+    {
+        var (window, dds) = await MapWithSourceInALongList();
+        var list = window.MapList;
+        foreach (string theme in new[] { "light", "dark", "light" })
+        {
+            window.ApplySettings(new AppSettings { Theme = theme });
+            Sta.Settle();
+            bool dark = theme == "dark";
+            Assert.Equal(dark, window.IsDarkTheme);
+            var check = FirstRowOf(list, dds);
+            Highlight(list, check);
+            var row = RealInputTests.LookOf((DataGridRow)list.Grid.ItemContainerGenerator.ContainerFromItem(check));
+            Assert.True(row.Fill != Colors.Transparent, $"{theme}: the highlighted check row draws no fill");
+            Assert.True(dark == row.Bar > 0, $"{theme}: the highlighted check row's bar is {row.Bar} wide");
+            var plain = SourceLineLook(SourceLineRow(list));
+
+            var lineRow = SourceLineRow(list);
+            PressLeft(RealMouse.FindAll<TextBlock>(lineRow).First(t => t.Text.StartsWith("Source: ", StringComparison.Ordinal)));
+            var line = list.Rows.Entries.Single(e => e.IsSourceLine);
+            Assert.Equal(new object[] { line }, list.Grid.SelectedItems.Cast<object>());
+            list.Grid.UpdateLayout();
+            var look = SourceLineLook((DataGridRow)list.Grid.ItemContainerGenerator.ContainerFromItem(line));
+            Assert.True(look.Fill == row.Fill, $"{theme}: the highlighted Source line's fill is {look.Fill}, a highlighted row's {row.Fill}");
+            Assert.Equal((row.Text, row.Text, row.Text), (look.Arrow, look.Text, look.Link));
+            Assert.Equal((row.Bar, row.BarColour), (look.Bar, look.BarColour));
+
+            Highlight(list, check);
+            Assert.Equal(plain, SourceLineLook(SourceLineRow(list)));
+        }
     });
 
     [Fact]

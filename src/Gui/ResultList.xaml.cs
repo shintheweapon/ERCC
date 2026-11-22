@@ -201,8 +201,9 @@ internal partial class ResultList : UserControl
 
     /// <summary>
     /// The rows' style, built on the theme's own row style: the header template for a file's header entry. It is built in
-    /// code because the theme's style exists only once the theme is applied. The tick column's template follows the
-    /// theme too: in dark it adds the selected row's accent bar (<c>TickCellDark</c> in the XAML).
+    /// code because the theme's style exists only once the theme is applied. The tick column's template and the source
+    /// line's follow the theme too: in dark they add the selected row's accent bar (<c>TickCellDark</c> and
+    /// <c>SourceLineDark</c> in the XAML).
     /// </summary>
     void ApplyRowStyle()
     {
@@ -212,7 +213,7 @@ internal partial class ResultList : UserControl
         header.Setters.Add(new Setter(TemplateProperty, FindResource("HeaderRow")));
         style.Triggers.Add(header);
         var sourceLine = new DataTrigger { Binding = new System.Windows.Data.Binding(nameof(RowView.IsSourceLine)), Value = true };
-        sourceLine.Setters.Add(new Setter(TemplateProperty, FindResource("SourceLine")));
+        sourceLine.Setters.Add(new Setter(TemplateProperty, FindResource(dark ? "SourceLineDark" : "SourceLine")));
         style.Triggers.Add(sourceLine);
         ResultGrid.RowStyle = style;
     }
