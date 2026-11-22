@@ -53,6 +53,8 @@
   in frames the window draws, so an animation that has just begun isn't taken as still), and a test checks that each
   Settings tab is captured as itself. A test checks that both windows' tabs have edges and that the chosen tab joins
   its page.
+- Tests: the window's leak tests let go of UI Automation's references before collecting, so a UI Automation client
+  holding a closed window's elements no longer fails them (the Settings test failed that way after the screen tests).
 
 - `ercc fix` fixes normal maps (`docs/CHECKS.md`, Normal-map fixes): a wrong layout (green inverted, red and green
   swapped, or both) is undone at 16 bits per channel on every level, and an sRGB-typed DDS is relabelled as UNORM.

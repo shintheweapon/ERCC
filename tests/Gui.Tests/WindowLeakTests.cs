@@ -51,11 +51,13 @@ public sealed class WindowLeakTests(ITestOutputHelper log) : IDisposable
 
     static async Task<(long Heap, int Handles)> Measure()
     {
-        // Let the dispatcher finish closing windows, then collect what nothing holds.
+        // Let the dispatcher finish closing windows, let go of UI Automation's references, then collect what nothing
+        // holds.
         for (int i = 0; i < 3; i++)
         {
             await Task.Delay(50);
             Sta.Settle(DispatcherPriority.ContextIdle);
+            AutomationHolds.Release();
             GC.Collect();
             GC.WaitForPendingFinalizers();
         }

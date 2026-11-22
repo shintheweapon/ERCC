@@ -306,7 +306,8 @@ reads DirectX afterwards; a sample of maps that pass, corrupted and fixed, must 
 Leak tests run `ercc` (FLVER files and normal maps) and the window's check, Settings and Fix selected on both tabs 20 times over:
 afterwards the memory must be given back, every closed window collected, and no file left beside the checked files,
 no temporary folder and no texconv still running. The window's tests compare the handles they keep with what WPF
-keeps for as many plain windows.
+keeps for as many plain windows. Before collecting, they let go of UI Automation's references to the window's elements:
+WPF keeps those while a UI Automation client (a screen reader, a testing tool) holds them.
 
 The window's controls are checked for the theme's look: each button, tick box, radio button, slider, drop-down and text
 box must draw with the same template as one with no style of the window's own. The tabs of both windows are checked

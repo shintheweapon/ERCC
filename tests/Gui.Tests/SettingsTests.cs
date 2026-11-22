@@ -361,6 +361,7 @@ public sealed class SettingsTests : IDisposable
         release.SetResult("1.0.0.0");
         await shown;
         Sta.Settle();
+        AutomationHolds.Release();
         for (int i = 0; i < 3 && dialog.IsAlive; i++)
         {
             GC.Collect();
