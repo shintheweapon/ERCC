@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A click on a file's header highlights it, as a click on a row does, so Remove highlighted files works from it (on
+  the Normal maps tab, Pick source image... and the lit preview follow it too); a double-click opens or closes the
+  file, where a single click used to. Expand all and Collapse all are unchanged.
+- The Mesh index, Check and Detail columns are as wide as their longest text, so nothing is cut, and the list scrolls
+  sideways when they are wider than the window. A click on a row or the arrow keys scroll the list up or down only.
 - The Normal maps tab ticks a map as a whole, by one box on its header; its rows have no boxes, which read as a
   question about the row. A DDS's box covers its source image. The select buttons tick whole maps, and the first
   column's filter works by map. The FLVER tab keeps a box per row.

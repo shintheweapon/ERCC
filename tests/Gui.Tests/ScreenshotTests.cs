@@ -79,11 +79,11 @@ public sealed class ScreenshotTests : IDisposable
             // A selected row, to show the selection's look in each theme.
             RealInputTests.Select(window, window.Rows.Items.First(r => r.Row.Result != null));
             Save(window, $"main_flver_{name}");
-            // Closed and opened again with the real mouse, the way the user does it.
-            await RealMouse.Click(RealInputTests.Header(window, window.Rows.Groups[0]));
+            // Closed and opened again with the real mouse, the way the user does it (a double-click since review round 3).
+            await RealMouse.DoubleClick(RealInputTests.Header(window, window.Rows.Groups[0]));
             Assert.False(window.Rows.Groups[0].IsExpanded);
             Save(window, $"main_flver_collapsed_{name}");
-            await RealMouse.Click(RealInputTests.Header(window, window.Rows.Groups[0]));
+            await RealMouse.DoubleClick(RealInputTests.Header(window, window.Rows.Groups[0]));
             Assert.True(window.Rows.Groups[0].IsExpanded);
             SaveDropDown(window.TickFilterHeader, $"filter_tick_{name}");
             SaveDropDown(window.FilterHeaders[2], $"filter_result_{name}");
@@ -216,10 +216,10 @@ public sealed class ScreenshotTests : IDisposable
             // Every file shows a header, the files with no meshes included.
             Assert.Equal(window.Rows.Groups.Count, window.Rows.View.Cast<RowView>().Count(e => e.IsHeader));
             var first = window.Rows.Groups[0];
-            await RealMouse.Click(RealInputTests.Header(window, first));
+            await RealMouse.DoubleClick(RealInputTests.Header(window, first));
             Assert.False(first.IsExpanded);
             Save(window, $"vanilla_first_file_closed_{language}_{theme}");
-            await RealMouse.Click(RealInputTests.Header(window, first));
+            await RealMouse.DoubleClick(RealInputTests.Header(window, first));
             Assert.True(first.IsExpanded);
             window.Rows.Filter.SetVerdicts(new[] { Core.Checks.Verdict.Fail, Core.Checks.Verdict.Review });
             Save(window, $"vanilla_filtered_{language}_{theme}");

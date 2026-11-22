@@ -49,13 +49,16 @@ name too. At the window's smallest size (820 × 460), while the texconv band sho
 for its column header in English and for about one row in Chinese, as the buttons above it take more lines. Make the
 window larger to see more.
 - The FLVER tab lists the results file by file: each file has a header row with its name and its counts by result
-  (click it, or use Expand all and Collapse all, to show or hide its rows), and the files are shaded by turns. Under
+  (double-click it, or use Expand all and Collapse all, to show or hide its rows; a single click highlights it, as a
+  click on a row does), and the files are shaded by turns. Under
   it, one row per mesh and check: a tick box, the mesh index with the mesh's material name, the check, the result, the
   confidence and the detail. Info rows, rows for the whole file (FLVER version, with no mesh index), files that can't
   be read and files with no meshes have no tick box; a file that
   can't be read says why in the window's language, with the reader's own message on hover, and a file with no meshes
-  (only bones) says "no meshes, nothing to check". A mesh index or detail too long for its column
-  shows in full when the pointer rests on it.
+  (only bones) says "no meshes, nothing to check". The Mesh index, Check and Detail columns are as wide as their
+  longest text, so nothing is cut, and the list scrolls sideways when they are wider than the window (a click on a
+  row and the arrow keys scroll it up or down only); a mesh index or detail also shows in full when the pointer rests
+  on it.
 - Filters work like Excel's: the funnel in a column header opens a tick list (the tick boxes' column, Check, Result,
   Confidence) or a search (Mesh index, Detail; matched as shown, in the window's language), and Filter files above
   the list searches the file names as shown (with the folder for files listed with the same name). The tick boxes'
@@ -91,8 +94,8 @@ window larger to see more.
   that couldn't be read or checked) has no box. The maps need texconv, which is not included: until its
   path is set in Settings, a band says so and each map added is listed as "could not be checked: texconv is not set";
   Check again checks them once it is set.
-- Remove highlighted files, after the file filter on each tab, takes the files of the highlighted rows (clicked, or
-  Ctrl+clicked for more) off that tab's list; nothing on disk changes, and Add files brings a file back. A DDS goes
+- Remove highlighted files, after the file filter on each tab, takes the files of the highlighted rows and headers
+  (clicked, or Ctrl+clicked for more) off that tab's list; nothing on disk changes, and Add files brings a file back. A DDS goes
   with its source; the "Source:" line or rows of a source alone take only the source off, as Remove source does. The
   files left keep their ticks and whether they are open or closed. Remove all files, next to it, takes every file off
   that tab's list at once; nothing on disk changes either.

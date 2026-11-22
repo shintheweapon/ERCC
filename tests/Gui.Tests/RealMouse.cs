@@ -33,25 +33,48 @@ static class RealMouse
         }
     }
 
+    /// <summary>Presses and releases a key on the real keyboard (a virtual-key code) a number of times, to the window in front.</summary>
+    public static async Task Press(byte key, int times = 1)
+    {
+        for (int i = 0; i < times; i++)
+        {
+            keybd_event(key, 0, 0, UIntPtr.Zero);
+            keybd_event(key, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+            await Task.Delay(40);
+            Sta.Settle();
+        }
+        await Task.Delay(150);
+        Sta.Settle();
+        Sta.Settle(System.Windows.Threading.DispatcherPriority.ContextIdle);
+    }
+
+    /// <summary>The Down arrow's virtual-key code.</summary>
+    public const byte VK_DOWN = 0x28;
+
     const byte VK_CONTROL = 0x11;
     const uint KEYEVENTF_KEYUP = 0x0002;
 
     [DllImport("user32.dll")]
     static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extraInfo);
 
-    static async Task ClickOnce(FrameworkElement element)
+    /// <summary>Clicks a point of an element (in the element's own DIPs), for an element wider than what shows of it.</summary>
+    public static Task ClickAt(FrameworkElement element, Point at) => ClickOnce(element, at);
+
+    static async Task ClickOnce(FrameworkElement element, Point? at = null)
     {
         var window = Window.GetWindow(element)!;
         BringToFront(window);
         element.UpdateLayout();
-        var middle = element.PointToScreen(new Point(element.ActualWidth / 2, element.ActualHeight / 2));
+        var middle = element.PointToScreen(at ?? new Point(element.ActualWidth / 2, element.ActualHeight / 2));
         var point = new NativePoint { X = (int)Math.Round(middle.X), Y = (int)Math.Round(middle.Y) };
         IntPtr handle = new WindowInteropHelper(window).Handle;
         IntPtr found = GetAncestor(WindowFromPoint(point), GA_ROOT);
         Assert.True(found == handle, $"at ({point.X}, {point.Y}) the window is {Describe(found)}, not the test window {Describe(handle)}");
         Assert.True(SetCursorPos(point.X, point.Y));
+        await ApartFromTheLastClick(point);
         var inputs = new[] { Button(MOUSEEVENTF_LEFTDOWN), Button(MOUSEEVENTF_LEFTUP) };
         Assert.Equal((uint)inputs.Length, SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Input>()));
+        Clicked(point);
         // The input goes through Windows first; give it time to reach the window's queue, then let it run.
         await Task.Delay(150);
         Sta.Settle();
@@ -108,20 +131,61 @@ static class RealMouse
         Sta.Settle(System.Windows.Threading.DispatcherPriority.ContextIdle);
     }
 
-    /// <summary>Double-clicks the middle of an element: two clicks in one input batch, within the double-click time.</summary>
-    public static async Task DoubleClick(FrameworkElement element)
+    /// <summary>
+    /// Double-clicks the middle of an element: two clicks in one input batch, within the double-click time; with
+    /// <paramref name="control"/>, the Ctrl key is held down through both.
+    /// </summary>
+    public static async Task DoubleClick(FrameworkElement element, bool control = false)
     {
         var window = Window.GetWindow(element)!;
         BringToFront(window);
         element.UpdateLayout();
         var point = At(element, new Point(element.ActualWidth / 2, element.ActualHeight / 2));
         Assert.True(SetCursorPos(point.X, point.Y));
-        var inputs = new[] { Button(MOUSEEVENTF_LEFTDOWN), Button(MOUSEEVENTF_LEFTUP), Button(MOUSEEVENTF_LEFTDOWN), Button(MOUSEEVENTF_LEFTUP) };
-        Assert.Equal((uint)inputs.Length, SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Input>()));
-        await Task.Delay(150);
-        Sta.Settle();
-        Sta.Settle(System.Windows.Threading.DispatcherPriority.ContextIdle);
+        await ApartFromTheLastClick(point);
+        if (control)
+            keybd_event(VK_CONTROL, 0, 0, UIntPtr.Zero);
+        try
+        {
+            var inputs = new[] { Button(MOUSEEVENTF_LEFTDOWN), Button(MOUSEEVENTF_LEFTUP), Button(MOUSEEVENTF_LEFTDOWN), Button(MOUSEEVENTF_LEFTUP) };
+            Assert.Equal((uint)inputs.Length, SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Input>()));
+            Clicked(point);
+            await Task.Delay(150);
+            Sta.Settle();
+            Sta.Settle(System.Windows.Threading.DispatcherPriority.ContextIdle);
+        }
+        finally
+        {
+            if (control)
+                keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+        }
     }
+
+    static NativePoint lastPoint;
+    static long lastClick = long.MinValue / 2;
+
+    /// <summary>
+    /// Waits, when the last click was at this point, until Windows' double-click time has passed since it, so a click
+    /// is a click of its own and not the second of a double-click (or the third of one). A test that wants a
+    /// double-click asks for one.
+    /// </summary>
+    static async Task ApartFromTheLastClick(NativePoint point)
+    {
+        if (point.X != lastPoint.X || point.Y != lastPoint.Y)
+            return;
+        long wait = lastClick + GetDoubleClickTime() + 50 - Environment.TickCount64;
+        if (wait > 0)
+            await Task.Delay((int)wait);
+    }
+
+    static void Clicked(NativePoint point)
+    {
+        lastPoint = point;
+        lastClick = Environment.TickCount64;
+    }
+
+    [DllImport("user32.dll")]
+    static extern uint GetDoubleClickTime();
 
     /// <summary>A point of an element on the screen, in whole pixels.</summary>
     static NativePoint At(FrameworkElement element, Point point)

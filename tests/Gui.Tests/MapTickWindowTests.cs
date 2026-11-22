@@ -218,11 +218,19 @@ public sealed class MapTickWindowTests : IDisposable
         Assert.Equal(2, own.Count);
         Assert.Equal(2, source.Count);
 
-        // A click on the rest of the header still opens and closes the file, and leaves the tick.
-        Invoke(RealMouse.FindAll<Button>(RowOf(list, HeaderOf(list, group))).First());
+        // A double-click on the rest of the header still opens and closes the file, and leaves the tick (a click
+        // highlights the header since review round 3; the double-click event as WPF raises it on the second press).
+        void DoubleClickHeader() => RealMouse.FindAll<Button>(RowOf(list, HeaderOf(list, group))).First().RaiseEvent(
+            new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left)
+            {
+                RoutedEvent = Control.MouseDoubleClickEvent,
+            });
+        DoubleClickHeader();
+        Sta.Settle();
         Assert.False(group.IsExpanded);
         Assert.True(group.IsTicked);
-        Invoke(RealMouse.FindAll<Button>(RowOf(list, HeaderOf(list, group))).First());
+        DoubleClickHeader();
+        Sta.Settle();
         Assert.True(group.IsExpanded);
 
         Toggle(BoxOf(list, group)!);

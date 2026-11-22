@@ -301,6 +301,135 @@ public sealed class RemoveRealInputTests : IDisposable
         }
     });
 
+    /// <summary>
+    /// A file's header with the real mouse (review round 3), on the Normal maps tab: a click highlights only it and turns
+    /// on Remove highlighted files, and the file stays open; a Ctrl+click adds another header and a second takes it off; a
+    /// double-click closes the file and another opens it, the header highlighted after each; a Ctrl+double-click adds its
+    /// header, as one Ctrl+click does, and closes its file.
+    /// </summary>
+    [ScreenshotFact]
+    public void AClickOnAMapsHeaderHighlightsItAndADoubleClickClosesAndOpensIt() => Sta.Run(async () =>
+    {
+        string File(string name)
+        {
+            string path = Path.GetFullPath(Path.Combine(samples.Folder, name));
+            System.IO.File.WriteAllBytes(path, Array.Empty<byte>());
+            return path;
+        }
+        string a = File("a_n.dds"), b = File("b_n.dds"), texconv = File("texconv.exe");
+        var maps = new FixedSource(new[] { "a_n.dds", "b_n.dds" }.Select(n => MapWindowTests.MapOutcome(n)).ToList());
+        var window = new MainWindow(new FixedSource(Array.Empty<Core.Output.ResultsJson.FileOutcome>()), new AppSettings { Theme = "light", TexconvPath = texconv },
+            Path.Combine(samples.Folder, "settings.json"), CultureInfo.GetCultureInfo("en-GB"), () => new SystemLook(false, false))
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40,
+            MapSource = maps,
+        };
+        window.ShowMessage = messages.Add;
+        window.CrashLog = crashes;
+        window.Show();
+        try
+        {
+            await window.CheckAsync(new[] { a, b });
+            window.ShowTab(1);
+            Sta.Settle();
+            var list = window.MapList;
+            var (groupA, groupB) = (list.Rows.Groups.Single(g => g.Path == a), list.Rows.Groups.Single(g => g.Path == b));
+            RowView HeaderOf(FileGroup group) => list.Rows.Entries.First(e => e.IsHeader && e.Group == group);
+            System.Windows.Controls.Button ButtonOf(FileGroup group)
+            {
+                list.Grid.ScrollIntoView(HeaderOf(group));
+                Sta.Settle();
+                list.Grid.UpdateLayout();
+                var row = (System.Windows.Controls.DataGridRow)list.Grid.ItemContainerGenerator.ContainerFromItem(HeaderOf(group));
+                return RealMouse.Find<System.Windows.Controls.Button>(row)!;
+            }
+            object[] Highlighted() => list.Grid.SelectedItems.Cast<object>().ToArray();
+
+            await RealMouse.Click(ButtonOf(groupA));
+            Assert.Equal(new object[] { HeaderOf(groupA) }, Highlighted());
+            Assert.True(list.Remove.IsEnabled, "Remove highlighted files is off with a header highlighted");
+            Assert.True(groupA.IsExpanded, "a click on the header closed the file");
+            await RealMouse.Click(ButtonOf(groupB), control: true);
+            Assert.Equal(2, Highlighted().Length);
+            await RealMouse.Click(ButtonOf(groupB), control: true);
+            Assert.Equal(new object[] { HeaderOf(groupA) }, Highlighted());
+
+            foreach (bool open in new[] { false, true })
+            {
+                await RealMouse.DoubleClick(ButtonOf(groupA));
+                Assert.True(open == groupA.IsExpanded, $"a double-click left the file {(groupA.IsExpanded ? "open" : "closed")}");
+                Assert.Equal(new object[] { HeaderOf(groupA) }, Highlighted());
+            }
+
+            await RealMouse.DoubleClick(ButtonOf(groupB), control: true);
+            Assert.False(groupB.IsExpanded, "a Ctrl+double-click didn't close the file");
+            Assert.Equal(new HashSet<object> { HeaderOf(groupA), HeaderOf(groupB) }, Highlighted().ToHashSet());
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    /// <summary>
+    /// A real click on a row whose Detail is wider than the list highlights the row and leaves the list where it was
+    /// sideways (review round 3: the columns fit their text; the grid used to scroll the clicked cell into view, to the
+    /// list's far right). The real Down key then moves down the rows past the list's end: the list scrolls down, and
+    /// still not sideways.
+    /// </summary>
+    [ScreenshotFact]
+    public void AClickOnARowWithALongDetailLeavesTheListWhereItWas() => Sta.Run(async () =>
+    {
+        string File(string name)
+        {
+            string path = Path.GetFullPath(Path.Combine(samples.Folder, name));
+            System.IO.File.WriteAllBytes(path, Array.Empty<byte>());
+            return path;
+        }
+        // Twenty maps, so the list scrolls down too.
+        var names = Enumerable.Range(0, 20).Select(i => $"m{i:D2}_n.dds").ToArray();
+        var paths = names.Select(File).ToArray();
+        var window = new MainWindow(new FixedSource(Array.Empty<Core.Output.ResultsJson.FileOutcome>()), new AppSettings { Theme = "light" },
+            Path.Combine(samples.Folder, "settings.json"), CultureInfo.GetCultureInfo("en-GB"), () => new SystemLook(false, false))
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40, Width = 820, Height = 600,
+            MapSource = new FixedSource(names.Select(n => MapWindowTests.MapOutcome(n)).ToList()),
+        };
+        window.ShowMessage = messages.Add;
+        window.CrashLog = crashes;
+        window.Show();
+        try
+        {
+            await window.CheckAsync(paths);
+            window.ShowTab(1);
+            Sta.Settle();
+            var list = window.MapList;
+            var scroller = RealMouse.Find<System.Windows.Controls.ScrollViewer>(list.Grid)!;
+            list.Grid.UpdateLayout();
+            Assert.True(scroller.ScrollableWidth > 0, "the list doesn't scroll sideways");
+            var row = list.Rows.Items.First(r => r.Row.Result != null);
+            var drawn = (System.Windows.Controls.DataGridRow)list.Grid.ItemContainerGenerator.ContainerFromItem(row);
+            // The Detail cell, wider than the list: a click 20 DIPs into its part that shows.
+            var cell = (FrameworkElement)((FrameworkElement)list.Grid.Columns[5].GetCellContent(drawn)).Parent;
+            double left = cell.TranslatePoint(new Point(0, 0), scroller).X;
+            Assert.True(left >= 0 && left < scroller.ViewportWidth - 40, $"the Detail cell starts at {left:F0}, the list is {scroller.ViewportWidth:F0} wide");
+            Assert.True(cell.ActualWidth > scroller.ViewportWidth - left, "the Detail cell ends inside the list");
+            await RealMouse.ClickAt(cell, new Point(20, cell.ActualHeight / 2));
+            Assert.Equal(new object[] { row }, list.Grid.SelectedItems.Cast<object>());
+            Assert.Equal(0, scroller.HorizontalOffset);
+
+            Assert.True(scroller.ScrollableHeight > 0, "the list doesn't scroll down");
+            await RealMouse.Press(RealMouse.VK_DOWN, 40);
+            Assert.True(scroller.VerticalOffset > 0, "the Down key didn't scroll the list down");
+            Assert.NotSame(row, list.Grid.SelectedItem);
+            Assert.Equal(0, scroller.HorizontalOffset);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
     /// <summary>A real click on Remove all files empties the tab's list.</summary>
     [ScreenshotFact]
     public void AClickOnRemoveAllFilesEmptiesTheList() => Sta.Run(async () =>

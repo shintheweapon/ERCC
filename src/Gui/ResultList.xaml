@@ -69,25 +69,29 @@
       </Style>
 
       <!--
-        A file's header row: an arrow, the file name and its counts; a click opens or closes the file. A plain button's
-        Click handler does it. The button holds no state of its own: a two-way binding here would join the row's binding
-        group, which holds the new value until the row commits an edit, and a toggle button's Checked and Unchecked fire
-        when a scrolled row is reused for another file.
-        On a list ticked by file (the Normal maps tab, review round 3), a box before the button, in the tick column's
-        width, ticks the whole file. It is bound one way to the file's tick (a toggle sets the box's current value, which
-        keeps the binding), and its Checked and Unchecked change the file only when the two differ, so a reused row's
-        binding update changes nothing (OnFileTickChanged). It sits outside the button, so a click on it doesn't open or
-        close the file. Elsewhere it is collapsed, and the header is as before.
+        A file's header: an arrow, the file name and its counts. A click highlights it, as a click on a check row does, so
+        Remove highlighted files works from it; a double-click opens or closes the file (review round 3). A plain button
+        takes the clicks, so the keyboard and screen readers reach it too (its Click highlights); the double-click comes
+        from the button's MouseDoubleClick (OnHeaderClick, OnHeaderDoubleClick). The button holds no state of its own: a
+        two-way binding here would join the row's binding group, which holds the new value until the row commits an edit,
+        and a toggle button's Checked and Unchecked fire when a scrolled row is reused for another file.
+        On a list ticked by file (the Normal maps tab), a box before the button, in the tick column's width, ticks the whole
+        file. It is bound one way to the file's tick (a toggle sets the box's current value, which keeps the binding), and
+        its Checked and Unchecked change the file only when the two differ, so a reused row's binding update changes
+        nothing (OnFileTickChanged). It sits outside the button, so a click on it neither highlights nor opens. Elsewhere it
+        is collapsed.
+        A highlighted header draws a highlighted row's look itself, as the Source line does: the fill on its frame, the
+        text colour here, and in dark the tick cell's accent bar (HeaderRowDark); the count tags keep their colours. The
+        frame follows the theme (ApplyRowStyle).
       -->
-      <ControlTemplate x:Key="HeaderRow" TargetType="DataGridRow">
-        <Border Background="{TemplateBinding Background}" BorderThickness="0,0,0,1"
-                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
-          <DockPanel>
+      <DataTemplate x:Key="HeaderContent">
+        <DockPanel>
           <Grid DockPanel.Dock="Left" Width="44" Visibility="{Binding Group.ShowsTickBox, Converter={StaticResource Visible}}">
             <CheckBox IsChecked="{Binding Group.IsTicked, Mode=OneWay}" Checked="OnFileTickChanged" Unchecked="OnFileTickChanged"
                       HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="0" Padding="0" />
           </Grid>
-          <Button Click="OnHeaderClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Cursor="Hand">
+          <Button Click="OnHeaderClick" MouseDoubleClick="OnHeaderDoubleClick" PreviewMouseLeftButtonDown="OnHeaderPress"
+                  PreviewMouseLeftButtonUp="OnHeaderRelease" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Cursor="Hand">
             <Button.Template>
               <ControlTemplate TargetType="Button">
                 <Border Background="Transparent" Padding="10,0">
@@ -98,7 +102,7 @@
             <StackPanel Orientation="Horizontal">
               <TextBlock x:Name="Arrow" Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="10"
                          VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-              <TextBlock Text="{Binding Group.Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
+              <TextBlock x:Name="Name" Text="{Binding Group.Label}" FontWeight="SemiBold" VerticalAlignment="Center" />
               <Border Style="{StaticResource GroupTag}" Background="{DynamicResource Tag.Fail.Back}"
                       Visibility="{Binding Group.FailText, Converter={StaticResource NonEmpty}}">
                 <TextBlock Text="{Binding Group.FailText}" Foreground="{DynamicResource Tag.Fail.Fore}" />
@@ -117,12 +121,44 @@
               </Border>
             </StackPanel>
           </Button>
-          </DockPanel>
-        </Border>
-        <ControlTemplate.Triggers>
+        </DockPanel>
+        <DataTemplate.Triggers>
           <DataTrigger Binding="{Binding Group.IsExpanded}" Value="False">
             <Setter TargetName="Arrow" Property="Text" Value="&#xE76C;" />
           </DataTrigger>
+          <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True">
+            <Setter TargetName="Arrow" Property="Foreground" Value="{DynamicResource DataGridRowSelectedForegroundThemeBrush}" />
+            <Setter TargetName="Name" Property="Foreground" Value="{DynamicResource DataGridRowSelectedForegroundThemeBrush}" />
+          </DataTrigger>
+        </DataTemplate.Triggers>
+      </DataTemplate>
+
+      <ControlTemplate x:Key="HeaderRow" TargetType="DataGridRow">
+        <Border x:Name="Frame" Background="{TemplateBinding Background}" BorderThickness="0,0,0,1"
+                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+          <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource HeaderContent}" />
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsSelected" Value="True">
+            <Setter TargetName="Frame" Property="Background" Value="{DynamicResource DataGridRowSelectedBackgroundThemeBrush}" />
+          </Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate>
+
+      <ControlTemplate x:Key="HeaderRowDark" TargetType="DataGridRow">
+        <Border x:Name="Frame" Background="{TemplateBinding Background}" BorderThickness="0,0,0,1"
+                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+          <Grid>
+            <Rectangle x:Name="SelectionBar" Width="3" HorizontalAlignment="Left" Visibility="Collapsed"
+                       Fill="{DynamicResource AccentFillColorDefaultBrush}" />
+            <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource HeaderContent}" />
+          </Grid>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsSelected" Value="True">
+            <Setter TargetName="Frame" Property="Background" Value="{DynamicResource DataGridRowSelectedBackgroundThemeBrush}" />
+            <Setter TargetName="SelectionBar" Property="Visibility" Value="Visible" />
+          </Trigger>
         </ControlTemplate.Triggers>
       </ControlTemplate>
 

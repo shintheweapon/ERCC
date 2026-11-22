@@ -74,17 +74,20 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
     static bool ShowsRowsOf(MainWindow window, FileGroup group) =>
         window.Rows.View.Cast<RowView>().Any(e => !e.IsHeader && e.Group == group);
 
-    /// <summary>Clicks a file's header twice: the first click closes the file, the second opens it again.</summary>
+    /// <summary>
+    /// Double-clicks a file's header twice (a single click highlights it since review round 3): the first double-click
+    /// closes the file, the second opens it again.
+    /// </summary>
     async Task HeaderClosesAndOpens(MainWindow window, FileGroup group, string step)
     {
         Assert.True(group.IsExpanded);
-        await RealMouse.Click(Header(window, group));
-        Report($"{step}, first click");
-        Assert.False(group.IsExpanded, $"{step}: the first click didn't close {group.File}");
+        await RealMouse.DoubleClick(Header(window, group));
+        Report($"{step}, first double-click");
+        Assert.False(group.IsExpanded, $"{step}: the first double-click didn't close {group.File}");
         Assert.False(ShowsRowsOf(window, group));
-        await RealMouse.Click(Header(window, group));
-        Report($"{step}, second click");
-        Assert.True(group.IsExpanded, $"{step}: the second click didn't open {group.File}");
+        await RealMouse.DoubleClick(Header(window, group));
+        Report($"{step}, second double-click");
+        Assert.True(group.IsExpanded, $"{step}: the second double-click didn't open {group.File}");
         Assert.True(ShowsRowsOf(window, group));
     }
 
@@ -294,12 +297,12 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
         await RealMouse.Click(window.PickSourceButton);
         await window.LastPick!;
         Assert.Contains(window.MapList.Rows.Entries, e => e.IsSourceLine);
-        // The map's header closes and opens its file.
+        // A double-click on the map's header closes its file.
         var group = window.MapList.Rows.Groups[0];
         var header = window.MapList.Rows.View.Cast<RowView>().Single(e => e.IsHeader && e.Group == group);
         window.MapList.Grid.ScrollIntoView(header);
         window.MapList.Grid.UpdateLayout();
-        await RealMouse.Click(RealMouse.Find<Button>((DataGridRow)window.MapList.Grid.ItemContainerGenerator.ContainerFromItem(header))!);
+        await RealMouse.DoubleClick(RealMouse.Find<Button>((DataGridRow)window.MapList.Grid.ItemContainerGenerator.ContainerFromItem(header))!);
         Sta.Settle();
         Assert.False(group.IsExpanded);
         window.Close();
@@ -589,18 +592,23 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
         window.Close();
     });
 
+    /// <summary>
+    /// A header invoked through its automation peer (Enter, Space or a screen reader) highlights it, as a click does
+    /// since review round 3, and leaves its file open; each file opens and closes by a double-click, all of them by
+    /// Expand all and Collapse all.
+    /// </summary>
     [Fact]
-    public void AHeaderInvokedThroughItsAutomationPeerClosesAndOpensItsFile() => Sta.Run(async () =>
+    public void AHeaderInvokedThroughItsAutomationPeerHighlightsIt() => Sta.Run(async () =>
     {
         var window = await Shown();
-        var group = window.Rows.Groups[0];
-        foreach (bool open in new[] { false, true })
+        foreach (var group in window.Rows.Groups.Take(2))
         {
             // Invoke queues the click on the dispatcher, so the dispatcher runs before the check.
             ((IInvokeProvider)new ButtonAutomationPeer(Header(window, group))).Invoke();
             Sta.Settle();
-            Assert.Equal(open, group.IsExpanded);
-            Assert.Equal(open, ShowsRowsOf(window, group));
+            Assert.Equal(new object[] { window.Rows.Entries.First(e => e.IsHeader && e.Group == group) }, window.Grid.SelectedItems.Cast<object>());
+            Assert.True(group.IsExpanded);
+            Assert.True(ShowsRowsOf(window, group));
         }
         window.Close();
     });

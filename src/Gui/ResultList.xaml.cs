@@ -49,7 +49,11 @@ internal partial class ResultList : UserControl
             ShowRemoveButton();
             SelectedRowsChanged?.Invoke(this, EventArgs.Empty);
         };
-        Loaded += (_, _) => ApplyRowStyle();
+        Loaded += (_, _) =>
+        {
+            ApplyRowStyle();
+            FitColumns();
+        };
         // Each row takes its file's shade as it is loaded or reused. A local value, because the grid replaces a row
         // background that comes from a style with its own RowBackground.
         ResultGrid.LoadingRow += (_, e) => e.Row.SetResourceReference(BackgroundProperty,
@@ -193,6 +197,7 @@ internal partial class ResultList : UserControl
     {
         rows.Show(listed);
         ResultGrid.ItemsSource = rows.View;
+        FitColumns();
         ShowTickCount();
         ShowFilterState();
         ShowRemoveAllButton();
@@ -206,6 +211,7 @@ internal partial class ResultList : UserControl
     {
         rows.ShowKeeping(listed);
         ResultGrid.ItemsSource = rows.View;
+        FitColumns();
         ShowTickCount();
         ShowFilterState();
         ShowRemoveAllButton();
@@ -219,6 +225,7 @@ internal partial class ResultList : UserControl
             set(Strings.Get(key, culture));
         HelpText.Text = Strings.Get(helpKey, culture);
         rows.Localize(culture);
+        FitColumns();
         ShowTickCount();
         ShowFilterState();
     }
@@ -233,6 +240,41 @@ internal partial class ResultList : UserControl
 
     void Localized(string key, Action<string> set) => texts.Add((key, set));
 
+    /// <summary>
+    /// Mesh index, Check and Detail as wide as their longest text, every row's (<see cref="ColumnFit"/>); the list scrolls
+    /// sideways when they are wider than it.
+    /// </summary>
+    void FitColumns() => ColumnFit.Apply(ResultGrid, rows.Entries);
+
+    /// <summary>
+    /// A cell asks to be brought into view, as a focused element does (a click focuses its cell, and so do the arrow
+    /// keys): its row takes the request before the list's scroll viewer does, and brings itself into view at the list's
+    /// sideways position, so the list scrolls up or down to it and not sideways. Since the columns fit their text, a
+    /// Detail cell can be wider than the list, and a click on its row moved the list to its far right.
+    /// </summary>
+    void OnCellBringIntoView(object sender, RequestBringIntoViewEventArgs e)
+    {
+        if (e.TargetObject is not DataGridCell || sender is not DataGridRow row || FindScroller(ResultGrid) is not { } scroller)
+            return;
+        e.Handled = true;
+        // The row starts at the list's own left edge, which the scroll offset has moved left of what shows.
+        row.BringIntoView(new Rect(scroller.HorizontalOffset, 0, 1, row.ActualHeight));
+    }
+
+    /// <summary>The first scroll viewer under an element: the grid's own, in its template.</summary>
+    static ScrollViewer? FindScroller(DependencyObject root)
+    {
+        for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is ScrollViewer found)
+                return found;
+            if (FindScroller(child) is { } deeper)
+                return deeper;
+        }
+        return null;
+    }
+
     void ShowTickCount()
     {
         int hidden = rows.HiddenTickedCount;
@@ -246,30 +288,69 @@ internal partial class ResultList : UserControl
     /// <summary>
     /// The rows' style, built on the theme's own row style: the header template for a file's header entry. It is built in
     /// code because the theme's style exists only once the theme is applied. The tick column's template and the source
-    /// line's follow the theme too: in dark they add the selected row's accent bar (<c>TickCellDark</c> and
-    /// <c>SourceLineDark</c> in the XAML).
+    /// line's and the header's follow the theme too: in dark they add the selected row's accent bar (<c>TickCellDark</c>,
+    /// <c>SourceLineDark</c> and <c>HeaderRowDark</c> in the XAML).
     /// </summary>
     void ApplyRowStyle()
     {
         ((DataGridTemplateColumn)ResultGrid.Columns[0]).CellTemplate = (DataTemplate)FindResource(dark ? "TickCellDark" : "TickCell");
         var style = new Style(typeof(DataGridRow), ResultGrid.TryFindResource(typeof(DataGridRow)) as Style);
         var header = new DataTrigger { Binding = new System.Windows.Data.Binding(nameof(RowView.IsHeader)), Value = true };
-        header.Setters.Add(new Setter(TemplateProperty, FindResource("HeaderRow")));
+        header.Setters.Add(new Setter(TemplateProperty, FindResource(dark ? "HeaderRowDark" : "HeaderRow")));
         style.Triggers.Add(header);
         var sourceLine = new DataTrigger { Binding = new System.Windows.Data.Binding(nameof(RowView.IsSourceLine)), Value = true };
         sourceLine.Setters.Add(new Setter(TemplateProperty, FindResource(dark ? "SourceLineDark" : "SourceLine")));
         style.Triggers.Add(sourceLine);
+        // A click or an arrow key brings a cell into view; the list then scrolls up or down to it, not sideways
+        // (OnCellBringIntoView for a click's focus, SteadyCellsPanel for the keys).
+        style.Setters.Add(new EventSetter(RequestBringIntoViewEvent, new RequestBringIntoViewEventHandler(OnCellBringIntoView)));
+        style.Setters.Add(new Setter(DataGridRow.ItemsPanelProperty, new ItemsPanelTemplate(new FrameworkElementFactory(typeof(SteadyCellsPanel)))));
         ResultGrid.RowStyle = style;
     }
 
     /// <summary>
-    /// A header was clicked: opens or closes its file. The change waits until the click is over, as it rebuilds the
-    /// rows, the clicked one included.
+    /// A header was clicked (the mouse, Enter, Space or a screen reader's Invoke): highlights it, as a click on a cell
+    /// highlights its row (<see cref="Highlight"/>). The release that ends a double-click gives a second Click, which does
+    /// nothing, so a double-click highlights as one click does (with Ctrl, it adds or takes off the header once).
     /// </summary>
     void OnHeaderClick(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: RowView { Group: var group } })
-            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () => group.IsExpanded = !group.IsExpanded);
+        if (endsDoubleClick)
+            return;
+        if (sender is FrameworkElement { DataContext: RowView { IsHeader: true } header })
+            Highlight(header);
+    }
+
+    /// <summary>
+    /// A header was double-clicked: opens or closes its file. The change waits until the click is over, as it rebuilds the
+    /// rows, the clicked one included.
+    /// </summary>
+    void OnHeaderDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != System.Windows.Input.MouseButton.Left || sender is not FrameworkElement { DataContext: RowView { Group: var group } })
+            return;
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () => group.IsExpanded = !group.IsExpanded);
+    }
+
+    /// <summary>The click count of the last left press on a header (2 for a double-click's second press).</summary>
+    int headerPressCount;
+
+    /// <summary>Whether the left release being handled ends a double-click on a header; its Click then does nothing.</summary>
+    bool endsDoubleClick;
+
+    void OnHeaderPress(object sender, System.Windows.Input.MouseButtonEventArgs e) => headerPressCount = e.ClickCount;
+
+    /// <summary>
+    /// A left release on a header, before the button turns it into a Click. The mark lasts until this input is handled:
+    /// the button raises its Click within it, and a release that brings no Click leaves no mark behind.
+    /// </summary>
+    void OnHeaderRelease(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (headerPressCount < 2)
+            return;
+        headerPressCount = 0;
+        endsDoubleClick = true;
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () => endsDoubleClick = false);
     }
 
     /// <summary>A source line's Remove source was clicked: the window takes the source off its DDS.</summary>
@@ -279,24 +360,30 @@ internal partial class ResultList : UserControl
             RemoveSourceRequested?.Invoke(group.Path);
     }
 
-    /// <summary>
-    /// A press on a source line (not on its Remove source link) highlights the line, as a click on a cell highlights its
-    /// row: with Ctrl it is added to the highlighted rows, or taken off them; otherwise it is the only one. Shift acts as
-    /// a plain click (the grid keeps a Shift range's start where this code can't set it).
-    /// </summary>
+    /// <summary>A press on a source line (not on its Remove source link) highlights the line (<see cref="Highlight"/>).</summary>
     void OnSourceLineMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         if (e.OriginalSource is FrameworkContentElement || sender is not FrameworkElement { DataContext: RowView { IsSourceLine: true } line })
             return;
+        Highlight(line);
+    }
+
+    /// <summary>
+    /// Highlights a row the grid's own click doesn't reach (a header or a source line has no cells), as a click on a cell
+    /// highlights its row: with Ctrl it is added to the highlighted rows, or taken off them; otherwise it is the only one.
+    /// Shift acts as a plain click (the grid keeps a Shift range's start where this code can't set it).
+    /// </summary>
+    void Highlight(RowView entry)
+    {
         if ((System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) != 0)
         {
-            if (ResultGrid.SelectedItems.Contains(line))
-                ResultGrid.SelectedItems.Remove(line);
+            if (ResultGrid.SelectedItems.Contains(entry))
+                ResultGrid.SelectedItems.Remove(entry);
             else
-                ResultGrid.SelectedItems.Add(line);
+                ResultGrid.SelectedItems.Add(entry);
         }
         else
-            ResultGrid.SelectedItem = line;
+            ResultGrid.SelectedItem = entry;
     }
 
     void OnExpandAll(object sender, RoutedEventArgs e) => rows.ExpandAll(true);
