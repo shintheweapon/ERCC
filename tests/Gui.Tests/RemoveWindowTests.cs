@@ -318,6 +318,71 @@ public sealed class RemoveWindowTests : IDisposable
         Assert.Same(sourceRow.Row.Result, ticked.Row.Result);
     });
 
+    // ---- A click on a Source line (part 6 follow-up: the hand run found a click didn't highlight it) ----
+
+    /// <summary>The Source line's row as drawn, after scrolling to the end of the list and back, so the row is a reused one.</summary>
+    static DataGridRow SourceLineRow(ResultList list)
+    {
+        var line = list.Rows.Entries.Single(e => e.IsSourceLine);
+        list.Grid.ScrollIntoView(list.Rows.View.Cast<RowView>().Last());
+        Sta.Settle();
+        list.Grid.ScrollIntoView(list.Rows.View.Cast<RowView>().First());
+        Sta.Settle();
+        list.Grid.ScrollIntoView(line);
+        Sta.Settle();
+        list.Grid.UpdateLayout();
+        return (DataGridRow)list.Grid.ItemContainerGenerator.ContainerFromItem(line);
+    }
+
+    /// <summary>
+    /// A left button press on an element, as the mouse sends it: a bubbling MouseDown, which WPF raises again as
+    /// MouseLeftButtonDown on each element of its route (that one is a direct event, and raised on its own it would
+    /// reach no parent).
+    /// </summary>
+    static void PressLeft(IInputElement element)
+    {
+        element.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0,
+            System.Windows.Input.MouseButton.Left) { RoutedEvent = UIElement.MouseDownEvent });
+        Sta.Settle();
+    }
+
+    async Task<(MainWindow Window, string Dds)> MapWithSourceInALongList()
+    {
+        // Twelve more maps, listed before x_n.dds, so the list scrolls.
+        var more = Enumerable.Range(0, 12).Select(i => File($"m{i:D2}_n.dds")).ToArray();
+        var (window, dds, _) = await MapWithSource(more);
+        return (window, dds);
+    }
+
+    [Fact]
+    public void AClickOnTheSourceLineHighlightsOnlyIt() => Sta.Run(async () =>
+    {
+        var (window, dds) = await MapWithSourceInALongList();
+        var list = window.MapList;
+        Highlight(list, FirstRowOf(list, dds));
+        var row = SourceLineRow(list);
+        var text = RealMouse.FindAll<TextBlock>(row).First(t => t.Text.StartsWith("Source: ", StringComparison.Ordinal));
+        PressLeft(text);
+        var line = list.Rows.Entries.Single(e => e.IsSourceLine);
+        Assert.Equal(new object[] { line }, list.Grid.SelectedItems.Cast<object>());
+        Invoke(list.Remove);
+        Assert.Contains(dds, window.ListedMaps);
+        Assert.DoesNotContain(list.Rows.Entries, e => e.SourceOf != null);
+    });
+
+    [Fact]
+    public void AClickOnRemoveSourceLeavesTheHighlightAlone() => Sta.Run(async () =>
+    {
+        var (window, dds) = await MapWithSourceInALongList();
+        var list = window.MapList;
+        var own = FirstRowOf(list, dds);
+        Highlight(list, own);
+        var row = SourceLineRow(list);
+        var link = RealMouse.FindAll<TextBlock>(row).SelectMany(t => t.Inlines.OfType<Hyperlink>()).Single();
+        PressLeft((IInputElement)link.Inlines.FirstInline);
+        Assert.Equal(new object[] { own }, list.Grid.SelectedItems.Cast<object>());
+    });
+
     [Fact]
     public void TheLitPreviewOfARemovedMapAsksForAMap() => Sta.Run(async () =>
     {

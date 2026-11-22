@@ -234,6 +234,26 @@ internal partial class ResultList : UserControl
             RemoveSourceRequested?.Invoke(group.Path);
     }
 
+    /// <summary>
+    /// A press on a source line (not on its Remove source link) highlights the line, as a click on a cell highlights its
+    /// row: with Ctrl it is added to the highlighted rows, or taken off them; otherwise it is the only one. Shift acts as
+    /// a plain click (the grid keeps a Shift range's start where this code can't set it).
+    /// </summary>
+    void OnSourceLineMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is FrameworkContentElement || sender is not FrameworkElement { DataContext: RowView { IsSourceLine: true } line })
+            return;
+        if ((System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) != 0)
+        {
+            if (ResultGrid.SelectedItems.Contains(line))
+                ResultGrid.SelectedItems.Remove(line);
+            else
+                ResultGrid.SelectedItems.Add(line);
+        }
+        else
+            ResultGrid.SelectedItem = line;
+    }
+
     void OnExpandAll(object sender, RoutedEventArgs e) => rows.ExpandAll(true);
 
     void OnCollapseAll(object sender, RoutedEventArgs e) => rows.ExpandAll(false);
