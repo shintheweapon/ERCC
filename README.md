@@ -1,8 +1,9 @@
 # ER Convention Checker
 
-Checks Elden Ring FLVER models against the conventions measured on the game's own files in er_conventions, and says
-how sure each result is, in a window or from the command line. Fixes and normal-map checks are planned; this version
-checks FLVER files.
+Checks Elden Ring FLVER models and their normal maps against the conventions measured on the game's own files in
+er_conventions, says how sure each result is, and fixes what it can, with backups, in a window or from the command
+line. Normal maps are read as DDS files, or as PNG, TGA and TIF source images, through Microsoft's texconv, which is
+not included; their checks are in [`docs/CHECKS.md`](docs/CHECKS.md#normal-maps).
 
 ## What it checks
 Per mesh, for every `.flver` given:
