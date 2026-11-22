@@ -1,5 +1,3 @@
-using System.Diagnostics;
-using System.Text;
 using ERConventionChecker.Core.Settings;
 using Xunit;
 
@@ -49,27 +47,9 @@ public sealed class AppFoldersTests : IDisposable
             System.Globalization.CultureInfo.CurrentUICulture);
         bool chinese = users.Name != "zh-CN";
         File.WriteAllText(Path.Combine(folder, "settings.json"), $"{{ \"language\": \"{(chinese ? "zh-CN" : "en")}\" }}");
-        string ercc = Path.Combine(AppContext.BaseDirectory, "ercc.dll");
-        Assert.True(File.Exists(ercc), $"no {ercc}");
-        var start = new ProcessStartInfo("dotnet")
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8,
-            UseShellExecute = false,
-        };
-        start.ArgumentList.Add(ercc);
-        start.ArgumentList.Add("check");
-        start.ArgumentList.Add(Path.Combine(folder, "missing.flver"));
-        start.Environment["ERCC_SETTINGS_DIR"] = folder;
-        start.Environment["DOTNET_GCHeapHardLimit"] = "0x40000000";
-        using var process = Process.Start(start)!;
-        var error = process.StandardError.ReadToEndAsync();
-        string output = await process.StandardOutput.ReadToEndAsync();
-        using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(1));
-        await process.WaitForExitAsync(limit.Token);
+        var (_, output, error) = await ErccProcess.Run(new[] { "check", Path.Combine(folder, "missing.flver") },
+            new Dictionary<string, string> { ["ERCC_SETTINGS_DIR"] = folder, ["DOTNET_GCHeapHardLimit"] = "0x40000000" }, TimeSpan.FromMinutes(1));
         // "missing.flver: could not be read: not found", in the language of the settings file in that folder.
-        Assert.Contains(chinese ? "missing.flver: 无法读取：not found" : "missing.flver: could not be read: not found", await error + output);
+        Assert.Contains(chinese ? "missing.flver: 无法读取：not found" : "missing.flver: could not be read: not found", error + output);
     }
 }

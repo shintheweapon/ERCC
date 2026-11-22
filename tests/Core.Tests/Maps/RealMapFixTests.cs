@@ -207,37 +207,58 @@ public sealed class RealMapFixTests(ITestOutputHelper log) : IDisposable
     }
 }
 
-/// <summary>Phase 5b part 2, opt-in: memory. Alone, since it sets the process's memory limit.</summary>
+/// <summary>
+/// Phase 5b part 2, opt-in: memory, in a process of its own (the memory side task, 2026-11-22). The test used to fix the
+/// map in the test process under a limit it raised to what the process held plus 2 GB, which lifted the run's own cap
+/// while it ran; now <c>ercc</c> fixes it, started fresh with a 4 GB limit. A fresh <c>ercc</c> checks and fixes the map
+/// in one process, which needs more than the default 2 GB (it runs out and leaves the map unchanged; measured
+/// 2026-11-22), so the test claims the 4 GB choice, the user's choice; the README says so. Alone, since the map it
+/// writes takes much memory for a moment.
+/// </summary>
 [Collection(Alone.Name)]
 public sealed class RealMapFixMemoryTests : IDisposable
 {
     readonly string folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"ercc_realfixmem_{Guid.NewGuid():N}")).FullName;
-    readonly long found = MemoryLimit.FromEnvironmentVariable(Environment.GetEnvironmentVariable) ? MemoryLimit.InForce : 0;
 
-    public void Dispose()
+    public void Dispose() => Directory.Delete(folder, true);
+
+    /// <summary>
+    /// The built ercc's run on a file, as its own process under a memory limit, its settings and logs in this test's
+    /// folder; the settings set English, so its messages read the same on every machine.
+    /// </summary>
+    internal static Task<(int Code, string Output, string Error)> Ercc(string folder, string limit, params string[] args)
     {
-        Assert.Equal(MemoryLimit.Outcome.Applied, MemoryLimit.Set(found));
-        Directory.Delete(folder, true);
+        File.WriteAllText(Path.Combine(folder, "settings.json"), "{ \"language\": \"en\" }");
+        return ErccProcess.Run(args, new Dictionary<string, string> { ["DOTNET_GCHeapHardLimit"] = limit, ["ERCC_SETTINGS_DIR"] = folder },
+            TimeSpan.FromMinutes(5));
     }
 
-    /// <summary>An 8,192 map with a full chain, fixed DDS-only at 32 bpp, under a limit 2 GB above what the process holds (the plan's estimate is about 1.1 GB).</summary>
-    [TexconvFact]
-    public void An8192MapIsFixedUnderTwoGigabytesMore()
+    /// <summary>
+    /// An 8,192 map with a full chain, green inverted, written as a 32 bpp DDS. The memory its image took is given back
+    /// before ercc runs, so the test process holds no more than it did.
+    /// </summary>
+    internal static string WriteBigMap(string folder)
     {
         const int side = 8192;
         string path = Path.Combine(folder, "big_n.dds");
         using (var stream = File.Create(path))
             DdsWriter.WriteRgba32(stream, MapTransform.InvertGreen(MapTransformTests.Image("directx+", side, side, 8, MapImage.FullChain(side, side))));
-        var texconv = new TexconvProcess(TexconvFactAttribute.Path);
-        var outcome = MapFiles.Check(path, texconv);
-        Assert.Null(outcome.ReadError);
-        var choice = MapFixChoice.Choose(outcome.Results, "all", null, confirmLayout: true);
-        var request = new MapFixRequest(path, outcome.ContentHash!, outcome.Results, choice.Chosen) { ConfirmLayout = true, DdsOnly = true };
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        GC.Collect();
-        Assert.Equal(MemoryLimit.Outcome.Applied, MemoryLimit.Set(GC.GetGCMemoryInfo().TotalCommittedBytes + (2L << 30)));
-        var report = Assert.Single(new MapFixRunner(new DiskFileSystem(), texconv, DateTime.Now).FixFile(request, MapWriteOptions.Default));
-        Assert.True(report.Status == FileFixStatus.Written, $"{report.Status} {report.Kind} {report.Message}");
+        MemoryLimit.Reclaim();
+        return path;
+    }
+
+    /// <summary>
+    /// The 8,192 map fixed DDS-only at 32 bpp by ercc, started fresh with a 4 GB limit, then checked by ercc the same
+    /// way: both exit 0, so the fix was written and the map reads DirectX.
+    /// </summary>
+    [TexconvFact]
+    public async Task An8192MapIsFixedByErccUnderFourGigabytes()
+    {
+        const string fourGb = "0x100000000";
+        string path = WriteBigMap(folder);
+        var (code, output, error) = await Ercc(folder, fourGb, "fix", path, "--select", "all", "--confirm-layout", "--dds-only", "--texconv", TexconvFactAttribute.Path);
+        Assert.True(code == 0, $"ercc fix exited {code}\n{output}\n{error}");
+        (code, output, error) = await Ercc(folder, fourGb, "check", path, "--texconv", TexconvFactAttribute.Path);
+        Assert.True(code == 0, $"ercc check exited {code}\n{output}\n{error}");
     }
 }
