@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The winding fix decides once per mesh, by the triangles its check counts: when they mostly point with the normals,
+  every face set of the mesh is reversed, lower levels of detail and motion blur included; otherwise none is. A face
+  set with as many triangles each way, or none to count, now goes with the rest. Before, each face set was judged on
+  its own, so such a set stayed as it was beside reversed ones, and a correctly wound mesh could have a lower set
+  reversed. When as many counted triangles point each way, or none is counted, the fix says "nothing reversed".
+
 - A file that can't be opened (another program holds it, or there is no access) is reported as "the file could not be
   opened" (`read_error_kind` `cant_open` in the JSON), for FLVER files and normal maps, and in the check right after
   a fix. Before, it was called "not a FLVER2 file" or "not an image texconv can read", and right after a fix,

@@ -122,15 +122,15 @@ fix (`src/Core/Fixes`), and on each mesh they run in this order:
 
 | Fix | What it changes |
 | --- | --- |
-| Winding order (front face) | in each face set whose triangles mostly point with the normals, it swaps every triangle's second and third index; a triangle strip that would need this makes the mesh not fixable |
+| Winding order (front face) | when the triangles the check counts mostly point with the normals, it swaps every triangle's second and third index in every face set of the mesh; when as many point each way, or none is counted, it changes nothing; a triangle strip in a mesh that needs this makes the mesh not fixable |
 | Tangent direction | each vertex's tangent becomes +V: the angle-weighted sum of the in-plane +V of the vertex's corners, made orthogonal to the normal and of unit length; W comes from the W rule, or is -1 on a _cloth mesh. A vertex in no counted triangle keeps its tangent |
 | W rule | each vertex's W becomes the W rule's majority over its corners, counted one each as the check counts them, so the check's share can't fall |
 | W on _cloth meshes | W becomes -1 on every vertex |
 | NormalW | NormalW becomes 0 on every vertex of a mesh with UseBoneWeights on |
 
 The tangent and W fixes count the same corners as their checks
-([Which triangles are counted](#which-triangles-are-counted)). The winding fix judges every face set on its own,
-lower levels of detail and motion blur included. A mesh with data left out of its checks is not fixable ("the mesh
+([Which triangles are counted](#which-triangles-are-counted)). The winding fix judges the mesh by the check's count
+and reverses all its face sets together, lower levels of detail and motion blur included. A mesh with data left out of its checks is not fixable ("the mesh
 has data left out of the checks"); the file's other meshes are fixed as chosen. A file at a FLVER version not seen in
 the game's own files is fixed only when confirmed: `--confirm-version` for `ercc fix`, or its tick in the window's
 dialog; otherwise it is refused before anything is written.

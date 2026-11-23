@@ -6,10 +6,12 @@ using SoulsFormats;
 namespace ERConventionChecker.Core.Fixes;
 
 /// <summary>
-/// Winding order (front face): reverses every triangle of each face set (any level of detail, motion blur included)
-/// whose triangles mostly point with the normals, by swapping each triangle's second and third index, as FLVER
-/// Editor's Reverse Mesh does. A face set already against the normals is left alone. A triangle strip that would need
-/// reversing makes the mesh not fixable, and then nothing changes.
+/// Winding order (front face): one decision per mesh, by the check's own count (<see cref="WindingCheck.Count"/>, the
+/// most detailed face sets without motion blur). When those triangles mostly point with the normals, every face set of
+/// the mesh (every level of detail, motion blur included) is reversed, by swapping each triangle's second and third
+/// index, as FLVER Editor's Reverse Mesh does; otherwise none is. A tied count, or nothing counted, reverses nothing
+/// ("undecided"). A triangle strip in a mesh being reversed makes it not fixable, and then nothing changes.
+/// (2026-11-23 review, bug 6: deciding set by set left tied or uncountable sets unreversed beside reversed ones.)
 /// </summary>
 public sealed class WindingFix : IFix
 {
@@ -17,39 +19,25 @@ public sealed class WindingFix : IFix
 
     public MeshFixOutcome Apply(FLVER2 flver, int mesh, FixOptions options)
     {
-        var view = FlverSource.MeshOf(flver, mesh);
-        var faceSets = flver.Meshes[mesh].FaceSets;
-        var reverse = new List<int>();
-        for (int f = 0; f < view.FaceSets.Count; f++)
-        {
-            var flat = view.FaceSets[f].Triangles;
-            int with = 0, against = 0;
-            for (int i = 0; i + 2 < flat.Count; i += 3)
-            {
-                switch (WindingCheck.TriangleWinding(view, flat[i], flat[i + 1], flat[i + 2]))
-                {
-                    case 1: with++; break;
-                    case -1: against++; break;
-                }
-            }
-            if (with > against)
-                reverse.Add(f);
-        }
-        if (reverse.Count == 0)
+        var (with, against, _) = WindingCheck.Count(FlverSource.MeshOf(flver, mesh));
+        if (with < against)
             return MeshFixOutcome.Of(CheckId, mesh, FixStatus.Unchanged, "already");
-        if (reverse.Any(f => faceSets[f].TriangleStrip))
+        if (with == against)
+            return MeshFixOutcome.Of(CheckId, mesh, FixStatus.Unchanged, "undecided");
+        var faceSets = flver.Meshes[mesh].FaceSets;
+        if (faceSets.Any(f => f.TriangleStrip))
             return MeshFixOutcome.Of(CheckId, mesh, FixStatus.NotFixable, "strip");
         int triangles = 0;
-        foreach (int f in reverse)
+        foreach (var faceSet in faceSets)
         {
-            var indices = faceSets[f].Indices;
+            var indices = faceSet.Indices;
             for (int i = 0; i + 2 < indices.Count; i += 3)
             {
                 (indices[i + 1], indices[i + 2]) = (indices[i + 2], indices[i + 1]);
                 triangles++;
             }
         }
-        return MeshFixOutcome.Of(CheckId, mesh, FixStatus.Changed, "reversed", ("face_sets", reverse.Count), ("triangles", triangles));
+        return MeshFixOutcome.Of(CheckId, mesh, FixStatus.Changed, "reversed", ("face_sets", faceSets.Count), ("triangles", triangles));
     }
 }
 

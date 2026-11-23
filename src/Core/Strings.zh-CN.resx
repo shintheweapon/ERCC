@@ -190,6 +190,7 @@
   <data name="winding.fix_reversed" xml:space="preserve"><value>反转了 {face_sets} 个面组的环绕顺序（{triangles} 个三角形）</value></data>
   <data name="winding.fix_already" xml:space="preserve"><value>环绕顺序已符合约定</value></data>
   <data name="winding.fix_strip" xml:space="preserve"><value>需要反转的面组是三角形条带</value></data>
+  <data name="winding.fix_undecided" xml:space="preserve"><value>未反转：计数的三角形两个方向一样多，或没有可计数的三角形</value></data>
   <data name="winding.fix_no_mesh" xml:space="preserve"><value>文件中没有这个网格</value></data>
   <data name="tangent.fix_rebuilt" xml:space="preserve"><value>沿 +V 重建了 {vertices} 个切线（{kept} 个保持原样）；第二组切线更改了 {second} 个</value></data>
   <data name="tangent.fix_already" xml:space="preserve"><value>切线已沿 +V</value></data>
