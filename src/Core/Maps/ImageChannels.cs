@@ -188,8 +188,10 @@ public static class ImageChannels
             int at = ifd + 2 + i * 12;
             int tag = U16(at), type = U16(at + 2);
             uint n = U32(at + 4);
-            // A SHORT value sits in the entry when its values fit in four bytes; otherwise the entry holds an offset.
-            int First() => type == 3 ? (n <= 2 ? U16(at + 8) : U16((int)U32(at + 8))) : (int)U32(at + 8);
+            // The values sit in the entry when they fit in four bytes (up to two SHORTs, one LONG); otherwise the entry
+            // holds their offset. A LONG list was read as its offset (2026-11-23 review, bug 10).
+            int First() => type == 3 ? (n <= 2 ? U16(at + 8) : U16((int)U32(at + 8)))
+                : n <= 1 ? (int)U32(at + 8) : (int)U32((int)U32(at + 8));
             switch (tag)
             {
                 case 258: bits = First(); break;

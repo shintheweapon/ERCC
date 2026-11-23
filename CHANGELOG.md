@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A TIF that stores its bits per sample as 32-bit values (a list of LONGs) is read right. Before, the list's offset
+  was read as the bits, so the image was refused as an image kind the fixes don't write.
+
 - When a DDS's source image can't be used (missing, changed since its check, too large, or read-only where the fix
   would write it), the DDS is reported too: "its source image can't be used", with the image's name, beside the
   image's own line. It is counted as not fixed, in `ercc` and in the window's message. Before, only the image was

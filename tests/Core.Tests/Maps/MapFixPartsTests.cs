@@ -43,6 +43,16 @@ public sealed class MapFixPartsTests : IDisposable
     public void ATifsChannelsComeFromItsHeader(string name, int channels, ImageLayout layout) =>
         Assert.Equal(new ImageChannelsInfo(layout, 8), ImageChannels.Read(name, ImageBytes.Tif(5, 3, channels, Sample)));
 
+    /// <summary>
+    /// A TIF whose header stores its values as LONG: BitsPerSample's three or four values at an offset, Photometric's and
+    /// SamplesPerPixel's one value in the entry (2026-11-23 review, bug 10). Before, BitsPerSample read as its offset.
+    /// </summary>
+    [Theory]
+    [InlineData(3, ImageLayout.Rgb)]
+    [InlineData(4, ImageLayout.Rgba)]
+    public void ATifWithLongValuesReadsItsBitsNotTheirOffset(int channels, ImageLayout layout) =>
+        Assert.Equal(new ImageChannelsInfo(layout, 8), ImageChannels.Read("a.tif", ImageBytes.Tif(5, 3, channels, Sample, longValues: true)));
+
     [Theory]
     [InlineData("a.png", 10)]
     [InlineData("a.tga", 5)]
