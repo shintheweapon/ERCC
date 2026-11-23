@@ -12,6 +12,9 @@ namespace ERConventionChecker.Core.Writing;
 /// <item>1177: the original is under the old name, and it is moved back;</item>
 /// <item>if the original still isn't intact after that, the backup is copied back as the last resort.</item>
 /// </list>
+/// A file that something else moved, deleted or changed after the backup copy, so the swap failed, is left as it was
+/// found (<see cref="FixKinds.GoneDuringFix"/>, <see cref="FixKinds.ChangedDuringFix"/>): neither the move back nor
+/// the last resort touches it (2026-11-23 review, finding 3).
 /// </summary>
 static class SafeReplace
 {
@@ -45,13 +48,22 @@ static class SafeReplace
         {
             failure = e;
         }
-        return PutBack(files, target, temp, old, originalBytes, backup, kind, failure);
+        return PutBack(files, target, temp, old, newBytes, originalBytes, backup, kind, failure);
     }
 
-    /// <summary>After a failure: the original back under its name, this run's temp file gone, and a last resort.</summary>
-    static Result PutBack(IFileSystem files, string target, string temp, string old, byte[] originalBytes, string backup,
-        string kind, Exception failure)
+    /// <summary>
+    /// After a failure: a file that something else moved, deleted or changed is left as found (<see cref="LeftAsFound"/>);
+    /// otherwise the original back under its name, this run's temp file gone, and a last resort.
+    /// </summary>
+    static Result PutBack(IFileSystem files, string target, string temp, string old, byte[] newBytes, byte[] originalBytes,
+        string backup, string kind, Exception failure)
     {
+        if (LeftAsFound(files, target, temp, old, newBytes, originalBytes, kind) is { } found)
+        {
+            if (temp.Length > 0 && Exists(files, temp))
+                TryDelete(files, temp);
+            return new(false, found, failure.Message);
+        }
         if (temp.Length > 0)
         {
             // The original under the old name (1177, or a replace whose result read back wrong) goes back.
@@ -80,6 +92,31 @@ static class SafeReplace
             return new(false, FixKinds.RestoreFailed, $"{failure.Message}; {e.Message}; the original is in {backup}");
         }
         return new(false, FixKinds.RestoreFailed, $"{failure.Message}; the original is in {backup}");
+    }
+
+    /// <summary>
+    /// Whether the file at the target is something else's doing, to be left as found: the new bytes never reached the
+    /// target (the temp file wasn't written, or it is still there holding them), the old file doesn't hold the original
+    /// (so this run didn't move it), and the target is gone (<see cref="FixKinds.GoneDuringFix"/>) or can be read and
+    /// holds neither the original nor the new bytes (<see cref="FixKinds.ChangedDuringFix"/>). Null otherwise, also when
+    /// the target can't be read: that keeps the put-back path.
+    /// </summary>
+    static string? LeftAsFound(IFileSystem files, string target, string temp, string old, byte[] newBytes, byte[] originalBytes, string kind)
+    {
+        bool swapped = kind == FixKinds.ReplaceFailed && !Holds(files, temp, newBytes);
+        if (swapped || Holds(files, old, originalBytes))
+            return null;
+        try
+        {
+            if (!files.FileExists(target))
+                return FixKinds.GoneDuringFix;
+            var now = files.ReadAllBytes(target);
+            return now.AsSpan().SequenceEqual(originalBytes) || now.AsSpan().SequenceEqual(newBytes) ? null : FixKinds.ChangedDuringFix;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Deletes this run's old file once the original is safe elsewhere (the new file, or the original back in place).</summary>

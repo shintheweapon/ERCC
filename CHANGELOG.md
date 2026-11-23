@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A file that something else moves, deletes or changes while a fix replaces it is left as it was found, and its
+  report says so: "the file was moved or deleted during the fix" or "the file changed during the fix". Before, the
+  original was copied back from the backup, so a deleted file came back and another program's new version was lost.
+
 - Files with the same name in different folders are all checked when they come in one drop, one folder or one
   `ercc` run; before, only the first in sorted order was, also for files named directly. `ercc` names each of them
   with its folder after its name, as the window does, in its text and in the JSON's `file`. The same file given twice

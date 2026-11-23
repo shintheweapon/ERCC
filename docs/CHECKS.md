@@ -159,7 +159,10 @@ known.
    then puts it in place and keeps the original as `<name>.<random>.ercc-old` until the new file has been read back;
    then the old file is deleted, tried up to three times a tenth of a second apart, since another program (a virus
    scan, for example) can hold a file that was just renamed. Whichever step fails, the original is put back under its
-   own name, with the backup copied back as the last resort.
+   own name, with the backup copied back as the last resort. The one exception is a file that something else moved,
+   deleted or changed after the backup copy, so that ReplaceFile failed: it is left as it was found, nothing is
+   written, and the report says so ("the file was moved or deleted during the fix", "the file changed during the
+   fix"); the original stays in the backup folder.
 5. The file is checked again.
 
 Temp and old files that an earlier run left are reported and never deleted.

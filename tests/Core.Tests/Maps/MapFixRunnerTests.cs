@@ -528,6 +528,29 @@ public sealed class MapFixRunnerTests : IDisposable
 
     // Writing.
 
+    /// <summary>A map deleted between its backup and the swap is left gone (2026-11-23 review, finding 3).</summary>
+    [Fact]
+    public void AMapDeletedBeforeTheSwapIsLeftGone()
+    {
+        var codec = new FakeCodec();
+        var original = Dds32(Wrong("directx-", Directx()));
+        string path = Write("a_n.dds", original);
+        var files = new FailingFileSystem
+        {
+            ReplaceInstead = (replacement, target, old) =>
+            {
+                File.Delete(target);
+                new DiskFileSystem().Replace(replacement, target, old);
+            },
+        };
+        var report = Assert.Single(Runner(codec, files).FixFile(Request(path, codec) with { DdsOnly = true }, Rgba32));
+        Assert.Equal((FileFixStatus.Failed, "gone_during_fix"), (report.Status, report.Kind));
+        Assert.False(File.Exists(path), "the deleted map came back");
+        Assert.Empty(Directory.EnumerateFiles(folder, "*.ercc-*", SearchOption.AllDirectories));
+        Assert.Equal(original, File.ReadAllBytes(report.BackupPath!));
+        TempGone(codec);
+    }
+
     [Fact]
     public void AFailedReplaceLeavesTheOriginal()
     {
