@@ -207,7 +207,8 @@ ercc to-dds <images or folders>... [--texconv <path>] [--confirm-layout] [--conf
 - **A FLVER version not seen in the game's own files** makes the file refused unless `--confirm-version` is given.
 - **Backups:** before a file changes, the new bytes are read back and must hold the fixed file, or nothing is written.
   Then the original is copied to `_backup\<date and time>\` next to it, and the file is replaced so that the original
-  or the fixed file is always complete. A file that changed since its check, or is
+  or the fixed file is always complete. A file that something else moves, deletes or changes while it is being
+  replaced is left as it was found, with the original in the backup folder. A file that changed since its check, or is
   read-only, is left alone.
 - **`--second-tangent`** says what happens to a vertex's second tangent, which the checks don't read: `always` copies
   the fixed first tangent into it, `copy-where-matched` does so only on meshes where the second tangent matched the

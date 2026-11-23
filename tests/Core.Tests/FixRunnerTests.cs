@@ -10,7 +10,8 @@ namespace ERConventionChecker.Tests;
 
 /// <summary>
 /// The safe write path on real temp folders: the happy path, every refusal, backup naming, and a failure at every
-/// step. After any of them the original or the fixed file is complete, never neither, and a backup equals the original.
+/// step. After any of them the original or the fixed file is complete, never neither, and a backup equals the original;
+/// the one exception is a file that something else moved, deleted or changed during the fix, which is left as found.
 /// </summary>
 public sealed class FixRunnerTests(ITestOutputHelper log) : IDisposable
 {
@@ -430,6 +431,87 @@ public sealed class FixRunnerTests(ITestOutputHelper log) : IDisposable
         var report = Fix(Request(path), files);
         Assert.Equal((FileFixStatus.Failed, FixKinds.RestoredFromBackup), (report.Status, report.Kind));
         Assert.Equal(original, File.ReadAllBytes(path));
+    }
+
+    // ---- Moved, deleted or changed by something else between the backup and the swap (2026-11-23 review, finding 3) ----
+    // The file is left as it was found: before, the last resort copied the original back from the backup.
+
+    [Fact]
+    public void AFileDeletedBeforeTheSwapIsLeftGone()
+    {
+        var path = WriteFlver();
+        var original = File.ReadAllBytes(path);
+        var files = new FailingFileSystem
+        {
+            ReplaceInstead = (replacement, target, old) =>
+            {
+                File.Delete(target);
+                // The real swap, which fails: its target is missing.
+                new DiskFileSystem().Replace(replacement, target, old);
+            },
+        };
+        var report = Fix(Request(path), files);
+        Assert.Equal((FileFixStatus.Failed, "gone_during_fix"), (report.Status, report.Kind));
+        Assert.False(File.Exists(path), "the deleted file came back");
+        Assert.Empty(Leftovers());
+        Assert.Equal(original, File.ReadAllBytes(report.BackupPath!));
+    }
+
+    [Fact]
+    public void AFileMovedBeforeTheSwapIsLeftWhereItWasMoved()
+    {
+        var path = WriteFlver();
+        var original = File.ReadAllBytes(path);
+        string moved = Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "elsewhere")).FullName, "X.flver");
+        var files = new FailingFileSystem
+        {
+            ReplaceInstead = (replacement, target, old) =>
+            {
+                File.Move(target, moved);
+                new DiskFileSystem().Replace(replacement, target, old);
+            },
+        };
+        var report = Fix(Request(path), files);
+        Assert.Equal((FileFixStatus.Failed, "gone_during_fix"), (report.Status, report.Kind));
+        Assert.False(File.Exists(path), "the moved file came back");
+        Assert.Equal(original, File.ReadAllBytes(moved));
+        Assert.Empty(Leftovers());
+        Assert.Equal(original, File.ReadAllBytes(report.BackupPath!));
+    }
+
+    [Fact]
+    public void AFileAnotherProgramChangedIsLeftAsItIs()
+    {
+        var path = WriteFlver();
+        var original = File.ReadAllBytes(path);
+        var other = new byte[] { 1, 2, 3, 4 };
+        var files = new FailingFileSystem
+        {
+            ReplaceInstead = (replacement, target, old) =>
+            {
+                // Another program saves a new version and still holds it (sharing reading and writing, not deleting),
+                // so the real swap fails with a sharing violation (seen in a probe, 2026-11-23); then it lets go.
+                File.WriteAllBytes(target, other);
+                IOException? failure = null;
+                using (new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                {
+                    try
+                    {
+                        new DiskFileSystem().Replace(replacement, target, old);
+                    }
+                    catch (IOException e)
+                    {
+                        failure = e;
+                    }
+                }
+                throw failure ?? (Exception)new InvalidOperationException("the swap went through a file held without delete sharing");
+            },
+        };
+        var report = Fix(Request(path), files);
+        Assert.Equal((FileFixStatus.Failed, "changed_during_fix"), (report.Status, report.Kind));
+        Assert.Equal(other, File.ReadAllBytes(path));
+        Assert.Empty(Leftovers());
+        Assert.Equal(original, File.ReadAllBytes(report.BackupPath!));
     }
 
     [Fact]

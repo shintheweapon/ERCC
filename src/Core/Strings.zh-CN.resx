@@ -179,6 +179,8 @@
   <data name="fix.kind.replace_failed" xml:space="preserve"><value>无法替换文件；文件未改动</value></data>
   <data name="fix.kind.restored_from_backup" xml:space="preserve"><value>无法替换文件；已从备份复制回原文件</value></data>
   <data name="fix.kind.restore_failed" xml:space="preserve"><value>无法替换或复原文件；原文件在备份文件夹中</value></data>
+  <data name="fix.kind.gone_during_fix" xml:space="preserve"><value>文件在修复期间被移动或删除；未写入任何内容；原文件在备份文件夹中</value></data>
+  <data name="fix.kind.changed_during_fix" xml:space="preserve"><value>文件在修复期间被更改；已保持原样，未写入任何内容；原文件在备份文件夹中</value></data>
   <data name="fix.kind.internal" xml:space="preserve"><value>出现意外错误；文件未改动</value></data>
   <data name="fix.kind.internal_after_backup" xml:space="preserve"><value>备份后出现意外错误；原文件在备份文件夹中</value></data>
   <data name="winding.fix_reversed" xml:space="preserve"><value>反转了 {face_sets} 个面组的环绕顺序（{triangles} 个三角形）</value></data>
