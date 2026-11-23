@@ -30,6 +30,7 @@
   <data name="cloth_w.none" xml:space="preserve"><value>没有同时具备切线、UV 和三角形的角点</value></data>
   <data name="normal_w.zero" xml:space="preserve"><value>{counted} 个顶点中有 {held} 个的 NormalW（法线的第四个分量）为 0（{share%}），与游戏自带的带骨骼权重网格一致</value></data>
   <data name="normal_w.unweighted" xml:space="preserve"><value>无骨骼权重（UseBoneWeights 关闭）：NormalW 在 {min} 至 {max} 之间，共有 {values} 个不同的值</value></data>
+  <data name="normal_w.not_stored" xml:space="preserve"><value>未存储 NormalW：顶点布局中法线没有第四个分量，无可检查的值</value></data>
   <data name="use_bone_weights.on" xml:space="preserve"><value>开启</value></data>
   <data name="use_bone_weights.off" xml:space="preserve"><value>关闭</value></data>
   <data name="culling.on" xml:space="preserve"><value>开启</value></data>
@@ -121,6 +122,7 @@
   <data name="gui.status.removed" xml:space="preserve"><value>{summary}；已从列表中移除 {removed} 个不存在的文件</value></data>
   <data name="gui.status.finding" xml:space="preserve"><value>正在查找 .flver 文件</value></data>
   <data name="read.not_found" xml:space="preserve"><value>无法读取：文件已不存在</value></data>
+  <data name="read.cant_open" xml:space="preserve"><value>无法读取：无法打开文件（可能正被其他程序占用，或没有访问权限）</value></data>
   <data name="read.not_flver2" xml:space="preserve"><value>无法读取：不是 FLVER2 文件</value></data>
   <data name="read.unreadable" xml:space="preserve"><value>无法读取：FLVER2 文件的内容无法读取</value></data>
   <data name="read.internal" xml:space="preserve"><value>无法检查：出现意外错误</value></data>

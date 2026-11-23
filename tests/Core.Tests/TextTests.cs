@@ -138,8 +138,18 @@ public class TextTests
         var english = Strings(CultureInfo.InvariantCulture);
         Assert.All(CheckRegistry.All, c => Assert.True(english.ContainsKey($"check.{c.Id}"), c.Id));
         var mesh = CheckTests.Quad();
-        var results = CheckRegistry.Run(new Core.Flver.FlverView("t", 0, new[] { mesh, CheckTests.Quad(useBoneWeights: false) }));
+        var noNormalW = mesh with { NormalW = Array.Empty<int>() };
+        var results = CheckRegistry.Run(new Core.Flver.FlverView("t", 0, new[] { mesh, CheckTests.Quad(useBoneWeights: false), noNormalW }));
         Assert.All(results, r => Assert.True(english.ContainsKey(r.DetailKey), r.DetailKey));
+    }
+
+    /// <summary>The NormalW row of a mesh that stores no NormalW, written out in both languages (2026-11-23 review, bug 11).</summary>
+    [Fact]
+    public void NormalWNotStoredReadsInBothLanguages()
+    {
+        Assert.Equal("NormalW is not stored: the vertex layout has no fourth value for the normal, so there is nothing to check",
+            Text.Get("normal_w.not_stored", Text.English));
+        Assert.Equal("未存储 NormalW：顶点布局中法线没有第四个分量，无可检查的值", Text.Get("normal_w.not_stored", Text.Chinese));
     }
 
     [Fact]

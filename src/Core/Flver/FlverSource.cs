@@ -41,6 +41,11 @@ public enum ReadErrorKind
     TexconvFailed,
     /// <summary>texconv took longer than its time limit and was stopped.</summary>
     TexconvTimedOut,
+    /// <summary>
+    /// The file exists but couldn't be opened: another program holds it, or access is denied. For FLVER files and
+    /// normal maps alike; added last so no other kind's number changes (2026-11-23 review, bug 4).
+    /// </summary>
+    CantOpen,
 }
 
 /// <summary>A FLVER file that could not be read, with why and the reader's message.</summary>
@@ -68,10 +73,13 @@ public static class FlverSource
     /// <exception cref="FlverReadException">When the file is missing or SoulsFormatsNEXT can't read it.</exception>
     public static FlverView Load(string path) => FromBytes(Path.GetFileName(path), ReadBytes(path));
 
-    /// <summary>A file's bytes, read once, for <see cref="FromBytes"/> and for its content hash.</summary>
+    /// <summary>
+    /// A file's bytes, read once, for <see cref="FromBytes"/> and for its content hash; normal maps are read through it
+    /// too (<see cref="Maps.MapSource"/>).
+    /// </summary>
     /// <exception cref="FlverReadException">
     /// When the file is missing (not found), larger than <see cref="MaxFileBytes"/> (too large, not read) or can't be
-    /// opened (not a FLVER2).
+    /// opened (<see cref="OpenErrorKind"/>).
     /// </exception>
     public static byte[] ReadBytes(string path)
     {
@@ -87,10 +95,17 @@ public static class FlverSource
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            // As before reading by bytes: a file that can't be opened can't show a FLVER2 header.
-            throw new FlverReadException(name, ReadErrorKind.NotFlver2, e.Message, e);
+            throw new FlverReadException(name, OpenErrorKind(e), e.Message, e);
         }
     }
+
+    /// <summary>
+    /// The kind for an IO or access error met while opening or reading a file: not found when the file or its folder
+    /// is gone, otherwise can't be opened (another program holds it, or access is denied). The readers and the check
+    /// after a fix all name such an error through it (2026-11-23 review, bug 4: a held file was "not a FLVER2 file").
+    /// </summary>
+    public static ReadErrorKind OpenErrorKind(Exception e) =>
+        e is FileNotFoundException or DirectoryNotFoundException ? ReadErrorKind.NotFound : ReadErrorKind.CantOpen;
 
     /// <summary>The reader's message for a file over the limit, with both sizes.</summary>
     public static string TooLargeMessage(long length) => string.Create(System.Globalization.CultureInfo.InvariantCulture,
@@ -145,8 +160,11 @@ public static class FlverSource
         // A mesh's vertices share one layout, so the first vertex tells (as er_conventions' mesh_corners reads it).
         bool hasTangents = vertices.Count > 0 && vertices[0].Tangents.Count > 0;
         bool hasUvs = vertices.Count > 0 && vertices[0].UVs.Count > 0;
-        // Position, Normal and NormalW read the first entry of a list, which a layout without that field leaves
-        // empty; such a vertex gets zero rather than an exception.
+        // A Float3 normal, or none, keeps no NormalW; the list is then empty, as MeshView says of a list a mesh
+        // doesn't store (2026-11-23 review, bug 11: it was all zeros, so the NormalW check passed).
+        bool hasNormalW = vertices.Count > 0 && vertices[0].NormalWs.Count > 0;
+        // Position and Normal read the first entry of a list, which a layout without that field leaves empty; such a
+        // vertex gets zero rather than an exception.
         var positions = vertices.Select(v => v.Positions.Count > 0 ? v.Positions[0] : Vector3.Zero).ToList();
         var normals = vertices.Select(v => v.Normals.Count > 0 ? v.Normals[0] : Vector3.Zero).ToList();
         var tangents = hasTangents ? vertices.Select(v => v.Tangents[0]).ToList() : new List<Vector4>();
@@ -159,7 +177,7 @@ public static class FlverSource
             mesh.UseBoneWeights,
             positions,
             normals,
-            vertices.Select(v => v.NormalWs.Count > 0 ? v.NormalWs[0] : 0).ToList(),
+            hasNormalW ? vertices.Select(v => v.NormalWs[0]).ToList() : new List<int>(),
             tangents,
             uvs,
             guarded)

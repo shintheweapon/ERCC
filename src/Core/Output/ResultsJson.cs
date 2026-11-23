@@ -32,12 +32,13 @@ public static class ResultsJson
     public const string FlverKind = "flver", NormalMapKind = "normal_map";
 
     /// <summary>
-    /// A read-error kind as a key: not_found, not_flver2, unreadable, internal, too_large, out_of_memory, and for normal
-    /// maps no_texconv, not_image, not_dds, truncated, not_2d, texconv_failed or texconv_timed_out.
+    /// A read-error kind as a key: not_found, cant_open, not_flver2, unreadable, internal, too_large, out_of_memory, and
+    /// for normal maps no_texconv, not_image, not_dds, truncated, not_2d, texconv_failed or texconv_timed_out.
     /// </summary>
     public static string KindKey(Flver.ReadErrorKind kind) => kind switch
     {
         Flver.ReadErrorKind.NotFound => "not_found",
+        Flver.ReadErrorKind.CantOpen => "cant_open",
         Flver.ReadErrorKind.NotFlver2 => "not_flver2",
         Flver.ReadErrorKind.Internal => "internal",
         Flver.ReadErrorKind.TooLarge => "too_large",

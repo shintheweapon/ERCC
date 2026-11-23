@@ -153,15 +153,20 @@ public sealed class ClothWCheck : MeshCheck
     }
 }
 
-/// <summary>NormalW: 0 on every vertex when UseBoneWeights is on; listed as Info otherwise.</summary>
+/// <summary>
+/// NormalW: 0 on every vertex when UseBoneWeights is on; listed as Info otherwise, and as Info when the mesh stores no
+/// NormalW (a Float3 normal, or none).
+/// </summary>
 public sealed class NormalWCheck : MeshCheck
 {
     public override string Id => "normal_w";
 
     protected override CheckResult? Check(string file, MeshView mesh)
     {
-        if (mesh.NormalW.Count == 0)
+        if (mesh.Positions.Count == 0)
             return null;
+        if (mesh.NormalW.Count == 0)
+            return Result(file, mesh, Verdict.Info, null, "not_stored");
         if (!mesh.UseBoneWeights)
             return Result(file, mesh, Verdict.Info, null, "unweighted",
                 ("min", mesh.NormalW.Min()), ("max", mesh.NormalW.Max()), ("values", mesh.NormalW.Distinct().Count()));

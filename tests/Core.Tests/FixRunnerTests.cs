@@ -522,7 +522,8 @@ public sealed class FixRunnerTests(ITestOutputHelper log) : IDisposable
         var report = Fix(Request(path), RecheckFails(path, () => throw new IOException("the fixed file is held by another program")));
         Assert.Equal(FileFixStatus.Written, report.Status);
         Assert.NotNull(report.After);
-        Assert.Equal((Core.Flver.ReadErrorKind?)Core.Flver.ReadErrorKind.Unreadable, report.After!.ReadErrorKind);
+        // A file still there that can't be read again is one that can't be opened, as in a check (bug 4).
+        Assert.Equal((Core.Flver.ReadErrorKind?)Core.Flver.ReadErrorKind.CantOpen, report.After!.ReadErrorKind);
         Assert.Equal("the fixed file is held by another program", report.After.ReadError);
         Assert.Empty(report.After.Results);
     }

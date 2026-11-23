@@ -32,7 +32,8 @@ public static class MapSource
         string name = Path.GetFileName(path);
         string extension = Path.GetExtension(path).ToLowerInvariant();
         bool isImage = extension != ".dds";
-        var bytes = ReadBytes(path, name);
+        // The same read as a FLVER's: not found, too large, or can't be opened (2026-11-23 review, bug 4).
+        var bytes = FlverSource.ReadBytes(path);
         string hash = Input.ContentHash.Of(bytes);
         DdsInfo? dds = isImage ? null : DdsHeader.Read(name, bytes);
         if (dds is { Format.Signed: true })
@@ -62,25 +63,6 @@ public static class MapSource
         finally
         {
             Delete(folder);
-        }
-    }
-
-    /// <summary>The file's bytes, read once.</summary>
-    static byte[] ReadBytes(string path, string name)
-    {
-        if (!File.Exists(path))
-            throw new FlverReadException(name, ReadErrorKind.NotFound, "file not found", null);
-        try
-        {
-            long length = new FileInfo(path).Length;
-            if (length > FlverSource.MaxFileBytes)
-                throw new FlverReadException(name, ReadErrorKind.TooLarge, FlverSource.TooLargeMessage(length), null);
-            return File.ReadAllBytes(path);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            // A file that can't be opened can't be read as an image either.
-            throw new FlverReadException(name, ReadErrorKind.NotImage, e.Message, e);
         }
     }
 

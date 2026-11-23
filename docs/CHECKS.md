@@ -33,7 +33,7 @@ is Need User Review.
 | W on _cloth meshes | W = -1 on at least 95% of corners | W = -1 on under 50% of corners | the table's "W on _cloth meshes" row |
 | Winding order (front face) | at least 95% of the counted triangles have (p1 - p0) x (p2 - p0) against the sum of their corner normals | under 50% of them do | `checks/winding.py` (`triangle_winding`); the share is `CLOTH_RULE_SHARE` in `checks/frame_survey.py` |
 | Backface culling, UseBoneWeights | Info only | | |
-| NormalW | NormalW is 0 on at least 95% of the vertices of a mesh with UseBoneWeights on | NormalW is 0 on under 50% of them | `checks/winding.py` (`vertex_fields`) |
+| NormalW | NormalW is 0 on at least 95% of the vertices of a mesh with UseBoneWeights on; a mesh that doesn't store NormalW (its normal stored as three values, or not at all) gets an Info row | NormalW is 0 on under 50% of them | `checks/winding.py` (`vertex_fields`) |
 
 Two more rows come from the tool's guard rails, not from er_conventions' table:
 - **FLVER version**, one row for the whole file, listed first: Need User Review (High confidence) when the version is

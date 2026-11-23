@@ -30,6 +30,7 @@
   <data name="cloth_w.none" xml:space="preserve"><value>no corner has a tangent, a UV and a triangle</value></data>
   <data name="normal_w.zero" xml:space="preserve"><value>NormalW (the normal's fourth value) is 0 on {held} of {counted} vertices ({share%}), as on the game's meshes with bone weights</value></data>
   <data name="normal_w.unweighted" xml:space="preserve"><value>no bone weights (UseBoneWeights off): NormalW runs from {min} to {max}, {values} different value(s)</value></data>
+  <data name="normal_w.not_stored" xml:space="preserve"><value>NormalW is not stored: the vertex layout has no fourth value for the normal, so there is nothing to check</value></data>
   <data name="use_bone_weights.on" xml:space="preserve"><value>on</value></data>
   <data name="use_bone_weights.off" xml:space="preserve"><value>off</value></data>
   <data name="culling.on" xml:space="preserve"><value>on</value></data>
@@ -121,6 +122,7 @@
   <data name="gui.status.removed" xml:space="preserve"><value>{summary}; {removed} no longer found and removed from the list</value></data>
   <data name="gui.status.finding" xml:space="preserve"><value>Looking for .flver files</value></data>
   <data name="read.not_found" xml:space="preserve"><value>could not be read: the file no longer exists</value></data>
+  <data name="read.cant_open" xml:space="preserve"><value>could not be read: the file could not be opened (another program may be using it, or access is denied)</value></data>
   <data name="read.not_flver2" xml:space="preserve"><value>could not be read: not a FLVER2 file</value></data>
   <data name="read.unreadable" xml:space="preserve"><value>could not be read: a FLVER2 file whose contents could not be read</value></data>
   <data name="read.internal" xml:space="preserve"><value>could not be checked: something went wrong</value></data>
