@@ -231,6 +231,33 @@ public class FixTests
 
     // ---- Tangent direction ----
 
+    /// <summary>
+    /// A control for the tangent fix's corrected summary (2026-11-23 review, bug 14): it counts only the first face set
+    /// of the most detailed level without motion blur, as its check does, so a vertex only in a second such set keeps
+    /// its tangent. It passed before the comment was corrected; nothing held this before.
+    /// </summary>
+    [Fact]
+    public void TheTangentFixUsesOnlyTheFirstMostDetailedFaceSet()
+    {
+        // Two quads (vertices 0 to 3 and 4 to 7), T along +U with W -1, each quad in its own most detailed face set.
+        var two = CheckTests.Quad(tangent: new Vector4(1, 0, 0, -1), copies: 2);
+        var tris = two.FaceSets[0].Triangles;
+        var flver = ToFlver(two with
+        {
+            FaceSets = new[]
+            {
+                new FaceSetView(new FaceSetKind(0, false), true, tris.Take(6).ToArray()),
+                new FaceSetView(new FaceSetKind(0, false), true, tris.Skip(6).ToArray()),
+            },
+        });
+        var outcome = Fix("tangent", flver);
+        Assert.Equal((FixStatus.Changed, 4.0, 4.0), (outcome.Status, outcome.Numbers["vertices"], outcome.Numbers["kept"]));
+        var tangents = flver.Meshes[0].Vertices.Select(v => v.Tangents[0]).ToList();
+        // The first quad's tangents along +V with the W rule's +1; the second quad's as they were.
+        Assert.All(tangents.Take(4), t => Assert.Equal(new Vector4(0, 1, 0, 1), t));
+        Assert.All(tangents.Skip(4), t => Assert.Equal(new Vector4(1, 0, 0, -1), t));
+    }
+
     [Fact]
     public void TangentsAlongUAreRebuiltAlongVWithTheWRule()
     {
