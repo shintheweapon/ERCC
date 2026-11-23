@@ -28,7 +28,7 @@ is Need User Review.
 
 | Check | Passes when | Fails when | Source in er_conventions |
 | --- | --- | --- | --- |
-| Tangent direction | the median cosine between T and +V (in the surface plane) is at least 0.9 | the median cosine is under 0.5 | `checks/frame_checks.py` (`v_cos`); every vanilla part's median is at least 0.92 |
+| Tangent direction | the median cosine between T and +V (in the surface plane) is at least 0.9 (an angle of at most 25.8°) | the median cosine is under 0.5 (over 60°) | `checks/frame_checks.py` (`v_cos`); every vanilla part's median is at least 0.92 |
 | W rule | every W is exactly +1 or -1, and W = -sign(N · (dp/du x dp/dv)) on at least 95% of corners | a W is not +1 or -1, or W follows the rule on under 50% of corners | `checks/frame_checks.py` (`w_rule`) |
 | W on _cloth meshes | W = -1 on at least 95% of corners | W = -1 on under 50% of corners | the table's "W on _cloth meshes" row |
 | Winding order (front face) | at least 95% of the counted triangles have (p1 - p0) x (p2 - p0) against the sum of their corner normals | under 50% of them do | `checks/winding.py` (`triangle_winding`); the share is `CLOTH_RULE_SHARE` in `checks/frame_survey.py` |
@@ -74,7 +74,7 @@ with no mesh index:
 | --- | --- |
 | Normal-map layout | Pass when the map reads as DirectX (red along +U, green along +V). Another layout read strongly is Fail, at most Medium; read weakly, Need User Review, Low. Inconclusive when the map is too flat to test, or when red and green move alike so the two pairings can't be told apart. |
 | Texture format | Info naming a DDS's format, or an image's file type and bits per channel. Fail, at most Medium, for a DDS stored as sRGB: the game likely reads it through a gamma curve, which bends the normals (not verified in game). Inconclusive for a signed format, which isn't supported; the other two rows aren't given. |
-| Looks like a normal map | Need User Review, Low, when the map is tilted enough to tell (a mean tilt of 0.05 or more) and red and green move together (a correlation of 0.6 or more, or one of them doesn't vary), as in a colour map or a mask. Pass otherwise. |
+| Looks like a normal map | Need User Review, Low, when the map is tilted enough to tell (a mean tilt of 0.05 or more, about 2.9°) and red and green move together (a correlation of 0.6 or more, or one of them doesn't vary), as in a colour map or a mask. Pass otherwise. |
 
 **The layout test** is a port of er_conventions' `checks/layout.py`. For a height field, the partial derivative of
 red along V equals that of green along U in the DirectX layout. The test compares two pairings over the pixels with

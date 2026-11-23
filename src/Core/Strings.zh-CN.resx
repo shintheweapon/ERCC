@@ -19,17 +19,17 @@
   <data name="confidence.high" xml:space="preserve"><value>高</value></data>
   <data name="confidence.medium" xml:space="preserve"><value>中</value></data>
   <data name="confidence.low" xml:space="preserve"><value>低</value></data>
-  <data name="winding.share" xml:space="preserve"><value>计数的 {counted} 个三角形中有 {held} 个与法线相反（{share%}），跳过 {skipped} 个</value></data>
+  <data name="winding.share" xml:space="preserve"><value>计数的 {counted} 个三角形中有 {held} 个的环绕顺序与游戏自带网格一致（{share%}），跳过 {skipped} 个</value></data>
   <data name="winding.none" xml:space="preserve"><value>没有可计数的三角形（跳过 {skipped} 个）</value></data>
-  <data name="tangent.median" xml:space="preserve"><value>{counted} 个角点上 T 与 +V 夹角余弦的中位数为 {median}</value></data>
+  <data name="tangent.median" xml:space="preserve"><value>{counted} 个三角形角点上，切线与贴图向下方向（+V）夹角的中位数为 {median:acos}°（余弦 {median}）</value></data>
   <data name="tangent.none" xml:space="preserve"><value>没有同时具备切线、UV 和三角形的角点</value></data>
-  <data name="w_rule.share" xml:space="preserve"><value>{counted} 个角点中有 {held} 个的 W 符合 W 规则（{share%}）</value></data>
-  <data name="w_rule.not_unit" xml:space="preserve"><value>{counted} 个角点中有 {not_unit} 个的 W 不是 +1 或 -1</value></data>
+  <data name="w_rule.share" xml:space="preserve"><value>{counted} 个三角形角点中有 {held} 个的切线 W 值符合游戏的 W 规则（{share%}）；W 值是决定副切线方向的正负号</value></data>
+  <data name="w_rule.not_unit" xml:space="preserve"><value>{counted} 个三角形角点中有 {not_unit} 个的切线 W 值不是 +1 或 -1；游戏自带网格只用 +1 和 -1</value></data>
   <data name="w_rule.none" xml:space="preserve"><value>没有同时具备切线、UV 和三角形的角点</value></data>
-  <data name="cloth_w.share" xml:space="preserve"><value>{counted} 个角点中有 {held} 个的 W = -1（{share%}）</value></data>
+  <data name="cloth_w.share" xml:space="preserve"><value>{counted} 个三角形角点中有 {held} 个的切线 W 值为 -1，与游戏自带 _cloth 网格一致（{share%}）</value></data>
   <data name="cloth_w.none" xml:space="preserve"><value>没有同时具备切线、UV 和三角形的角点</value></data>
-  <data name="normal_w.zero" xml:space="preserve"><value>{counted} 个顶点中有 {held} 个的 NormalW 为 0（{share%}）</value></data>
-  <data name="normal_w.unweighted" xml:space="preserve"><value>无骨骼权重：NormalW 为 {min} 至 {max}，共 {values} 种值</value></data>
+  <data name="normal_w.zero" xml:space="preserve"><value>{counted} 个顶点中有 {held} 个的 NormalW（法线的第四个分量）为 0（{share%}），与游戏自带的带骨骼权重网格一致</value></data>
+  <data name="normal_w.unweighted" xml:space="preserve"><value>无骨骼权重（UseBoneWeights 关闭）：NormalW 在 {min} 至 {max} 之间，共有 {values} 个不同的值</value></data>
   <data name="use_bone_weights.on" xml:space="preserve"><value>开启</value></data>
   <data name="use_bone_weights.off" xml:space="preserve"><value>关闭</value></data>
   <data name="culling.on" xml:space="preserve"><value>开启</value></data>
@@ -281,10 +281,10 @@
   <data name="check.layout" xml:space="preserve"><value>法线贴图布局</value></data>
   <data name="check.dds_format" xml:space="preserve"><value>纹理格式</value></data>
   <data name="check.normal_like" xml:space="preserve"><value>是否像法线贴图</value></data>
-  <data name="layout.directx" xml:space="preserve"><value>判定为 DirectX（绿色沿 +V）：DirectX 配对 {directx}，交换配对 {swapped}；{tiles} 个分块中 {agree%} 一致</value></data>
-  <data name="layout.green_inverted" xml:space="preserve"><value>判定为绿色反转（OpenGL 贴图即如此）：DirectX 配对 {directx}，交换配对 {swapped}；{tiles} 个分块中 {agree%} 一致；游戏自带的部分贴图也会这样判定</value></data>
-  <data name="layout.swapped" xml:space="preserve"><value>判定为红绿互换：DirectX 配对 {directx}，交换配对 {swapped}；{tiles} 个分块中 {agree%} 一致；游戏自带的部分贴图也会这样判定</value></data>
-  <data name="layout.swapped_inverted" xml:space="preserve"><value>判定为红绿互换且反转：DirectX 配对 {directx}，交换配对 {swapped}；{tiles} 个分块中 {agree%} 一致；游戏自带的部分贴图也会这样判定</value></data>
+  <data name="layout.directx" xml:space="preserve"><value>判定为 DirectX 格式（游戏所用，绿色沿 +V）：DirectX 配对 {directx}，红绿互换配对 {swapped}（相关系数，-1 至 1；绝对值较大的一个决定格式，若它为负则表示绿色翻转）；{tiles} 个分块中 {agree%} 一致</value></data>
+  <data name="layout.green_inverted" xml:space="preserve"><value>判定为绿色反转（OpenGL 贴图即如此）：DirectX 配对 {directx}，红绿互换配对 {swapped}（相关系数，-1 至 1；绝对值较大的一个决定格式，若它为负则表示绿色翻转）；{tiles} 个分块中 {agree%} 一致；游戏自带的部分贴图也会这样判定</value></data>
+  <data name="layout.swapped" xml:space="preserve"><value>判定为红绿互换：DirectX 配对 {directx}，红绿互换配对 {swapped}（相关系数，-1 至 1；绝对值较大的一个决定格式，若它为负则表示绿色翻转）；{tiles} 个分块中 {agree%} 一致；游戏自带的部分贴图也会这样判定</value></data>
+  <data name="layout.swapped_inverted" xml:space="preserve"><value>判定为红绿互换且反转：DirectX 配对 {directx}，红绿互换配对 {swapped}（相关系数，-1 至 1；绝对值较大的一个决定格式，若它为负则表示绿色翻转）；{tiles} 个分块中 {agree%} 一致；游戏自带的部分贴图也会这样判定</value></data>
   <data name="layout.tie" xml:space="preserve"><value>红色与绿色同向变化，无法区分布局（两种配对都得到 {directx}）；未检测</value></data>
   <data name="layout.untestable" xml:space="preserve"><value>过于平坦，无法检测（有细节的分块：{tiles} 个）</value></data>
   <data name="dds_format.dds" xml:space="preserve"><value>{format}</value></data>
@@ -292,10 +292,10 @@
   <data name="dds_format.signed" xml:space="preserve"><value>{format}：有符号格式，不支持；其他检查未运行</value></data>
   <data name="dds_format.image" xml:space="preserve"><value>{type} 图像，每通道 {bits} 位（{format}）</value></data>
   <data name="dds_format.image_format" xml:space="preserve"><value>{type} 图像（{format}）</value></data>
-  <data name="normal_like.yes" xml:space="preserve"><value>红绿相关系数 {correlation}，平均倾斜 {tilt}</value></data>
-  <data name="normal_like.flat" xml:space="preserve"><value>平坦：平均倾斜 {tilt}</value></data>
-  <data name="normal_like.colour" xml:space="preserve"><value>可能不是法线贴图：红色与绿色同向变化（相关系数 {correlation}，平均倾斜 {tilt}），像颜色或遮罩纹理</value></data>
-  <data name="normal_like.one_flat" xml:space="preserve"><value>可能不是法线贴图：红色或绿色没有变化（平均倾斜 {tilt}），像遮罩纹理</value></data>
+  <data name="normal_like.yes" xml:space="preserve"><value>红绿相关系数 {correlation}（接近 1 表示红色与绿色同向变化，像颜色贴图）；表面平均倾斜约 {tilt:asin}°（倾斜值 {tilt}）</value></data>
+  <data name="normal_like.flat" xml:space="preserve"><value>平坦：表面平均倾斜约 {tilt:asin}°（倾斜值 {tilt}）</value></data>
+  <data name="normal_like.colour" xml:space="preserve"><value>可能不是法线贴图：红色与绿色同向变化（相关系数 {correlation}），像颜色或遮罩纹理；表面平均倾斜约 {tilt:asin}°（倾斜值 {tilt}）</value></data>
+  <data name="normal_like.one_flat" xml:space="preserve"><value>可能不是法线贴图：红色或绿色没有变化，像遮罩纹理；表面平均倾斜约 {tilt:asin}°（倾斜值 {tilt}）</value></data>
   <data name="fix.kind.out_of_memory" xml:space="preserve"><value>所需内存超出内存上限；文件未改动；调高上限可能有帮助</value></data>
   <data name="fix.kind.verify_failed" xml:space="preserve"><value>修复后的文件读回后不一致；文件未改动</value></data>
   <data name="fix.kind.bad_source" xml:space="preserve"><value>源图像就是该 DDS 本身，或不是 PNG、TGA 或 TIF</value></data>
