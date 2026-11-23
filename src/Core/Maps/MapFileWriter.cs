@@ -69,7 +69,7 @@ internal sealed class MapFileWriter(IFileSystem files, ITexconv texconv, DateTim
             }
             var result = SafeReplace.Run(files, path, newBytes, file.Original, backup);
             return result.Written
-                ? Report(path, FileFixStatus.Written, outcomes: file.Outcomes, backup: backup, after: CheckAgain(path))
+                ? Report(path, FileFixStatus.Written, outcomes: file.Outcomes, backup: backup, after: CheckAgain(path)) with { SetAside = result.SetAside }
                 : Report(path, FileFixStatus.Failed, result.Kind, result.Message, file.Outcomes, backup, CheckAgain(path));
         }
         catch (Exception e) when (Guard.IsUnexpected(e) || e is OutOfMemoryException)

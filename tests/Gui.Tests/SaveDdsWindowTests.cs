@@ -310,6 +310,27 @@ public sealed class SaveDdsWindowTests : IDisposable
         Assert.Equal("These images weren't saved:\na_n.png: the file is read-only", Assert.Single(messages));
     });
 
+    /// <summary>A DDS whose save set aside another program's version is named in a message (2026-11-23 review, bug N).</summary>
+    [Fact]
+    public void AVersionSetAsideDuringASaveIsNamed() => Sta.Run(async () =>
+    {
+        string a = File("a_n.png");
+        var fixes = new MapFixWindowTests.FakeMapFixes
+        {
+            SaveReports = r =>
+            {
+                string dds = MapToDds.OutputOf(Path.GetFullPath(r.Path));
+                return MapFixWindowTests.Report(dds, FileFixStatus.Written, MapWindowTests.MapOutcome("a_n.dds", Verdict.Pass)) with { SetAside = dds + ".1a2b3c4d.ercc-old" };
+            },
+        };
+        var window = Window(new[] { Map("a_n.png", wrong: false) }, fixes);
+        await window.CheckAsync(new[] { a });
+        TickAll(window);
+        await SaveWith(window, dialog => Invoke(dialog.SaveButtonControl));
+        Assert.Equal("Another program saved these files while they were being fixed. The fix went in, and the version that program saved was kept beside each file:\na_n.dds: a_n.dds.1a2b3c4d.ercc-old",
+            Assert.Single(messages));
+    });
+
     // ---- The disk saver ----
 
     sealed class AtTheCall(Action<int> act) : IProgress<int>

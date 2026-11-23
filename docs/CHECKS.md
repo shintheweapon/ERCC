@@ -155,14 +155,17 @@ known.
    bytes, or the file is left alone ("the fixed file didn't read back the same").
 3. The original is copied to `_backup\<yyyyMMdd-HHmmss>\` next to the file, named by the time the run started
    (`-2`, `-3` and so on when that folder exists already), and the copy is compared byte for byte.
-4. The new file is written next to the original as `<name>.<random>.ercc-tmp` and read back. Windows' ReplaceFile
-   then puts it in place and keeps the original as `<name>.<random>.ercc-old` until the new file has been read back;
+4. The new file is written next to the original as `<name>.<random>.ercc-tmp` and read back. The file is read once
+   more: if something else moved, deleted or saved a new version of it since the backup copy, it is left as it is,
+   nothing is written, and the report says so (as below). Windows' ReplaceFile
+   then puts the new file in place and keeps the original as `<name>.<random>.ercc-old` until the new file has been read back;
    then the old file is deleted, tried up to three times a tenth of a second apart, since another program (a virus
    scan, for example) can hold a file that was just renamed. Whichever step fails, the original is put back under its
    own name, with the backup copied back as the last resort. The one exception is a file that something else moved,
    deleted or changed after the backup copy, so that ReplaceFile failed: it is left as it was found, nothing is
    written, and the report says so ("the file was moved or deleted during the fix", "the file changed during the
-   fix"); the original stays in the backup folder.
+   fix"); the original stays in the backup folder. A new version saved in the instant between that last read and
+   ReplaceFile is kept as the `.ercc-old` file, never deleted, and the report names it ("set aside").
 5. The file is checked again. When it can't be read again (another program holds it, or it is gone), the fix still
    stands and the report says the file could not be checked again, with the reason: the window shows it as can't be
    read, and `ercc` prints "after the fix: the file could not be checked again" and exits with 2.

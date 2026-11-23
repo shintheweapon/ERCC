@@ -14,11 +14,14 @@ namespace ERConventionChecker.Core.Writing;
 /// </list>
 /// A file that something else moved, deleted or changed after the backup copy, so the swap failed, is left as it was
 /// found (<see cref="FixKinds.GoneDuringFix"/>, <see cref="FixKinds.ChangedDuringFix"/>): neither the move back nor
-/// the last resort touches it (2026-11-23 review, finding 3).
+/// the last resort touches it (2026-11-23 review, finding 3). The same test runs just before the swap, so a new version
+/// saved after the backup copy is left as it is too (bug N); one saved in the instant after that test is kept as the
+/// old file, and the result names it (<see cref="Result.SetAside"/>).
 /// </summary>
 static class SafeReplace
 {
-    public sealed record Result(bool Written, string? Kind, string? Message);
+    /// <summary>What the replace did; <paramref name="SetAside"/> names an old file holding another program's version.</summary>
+    public sealed record Result(bool Written, string? Kind, string? Message, string? SetAside = null);
 
     public static Result Run(IFileSystem files, string target, byte[] newBytes, byte[] originalBytes, string backup)
     {
@@ -37,12 +40,23 @@ static class SafeReplace
             files.WriteNew(temp, newBytes);
             if (!Holds(files, temp, newBytes))
                 throw new IOException("the temp file read back differs from what was written");
+            // Just before the swap: a file another program moved, deleted or saved anew since the backup copy is left as
+            // it is (2026-11-23 review, bug N); before, a swap that went through set the new version aside.
+            if (Found(files, target, originalBytes, newBytes) is { } found)
+            {
+                TryDelete(files, temp);
+                return new(false, found, found == FixKinds.GoneDuringFix
+                    ? "the file was moved or deleted after its backup copy"
+                    : "the file changed after its backup copy");
+            }
             kind = FixKinds.ReplaceFailed;
             files.Replace(temp, target, old);
             if (!Holds(files, target, newBytes))
                 throw new IOException("the replaced file read back differs from what was written");
             DeleteIfHolds(files, old, originalBytes);
-            return new(true, null, null);
+            // A save in the instant between that check and the swap: the swap kept it as the old file, which is named.
+            var setAside = Read(files, old) is { } kept && !kept.AsSpan().SequenceEqual(originalBytes) ? old : null;
+            return new(true, null, null, setAside);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -106,12 +120,37 @@ static class SafeReplace
         bool swapped = kind == FixKinds.ReplaceFailed && !Holds(files, temp, newBytes);
         if (swapped || Holds(files, old, originalBytes))
             return null;
+        return Found(files, target, originalBytes, newBytes);
+    }
+
+    /// <summary>
+    /// How the file at the target stands against what this run read and wrote, judged the same way before the swap and
+    /// after a failed one: <see cref="FixKinds.GoneDuringFix"/> when nothing is there, <see cref="FixKinds.ChangedDuringFix"/>
+    /// when it can be read and holds neither the original nor the new bytes; null when it holds one of them or can't
+    /// be read.
+    /// </summary>
+    static string? Found(IFileSystem files, string target, byte[] originalBytes, byte[] newBytes)
+    {
         try
         {
             if (!files.FileExists(target))
                 return FixKinds.GoneDuringFix;
-            var now = files.ReadAllBytes(target);
-            return now.AsSpan().SequenceEqual(originalBytes) || now.AsSpan().SequenceEqual(newBytes) ? null : FixKinds.ChangedDuringFix;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+        return Read(files, target) is { } now && !now.AsSpan().SequenceEqual(originalBytes) && !now.AsSpan().SequenceEqual(newBytes)
+            ? FixKinds.ChangedDuringFix
+            : null;
+    }
+
+    /// <summary>A file's bytes, or null when it is missing or can't be read.</summary>
+    static byte[]? Read(IFileSystem files, string path)
+    {
+        try
+        {
+            return files.FileExists(path) ? files.ReadAllBytes(path) : null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

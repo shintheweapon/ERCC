@@ -322,4 +322,24 @@ public sealed class CliFixTests : IDisposable
         Assert.DoesNotContain("after the fix: 0 pass", output.ToString());
         Assert.Equal(CliApp.Error, report.ExitCode);
     }
+
+    // ---- A version another program saved during the fix, set aside by the swap (2026-11-23 review, bug N) ----
+
+    [Fact]
+    public void AVersionSetAsideDuringTheFixIsNamedAndTheFixStands()
+    {
+        var path = WriteFlver(reverse: false);
+        var check = Core.Input.FileDiscovery.Check(path);
+        var choice = Core.Fixes.FixChoice.Choose(check.Results, "all", null, false);
+        string setAside = path + ".1a2b3c4d.ercc-old";
+        var written = new Core.Writing.FileFixReport(path, Core.Writing.FileFixStatus.Written, null, null,
+            Array.Empty<Core.Fixes.MeshFixOutcome>(), null, check, Array.Empty<string>()) { SetAside = setAside };
+        var output = new StringWriter();
+        var report = new FixReport(output, CultureInfo.GetCultureInfo("en-GB"), dryRun: false);
+        report.File(path, check, choice, written, null);
+        report.Summary();
+        Assert.Contains("  set aside: X.flver.1a2b3c4d.ercc-old (another program saved this version during the fix)", output.ToString());
+        Assert.Contains("1 file(s): 1 fixed, 0 with nothing to change, 0 not fixed", output.ToString());
+        Assert.Equal(CliApp.AllPass, report.ExitCode);
+    }
 }

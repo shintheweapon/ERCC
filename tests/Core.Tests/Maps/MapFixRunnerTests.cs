@@ -528,6 +528,28 @@ public sealed class MapFixRunnerTests : IDisposable
 
     // Writing.
 
+    /// <summary>A new version of a map saved after its backup copy is left as it is (2026-11-23 review, bug N).</summary>
+    [Fact]
+    public void ANewVersionOfAMapSavedAfterTheBackupIsLeftAsItIs()
+    {
+        var codec = new FakeCodec();
+        string path = Write("a_n.dds", Dds32(Wrong("directx-", Directx())));
+        var other = new byte[] { 1, 2, 3, 4 };
+        var files = new FailingFileSystem
+        {
+            Before = (call, _, _) =>
+            {
+                if (call == nameof(IFileSystem.WriteNew))
+                    File.WriteAllBytes(path, other);
+            },
+        };
+        var report = Assert.Single(Runner(codec, files).FixFile(Request(path, codec) with { DdsOnly = true }, Rgba32));
+        Assert.Equal((FileFixStatus.Failed, "changed_during_fix"), (report.Status, report.Kind));
+        Assert.Equal(other, File.ReadAllBytes(path));
+        Assert.Empty(Directory.EnumerateFiles(folder, "*.ercc-*", SearchOption.AllDirectories));
+        TempGone(codec);
+    }
+
     /// <summary>A map deleted between its backup and the swap is left gone (2026-11-23 review, finding 3).</summary>
     [Fact]
     public void AMapDeletedBeforeTheSwapIsLeftGone()

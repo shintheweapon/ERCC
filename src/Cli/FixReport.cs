@@ -142,6 +142,9 @@ sealed class FixReport(TextWriter output, CultureInfo culture, bool dryRun, stri
                     output.WriteLine("  " + Fill("cli.fix.backup", new() { ["path"] = Relative(fix.BackupPath) }));
                 break;
         }
+        // A version another program saved in the instant before the swap, kept beside the file (2026-11-23 review, bug N).
+        if (fix.SetAside != null)
+            output.WriteLine("  " + Fill("cli.fix.set_aside", new() { ["name"] = Path.GetFileName(fix.SetAside) }));
         Leftovers(fix);
         if (results.Any(r => r.Verdict is Verdict.Fail or Verdict.Inconclusive))
             found = true;

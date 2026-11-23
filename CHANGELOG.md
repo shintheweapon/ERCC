@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Just before a fix replaces a file, the file is read once more: a new version another program saved since the backup
+  copy is left as it is and reported as "the file changed during the fix". A version saved in the last instant
+  before the replace is kept beside the file as `.ercc-old` and named in `ercc`'s report ("set aside") and in a
+  message in the window; before, it was set aside without a word until the next run.
+
 - When a fixed file can't be read again right after its fix, the report says so: `ercc` prints "after the fix: the
   file could not be checked again" with the reason and exits with 2, and the window shows the file as can't be read.
   Before, `ercc` printed the results from before the fix (for a map, all zero), and the window kept the old rows, so

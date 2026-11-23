@@ -542,6 +542,25 @@ public sealed class MapFixWindowTests : IDisposable
         Assert.Equal("These files weren't fixed:\na_n.dds: texconv is not set, or not found where Settings says; nothing was changed", Assert.Single(messages));
     });
 
+    /// <summary>A map whose fix set aside another program's version is named in a message (2026-11-23 review, bug N).</summary>
+    [Fact]
+    public void AVersionSetAsideDuringAMapFixIsNamed() => Sta.Run(async () =>
+    {
+        string a = File("a_n.dds");
+        var fixes = new FakeMapFixes { Reports = r => new[] { Report(r.Path, FileFixStatus.Written) with { SetAside = r.Path + ".1a2b3c4d.ercc-old" } } };
+        var window = Window(new[] { Map("a_n.dds") }, fixes);
+        window.ShowMessage = messages.Add;
+        await window.CheckAsync(new[] { a });
+        TickAll(window);
+        await FixWith(window, dialog =>
+        {
+            Toggle(dialog.LayoutBoxes[0]);
+            Invoke(dialog.FixButtonControl);
+        });
+        Assert.Equal("Another program saved these files while they were being fixed. The fix went in, and the version that program saved was kept beside each file:\na_n.dds: a_n.dds.1a2b3c4d.ercc-old",
+            Assert.Single(messages));
+    });
+
     // ---- The disk fix source ----
 
     sealed class NoCallsTexconv : ITexconv

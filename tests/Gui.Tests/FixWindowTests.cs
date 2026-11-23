@@ -286,6 +286,36 @@ public sealed class FixWindowTests : IDisposable
         Assert.Empty(messages);
     });
 
+    /// <summary>The recording fix source, but each fix set aside another program's version beside its file.</summary>
+    sealed class SetAsideFixSource : IFixSource
+    {
+        readonly RecordingFixSource inner = new();
+
+        public Task<IReadOnlyList<FileFixReport>> PreviewAsync(IReadOnlyList<FixRequest> requests, FixOptions options, IProgress<int> progress, CancellationToken token) =>
+            inner.PreviewAsync(requests, options, progress, token);
+
+        public async Task<IReadOnlyList<FileFixReport>> FixAsync(IReadOnlyList<FixRequest> requests, FixOptions options, IProgress<int> progress, CancellationToken token) =>
+            (await inner.FixAsync(requests, options, progress, token)).Select(r => r with { SetAside = r.Path + ".1a2b3c4d.ercc-old" }).ToList();
+    }
+
+    /// <summary>A file whose fix set aside another program's version is named in a message (2026-11-23 review, bug N).</summary>
+    [Fact]
+    public void AVersionSetAsideDuringAFixIsNamed() => Sta.Run(async () =>
+    {
+        string path = Path.Combine(samples.Folder, "real.flver");
+        WriteFlver(path);
+        var messages = new List<string>();
+        var window = Window(new FlverResultSource(), new SetAsideFixSource());
+        window.ShowMessage = messages.Add;
+        window.CrashLog = new RecordingLog();
+        await window.CheckAsync(new[] { path });
+        Invoke(window.SelectButtons.Single(b => b.Rule.Id == "failing").Button);
+        Answer(window, dialog => Invoke(dialog.FixButtonControl));
+        await window.FixSelectedAsync();
+        Assert.Equal("Another program saved these files while they were being fixed. The fix went in, and the version that program saved was kept beside each file:\nreal.flver: real.flver.1a2b3c4d.ercc-old",
+            Assert.Single(messages));
+    });
+
     [Fact]
     public void FixSelectedFixesTheTickedFilesWithBackupsAndShowsTheCheckAfter() => Sta.Run(async () =>
     {

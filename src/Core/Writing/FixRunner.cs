@@ -62,7 +62,7 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
             }
             var result = SafeReplace.Run(files, path, prepared.Fixed, prepared.Original, backup);
             return result.Written
-                ? new(path, FileFixStatus.Written, null, null, prepared.Outcomes, backup, CheckAgain(path), leftovers)
+                ? new(path, FileFixStatus.Written, null, null, prepared.Outcomes, backup, CheckAgain(path), leftovers) { SetAside = result.SetAside }
                 : new(path, FileFixStatus.Failed, result.Kind, result.Message, prepared.Outcomes, backup, CheckAgain(path), leftovers);
         }
         catch (Exception e) when (Guard.IsUnexpected(e) || e is OutOfMemoryException)

@@ -433,6 +433,64 @@ public sealed class FixRunnerTests(ITestOutputHelper log) : IDisposable
         Assert.Equal(original, File.ReadAllBytes(path));
     }
 
+    // ---- Another program saves the file after its backup copy (2026-11-23 review, bug N) ----
+    // The file is read again just before the swap: before, a new version saved in the gap was set aside by the swap.
+
+    /// <summary>A file system that runs <paramref name="act"/> on the file when the temp file is written, after the backup.</summary>
+    static FailingFileSystem AtTheTempWrite(Action act) => new()
+    {
+        Before = (call, _, _) =>
+        {
+            if (call == nameof(IFileSystem.WriteNew))
+                act();
+        },
+    };
+
+    [Fact]
+    public void ANewVersionSavedAfterTheBackupIsLeftAsItIs()
+    {
+        var path = WriteFlver();
+        var original = File.ReadAllBytes(path);
+        var other = new byte[] { 1, 2, 3, 4 };
+        var report = Fix(Request(path), AtTheTempWrite(() => File.WriteAllBytes(path, other)));
+        Assert.Equal((FileFixStatus.Failed, "changed_during_fix"), (report.Status, report.Kind));
+        Assert.Equal(other, File.ReadAllBytes(path));
+        Assert.Empty(Leftovers());
+        Assert.Equal(original, File.ReadAllBytes(report.BackupPath!));
+    }
+
+    [Fact]
+    public void AFileDeletedAfterTheBackupIsLeftGone()
+    {
+        var path = WriteFlver();
+        var report = Fix(Request(path), AtTheTempWrite(() => File.Delete(path)));
+        Assert.Equal((FileFixStatus.Failed, "gone_during_fix"), (report.Status, report.Kind));
+        Assert.False(File.Exists(path), "the deleted file came back");
+        Assert.Empty(Leftovers());
+    }
+
+    [Fact]
+    public void ANewVersionSavedAfterTheCheckIsSetAsideAndNamed()
+    {
+        var path = WriteFlver();
+        var other = new byte[] { 1, 2, 3, 4 };
+        var files = new FailingFileSystem
+        {
+            // The save lands in the instant after the check: the real swap replaces it and keeps it as the old file.
+            ReplaceInstead = (replacement, target, old) =>
+            {
+                File.WriteAllBytes(target, other);
+                new DiskFileSystem().Replace(replacement, target, old);
+            },
+        };
+        var report = Fix(Request(path), files);
+        Assert.Equal(FileFixStatus.Written, report.Status);
+        Assert.NotNull(report.SetAside);
+        Assert.EndsWith(".ercc-old", report.SetAside);
+        Assert.Equal(Path.GetDirectoryName(path), Path.GetDirectoryName(report.SetAside));
+        Assert.Equal(other, File.ReadAllBytes(report.SetAside!));
+    }
+
     // ---- The check after the fix can't read the file (2026-11-23 review, bug 5) ----
     // The report says why instead of carrying no check: before, ercc printed the results from before the fix.
 
