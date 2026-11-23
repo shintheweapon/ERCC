@@ -1,5 +1,7 @@
 # ER Convention Checker
 
+Chinese name: 法环约定检查器（ERCC）.
+
 Checks Elden Ring FLVER models and their normal maps against the conventions measured on the game's own files in
 er_conventions, says how sure each result is, and fixes what it can, with backups, in a window or from the command
 line. Normal maps are read as DDS files, or as PNG, TGA and TIF source images, through Microsoft's texconv, which is

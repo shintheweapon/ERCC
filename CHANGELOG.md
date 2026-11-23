@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- In Chinese, the window's title shows the app's Chinese name, 法环约定检查器（ERCC）.
 - The lit preview's zoom note is under the pictures, centred, where the zooming happens; it was the last note at the
   bottom.
 - The lit preview's light mark is a spotlight at the top left with its rays towards the bottom right, in
