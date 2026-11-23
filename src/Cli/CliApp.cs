@@ -141,16 +141,18 @@ public static class CliApp
             return Error;
         }
         var (texconv, noTexconv) = Texconv(mapOptions.TexconvPath(settings), mapOptions.Times);
+        // Same-named files from different folders are told apart by their folders, in the text, the JSON and the logs.
+        var labels = FileLabels.For(files.Concat(maps), culture);
         List<ResultsJson.FileOutcome> outcomes;
-        using (var slow = new SlowFileNotice(error, culture, Clock))
+        using (var slow = new SlowFileNotice(error, culture, Clock, labels))
             outcomes = files.Select(file =>
             {
                 slow.Begin(file);
-                return FileDiscovery.Check(file);
+                return FileDiscovery.Check(file) with { File = FileLabels.Of(labels, file) };
             }).Concat(maps.Select(map =>
             {
                 slow.Begin(map);
-                return Core.Maps.MapFiles.Check(map, texconv, noTexconv);
+                return Core.Maps.MapFiles.Check(map, texconv, noTexconv) with { File = FileLabels.Of(labels, map) };
             })).ToList();
         var log = new CrashLog(settings.CrashLogFolder);
         var logs = outcomes.Where(o => o.Error != null).ToDictionary(o => o, o => log.Write("check", o.File, o.Error!));

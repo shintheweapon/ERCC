@@ -19,6 +19,12 @@ sealed class FixReport(TextWriter output, CultureInfo culture, bool dryRun, stri
 
     bool ToDds => summaryKeys == "cli.to_dds";
 
+    /// <summary>The run's labels by path (<see cref="FileLabels"/>), so same-named files show their folders.</summary>
+    public IReadOnlyDictionary<string, string> Labels { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>How the run names a file: its label, or its file name.</summary>
+    public string Label(string path) => FileLabels.Of(Labels, path);
+
     string T(string key) => Text.Get(key, culture);
 
     string Fill(string key, Dictionary<string, object> values) => Text.Fill(T(key), values);
@@ -80,7 +86,7 @@ sealed class FixReport(TextWriter output, CultureInfo culture, bool dryRun, stri
             return;
         }
         if (ToDds && fix.Status is FileFixStatus.Written or FileFixStatus.WouldWrite)
-            output.WriteLine("  " + Fill("cli.to_dds.saved", new() { ["name"] = Path.GetFileName(fix.Path) }));
+            output.WriteLine("  " + Fill("cli.to_dds.saved", new() { ["name"] = Label(fix.Path) }));
         Status(fix.Path, before, fix, crash);
         if (fix.Kind == FixKinds.SourceDiffers)
             output.WriteLine("  " + Fill("cli.fix.choose_pair", new() { ["dds"] = fix.Path }));

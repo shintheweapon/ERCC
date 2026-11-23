@@ -266,7 +266,7 @@
   <data name="gui.settings.texconv_checking" xml:space="preserve"><value>正在检查版本…</value></data>
   <data name="gui.settings.texconv_no_file" xml:space="preserve"><value>此路径下没有文件</value></data>
   <data name="gui.settings.texconv_no_version" xml:space="preserve"><value>texconv 未报告版本</value></data>
-  <data name="gui.file_in_folder" xml:space="preserve"><value>{name}（{folder}）</value></data>
+  <data name="files.in_folder" xml:space="preserve"><value>{name}（{folder}）</value></data>
   <data name="gui.status.slow" xml:space="preserve"><value>{file} 已用时超过 {seconds} 秒，可能过大或已损坏。点“取消”会在此文件完成后停止。</value></data>
   <data name="gui.status.stopping" xml:space="preserve"><value>将在当前文件完成后停止。</value></data>
   <data name="cli.slow" xml:space="preserve"><value>{file}：已用时超过 {seconds} 秒，仍在处理；可能过大或已损坏</value></data>

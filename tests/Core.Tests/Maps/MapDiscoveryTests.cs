@@ -42,13 +42,13 @@ public sealed class MapDiscoveryTests : IDisposable
         Assert.Equal(new[] { path }, FileDiscovery.NormalMapFiles(new[] { path }));
     }
 
-    /// <summary>One per file name, by design (the game's folders hold copies of one map under one name): the first in sorted order.</summary>
+    /// <summary>Every file, whatever its name (finding 2 of the 2026-11-23 code review): both maps, sorted by path.</summary>
     [Fact]
-    public void TwoMapsSharingANameInTwoFoldersGiveTheFirst()
+    public void TwoMapsSharingANameInTwoFoldersGiveBoth()
     {
         string first = Touch(@"a\Same_n.dds"), second = Touch(@"b\Same_n.dds");
-        Assert.Equal(new[] { first }, FileDiscovery.NormalMapFiles(new[] { Path.Combine(folder, "b"), Path.Combine(folder, "a") }));
-        Assert.Equal(new[] { first }, FileDiscovery.NormalMapFiles(new[] { second, first }));
+        Assert.Equal(new[] { first, second }, FileDiscovery.NormalMapFiles(new[] { Path.Combine(folder, "b"), Path.Combine(folder, "a") }));
+        Assert.Equal(new[] { first, second }, FileDiscovery.NormalMapFiles(new[] { second, first }));
     }
 
     [Fact]

@@ -97,23 +97,26 @@ static class FixCommand
 
         var runner = new FixRunner(new DiskFileSystem(), DateTime.Now);
         var log = new CrashLog(settings.CrashLogFolder);
-        var report = new FixReport(output, culture, dryRun);
-        using var slow = new SlowFileNotice(error, culture, CliApp.Clock);
+        // Same-named files from different folders are told apart by their folders: the FLVER files, the maps and the
+        // source images the run names.
+        var labels = FileLabels.For(files.Concat(mapFiles).Concat(flags.Sources.Values), culture);
+        var report = new FixReport(output, culture, dryRun) { Labels = labels };
+        using var slow = new SlowFileNotice(error, culture, CliApp.Clock, labels);
         var flverChecks = checks?.Where(c => !MapChecks.Contains(c)).ToList();
         foreach (var file in files)
         {
             slow.Begin(file);
-            output.WriteLine(Path.GetFileName(file));
+            output.WriteLine(report.Label(file));
             var check = FileDiscovery.Check(file);
             if (check.ReadError != null)
             {
-                report.Unread(check, check.Error is { } e ? log.Write("check", check.File, e) : null);
+                report.Unread(check, check.Error is { } e ? log.Write("check", report.Label(file), e) : null);
                 continue;
             }
             var choice = FixChoice.Choose(check.Results, rule, flverChecks, confirm);
             var request = new FixRequest(file, check.ContentHash!, choice.Chosen) { ConfirmVersion = confirmVersion };
             var fix = dryRun ? runner.Preview(request, options) : runner.FixFile(request, options);
-            report.File(file, check, choice, fix, fix.Error is { } error2 ? log.Write(dryRun ? "preview" : "fix", Path.GetFileName(file), error2) : null);
+            report.File(file, check, choice, fix, fix.Error is { } error2 ? log.Write(dryRun ? "preview" : "fix", report.Label(file), error2) : null);
         }
         if (mapFiles.Count > 0)
             new MapFixCommand(flags, maps, settings, rule, checks?.Where(MapChecks.Contains).ToList(), dryRun, culture, report, log, slow, output)

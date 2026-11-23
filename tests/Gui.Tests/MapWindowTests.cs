@@ -87,6 +87,62 @@ public sealed class MapWindowTests : IDisposable
         await window.LastPick!;
     }
 
+    /// <summary>
+    /// On the Normal maps tab, a map's name in its header row and its Source line have the full paths of the map and of
+    /// its source image as their tooltips (added by the user, 2026-11-23, with finding 2's fix).
+    /// </summary>
+    [Fact]
+    public void AMapNameAndItsSourceLineHaveTheirFullPathsAsTooltips() => Sta.Run(async () =>
+    {
+        string dds = File(@"m\a_n.dds"), image = File(@"s\s.png");
+        var maps = new FixedSource(new[] { MapOutcome("a_n.dds"), MapOutcome("s.png", Verdict.Pass) });
+        var window = Window(new FixedSource(Array.Empty<ResultsJson.FileOutcome>()), maps, pick: () => image);
+        window.Show();
+        await window.CheckAsync(new[] { dds });
+        window.ShowTab(1);
+        Sta.Settle();
+        await Pick(window, dds);
+        var grid = window.MapList.Grid;
+        DataGridRow Row(RowView entry)
+        {
+            grid.ScrollIntoView(entry);
+            grid.UpdateLayout();
+            return (DataGridRow)grid.ItemContainerGenerator.ContainerFromItem(entry);
+        }
+        var entries = window.MapList.Rows.View.Cast<RowView>().ToList();
+        Assert.Equal(dds, RealMouse.FindAll<TextBlock>(Row(entries.Single(e => e.IsHeader))).Single(t => t.Text == "a_n.dds").ToolTip);
+        Assert.Equal(image, RealMouse.FindAll<TextBlock>(Row(entries.Single(e => e.IsSourceLine))).Single(t => t.Text == "Source: s.png").ToolTip);
+        window.Close();
+    });
+
+    /// <summary>The real pointer resting on a Source line opens a tooltip with the source image's full path.</summary>
+    [ScreenshotFact]
+    public void ThePointerOnASourceLineShowsTheImagesFullPath() => Sta.Run(async () =>
+    {
+        string dds = File(@"m\a_n.dds"), image = File(@"s\s.png");
+        var maps = new FixedSource(new[] { MapOutcome("a_n.dds"), MapOutcome("s.png", Verdict.Pass) });
+        var window = Window(new FixedSource(Array.Empty<ResultsJson.FileOutcome>()), maps, pick: () => image);
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Left = 40;
+        window.Top = 40;
+        window.Show();
+        await window.CheckAsync(new[] { dds });
+        window.ShowTab(1);
+        Sta.Settle();
+        await Pick(window, dds);
+        var grid = window.MapList.Grid;
+        var entry = window.MapList.Rows.View.Cast<RowView>().Single(e => e.IsSourceLine);
+        grid.ScrollIntoView(entry);
+        grid.UpdateLayout();
+        var row = (DataGridRow)grid.ItemContainerGenerator.ContainerFromItem(entry);
+        var line = RealMouse.FindAll<TextBlock>(row).Single(t => t.Text == "Source: s.png");
+        var (tip, popup) = await RealMouse.OpenToolTip(line);
+        Assert.Equal(image, tip.Content);
+        SameNameWindowTests.SavePicture(popup.Handle, "tooltip_source_tip");
+        SameNameWindowTests.SavePicture(new System.Windows.Interop.WindowInteropHelper(window).Handle, "tooltip_source_window");
+        window.Close();
+    });
+
     static List<RowView> SourceRowsOf(MainWindow window, string dds) =>
         window.MapList.Rows.Entries.Where(e => !e.IsHeader && e.Group.Path == dds && e.SourceOf != null && !e.IsSourceLine).ToList();
 

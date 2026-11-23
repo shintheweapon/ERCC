@@ -68,17 +68,20 @@ static class ToDdsCommand
         var (texconv, noTexconv) = CliApp.Texconv(maps.TexconvPath(settings), maps.Times);
         var saver = texconv == null ? null : new MapToDds(new DiskFileSystem(), texconv, DateTime.Now);
         var log = new CrashLog(settings.CrashLogFolder);
-        var report = new FixReport(output, culture, dryRun, "cli.to_dds");
-        using var slow = new SlowFileNotice(error, culture, CliApp.Clock);
-        bool warned = false;
         // a.png and a.tga in one folder both name a.dds: the second in sorted order is refused.
-        foreach (var (image, dds, taken) in MapToDds.Outputs(images))
+        var outputs = MapToDds.Outputs(images).ToList();
+        // Same-named images, and the DDS files they are saved as, are told apart by their folders.
+        var labels = FileLabels.For(images.Concat(outputs.Select(o => o.Dds)), culture);
+        var report = new FixReport(output, culture, dryRun, "cli.to_dds") { Labels = labels };
+        using var slow = new SlowFileNotice(error, culture, CliApp.Clock, labels);
+        bool warned = false;
+        foreach (var (image, dds, taken) in outputs)
         {
             slow.Begin(image);
-            output.WriteLine(Path.GetFileName(image));
+            output.WriteLine(report.Label(image));
             if (taken)
             {
-                var same = new FileFixReport(image, FileFixStatus.Refused, FixKinds.SameOutput, Path.GetFileName(dds),
+                var same = new FileFixReport(image, FileFixStatus.Refused, FixKinds.SameOutput, report.Label(dds),
                     Array.Empty<MeshFixOutcome>(), null, null, Array.Empty<string>());
                 report.Map(same, Array.Empty<Core.Checks.CheckResult>(), Array.Empty<string>(), null);
                 continue;
@@ -86,13 +89,13 @@ static class ToDdsCommand
             var check = MapFiles.Check(image, texconv, noTexconv);
             if (check.ReadError != null || saver == null)
             {
-                report.Unread(check, check.Error is { } e ? log.Write("check", check.File, e) : null);
+                report.Unread(check, check.Error is { } e ? log.Write("check", report.Label(image), e) : null);
                 continue;
             }
             var request = new ToDdsRequest(image, check.ContentHash!, check.Results) { ConfirmLayout = confirmLayout, ConfirmNotNormal = confirmNotNormal };
             if (!noLargeMapWarning && settings.WarnBeforeLargeBc7 && ImageChannels.SizeOf(image) is { } size && MapFixWarnings.LargeBc7ToDds(request, maps.Write, size))
             {
-                var values = new Dictionary<string, object> { ["file"] = Path.GetFileName(image), ["width"] = (double)size.Width, ["height"] = (double)size.Height };
+                var values = new Dictionary<string, object> { ["file"] = report.Label(image), ["width"] = (double)size.Width, ["height"] = (double)size.Height };
                 report.Line(Text.Fill(Text.Get(warned ? "cli.fix.large_map_again" : "cli.fix.large_map_warning", culture), values));
                 warned = true;
             }
@@ -101,7 +104,7 @@ static class ToDdsCommand
                 ? new[] { Text.Fill(Text.Get("cli.fix.unconfirmed", culture), new Dictionary<string, object>
                     { ["detail"] = Text.Get(MapFixChoice.FixDetailKey(outcome)!, culture) }) }
                 : Array.Empty<string>();
-            var crash = fix.Error is { } error2 ? log.Write(dryRun ? "preview" : "fix", Path.GetFileName(image), error2) : null;
+            var crash = fix.Error is { } error2 ? log.Write(dryRun ? "preview" : "fix", report.Label(image), error2) : null;
             report.Map(fix, check.Results, unconfirmed, crash);
         }
         report.Summary();
