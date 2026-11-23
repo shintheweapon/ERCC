@@ -145,8 +145,11 @@ public static class FlverSource
         // A mesh's vertices share one layout, so the first vertex tells (as er_conventions' mesh_corners reads it).
         bool hasTangents = vertices.Count > 0 && vertices[0].Tangents.Count > 0;
         bool hasUvs = vertices.Count > 0 && vertices[0].UVs.Count > 0;
-        // Position, Normal and NormalW read the first entry of a list, which a layout without that field leaves
-        // empty; such a vertex gets zero rather than an exception.
+        // A Float3 normal, or none, keeps no NormalW; the list is then empty, as MeshView says of a list a mesh
+        // doesn't store (2026-11-23 review, bug 11: it was all zeros, so the NormalW check passed).
+        bool hasNormalW = vertices.Count > 0 && vertices[0].NormalWs.Count > 0;
+        // Position and Normal read the first entry of a list, which a layout without that field leaves empty; such a
+        // vertex gets zero rather than an exception.
         var positions = vertices.Select(v => v.Positions.Count > 0 ? v.Positions[0] : Vector3.Zero).ToList();
         var normals = vertices.Select(v => v.Normals.Count > 0 ? v.Normals[0] : Vector3.Zero).ToList();
         var tangents = hasTangents ? vertices.Select(v => v.Tangents[0]).ToList() : new List<Vector4>();
@@ -159,7 +162,7 @@ public static class FlverSource
             mesh.UseBoneWeights,
             positions,
             normals,
-            vertices.Select(v => v.NormalWs.Count > 0 ? v.NormalWs[0] : 0).ToList(),
+            hasNormalW ? vertices.Select(v => v.NormalWs[0]).ToList() : new List<int>(),
             tangents,
             uvs,
             guarded)

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A mesh that doesn't store NormalW (its normal stored as three values, or not at all) gets an Info row, "NormalW is
+  not stored". Before, it was checked as if every vertex's NormalW were 0, so with UseBoneWeights on it passed.
+
 - Just before a fix replaces a file, the file is read once more: a new version another program saved since the backup
   copy is left as it is and reported as "the file changed during the fix". A version saved in the last instant
   before the replace is kept beside the file as `.ercc-old` and named in `ercc`'s report ("set aside") and in a

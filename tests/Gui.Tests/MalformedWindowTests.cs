@@ -166,6 +166,46 @@ public sealed class MalformedWindowTests : IDisposable
         Assert.Empty(TempFiles().Except(tempBefore));
     });
 
+    /// <summary>A shown window off screen with the real check source, its crash log and its messages caught.</summary>
+    (MainWindow Window, RecordingLog Log, List<string> Messages) Shown()
+    {
+        var log = new RecordingLog();
+        var messages = new List<string>();
+        var window = new MainWindow(new FlverResultSource(), new AppSettings(), Path.Combine(samples.Folder, "settings.json"), English,
+            () => new SystemLook(Dark: false, HighContrast: false))
+        {
+            CrashLog = log,
+            ShowMessage = messages.Add,
+            Left = -4000,
+            Top = -4000,
+            ShowInTaskbar = false,
+        };
+        window.Show();
+        Sta.Settle();
+        return (window, log, messages);
+    }
+
+    /// <summary>
+    /// A dropped file whose normal is stored as Float3, so with no NormalW: its NormalW row says so in both languages
+    /// (2026-11-23 review, bug 11). Before, it gave a range of NormalW values the file doesn't hold.
+    /// </summary>
+    [Fact]
+    public void AMeshWithNoNormalWStoredShowsItIsNotStored() => Sta.Run(async () =>
+    {
+        string path = Path.Combine(samples.Folder, "w.flver");
+        FixWindowTests.WriteFlver(path);
+        var (window, log, messages) = Shown();
+        await window.CheckAsync(new[] { path });
+        Sta.Settle();
+        var row = window.Rows.Items.Single(r => r.Row.Result?.CheckId == "normal_w");
+        Assert.Equal("NormalW is not stored: the vertex layout has no fourth value for the normal, so there is nothing to check", row.Detail);
+        window.ApplySettings(new AppSettings { Language = "zh-CN" });
+        Assert.Equal("未存储 NormalW：顶点布局中法线没有第四个分量，无可检查的值", row.Detail);
+        Assert.Empty(log.Entries);
+        Assert.Empty(messages);
+        window.Close();
+    });
+
     /// <summary>The temp folder's own files that a FLVER tool could leave, for "no temp file left".</summary>
     static HashSet<string> TempFiles() => Directory.EnumerateFiles(Path.GetTempPath())
         .Where(p => p.Contains("ercc", StringComparison.OrdinalIgnoreCase) || p.EndsWith(".flver", StringComparison.OrdinalIgnoreCase))

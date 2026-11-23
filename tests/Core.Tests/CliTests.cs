@@ -34,6 +34,20 @@ public sealed class CliTests : IDisposable
         return path;
     }
 
+    /// <summary>
+    /// ercc check on a mesh with bone weights whose normal is stored as Float3, so with no NormalW: its NormalW line
+    /// says so (2026-11-23 review, bug 11). Before, it said NormalW is 0 on all 3 vertices.
+    /// </summary>
+    [Fact]
+    public void CheckSaysNormalWIsNotStored()
+    {
+        var path = ReadingTests.WriteWithNormal(Path.Combine(folder, "w.flver"), SoulsFormats.FLVER.LayoutType.Float3, true);
+        var (code, output, _) = Run("check", path);
+        Assert.Contains("  mesh 0  NormalW  Info  " + ReadingTests.NormalWNotStored + Environment.NewLine, output);
+        Assert.DoesNotContain("is 0 on 3 of 3 vertices", output);
+        Assert.Equal(CliApp.AllPass, code);
+    }
+
     // ---- Part 6: a file of a type the tool doesn't check ----
 
     /// <summary>The start of a JPEG file (its SOI and JFIF marker), enough to be one by its name and its first bytes.</summary>
