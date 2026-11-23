@@ -87,7 +87,8 @@ window larger to see more.
   - won't be fixed, with the reason.
 
   Nothing is written until you click Fix. Then each original is backed up to `_backup\<date and time>\` next to it,
-  the file is replaced, and its rows show the check after the fix ([`docs/CHECKS.md`](docs/CHECKS.md#fixes)).
+  the file is replaced, and its rows show the check after the fix ([`docs/CHECKS.md`](docs/CHECKS.md#fixes)); a
+  file that can't be read again right after its fix shows one row saying why.
 - A file that hits an unexpected error shows one row, "could not be checked: something went wrong", and a message
   names its crash log; the other files are checked as usual. If a whole check or fix fails unexpectedly, a message
   says so and names the log, and the window stays usable.
@@ -208,7 +209,8 @@ ercc to-dds <images or folders>... [--texconv <path>] [--confirm-layout] [--conf
 - **Backups:** before a file changes, the new bytes are read back and must hold the fixed file, or nothing is written.
   Then the original is copied to `_backup\<date and time>\` next to it, and the file is replaced so that the original
   or the fixed file is always complete. A file that something else moves, deletes or changes while it is being
-  replaced is left as it was found, with the original in the backup folder. A file that changed since its check, or is
+  replaced is left as it was found, with the original in the backup folder; a new version saved in the last instant
+  is kept beside the file as `<name>.<random>.ercc-old` and named in the report. A file that changed since its check, or is
   read-only, is left alone.
 - **`--second-tangent`** says what happens to a vertex's second tangent, which the checks don't read: `always` copies
   the fixed first tangent into it, `copy-where-matched` does so only on meshes where the second tangent matched the
@@ -218,7 +220,7 @@ ercc to-dds <images or folders>... [--texconv <path>] [--confirm-layout] [--conf
 - **An unexpected error** while a file is fixed leaves it unchanged (or, when it comes after the backup, with the
   original in the backup folder), and the report names its crash log.
 - **The exit code** is 2 when an argument is wrong, a file named is of a type it doesn't take, or a file can't be
-  read, was refused or failed. Otherwise it is 1 when a result after the fix is Fail or Inconclusive (in a dry run, a result before the fix), and otherwise 0.
+  read, was refused or failed, or couldn't be checked again after its fix. Otherwise it is 1 when a result after the fix is Fail or Inconclusive (in a dry run, a result before the fix), and otherwise 0.
 
 `fix` also fixes normal maps, found as `check` finds them, after the FLVER files
 ([`docs/CHECKS.md`](docs/CHECKS.md#normal-map-fixes) says what each fix changes). A folder's `*_n.dds` maps need

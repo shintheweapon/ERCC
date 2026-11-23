@@ -52,6 +52,13 @@ public sealed record FileFixReport(
     /// report, for the caller's crash log; null otherwise.
     /// </summary>
     public Exception? Error { get; init; }
+
+    /// <summary>
+    /// The old file (<c>&lt;name&gt;.&lt;random&gt;.ercc-old</c>) holding a version another program saved in the instant
+    /// between the check just before the swap and the swap, which the fix then replaced; null otherwise (2026-11-23
+    /// review, bug N). The fix stands; that version is kept there, never deleted.
+    /// </summary>
+    public string? SetAside { get; init; }
 }
 
 /// <summary>The kinds of <see cref="FileFixReport.Kind"/>.</summary>

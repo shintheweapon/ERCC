@@ -147,9 +147,11 @@
   <data name="cli.fix.second_left" xml:space="preserve"><value>第二组切线与第一组切线不同，已保持原样</value></data>
   <data name="cli.fix.backup" xml:space="preserve"><value>备份：{path}</value></data>
   <data name="cli.fix.after" xml:space="preserve"><value>修复后：通过 {pass} 项，需用户复核 {review} 项，未通过 {fail} 项，无法判定 {inconclusive} 项</value></data>
+  <data name="cli.fix.after_unread" xml:space="preserve"><value>修复后：无法再次检查该文件：{message}</value></data>
   <data name="cli.fix.nothing" xml:space="preserve"><value>无需更改</value></data>
   <data name="cli.fix.not_fixed" xml:space="preserve"><value>未修复：{reason}（{message}）</value></data>
   <data name="cli.fix.leftover" xml:space="preserve"><value>已保持原样：{name}（之前运行留下的文件）</value></data>
+  <data name="cli.fix.set_aside" xml:space="preserve"><value>已另存：{name}（其他程序在修复期间保存的版本）</value></data>
   <data name="cli.fix.summary" xml:space="preserve"><value>{files} 个文件：{fixed} 个已修复，{nothing} 个无需更改，{not_fixed} 个未修复</value></data>
   <data name="cli.fix.summary_dry" xml:space="preserve"><value>{files} 个文件：{fixed} 个将修复，{nothing} 个无需更改，{not_fixed} 个将不修复</value></data>
   <data name="cli.fix.dry_run_hint" xml:space="preserve"><value>预演：未写入任何文件。如需修复这些文件，请去掉 --dry-run 后运行同一命令。</value></data>
@@ -222,6 +224,8 @@
   <data name="gui.fix.wont" xml:space="preserve"><value>不会修复</value></data>
   <data name="gui.fix.fix_files" xml:space="preserve"><value>修复 {files} 个文件</value></data>
   <data name="gui.fix.not_fixed" xml:space="preserve"><value>以下文件未修复：
+{list}</value></data>
+  <data name="gui.fix.set_aside" xml:space="preserve"><value>以下文件在修复期间被其他程序保存。修复已写入，该程序保存的版本保留在各文件旁：
 {list}</value></data>
   <data name="gui.status.previewing" xml:space="preserve"><value>正在查看将要更改的内容：{done}/{files} 个文件</value></data>
   <data name="gui.status.fixing" xml:space="preserve"><value>正在修复：{done}/{files} 个文件</value></data>

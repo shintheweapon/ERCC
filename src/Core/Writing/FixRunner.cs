@@ -62,7 +62,7 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
             }
             var result = SafeReplace.Run(files, path, prepared.Fixed, prepared.Original, backup);
             return result.Written
-                ? new(path, FileFixStatus.Written, null, null, prepared.Outcomes, backup, CheckAgain(path), leftovers)
+                ? new(path, FileFixStatus.Written, null, null, prepared.Outcomes, backup, CheckAgain(path), leftovers) { SetAside = result.SetAside }
                 : new(path, FileFixStatus.Failed, result.Kind, result.Message, prepared.Outcomes, backup, CheckAgain(path), leftovers);
         }
         catch (Exception e) when (Guard.IsUnexpected(e) || e is OutOfMemoryException)
@@ -161,16 +161,40 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
         return reports;
     }
 
-    /// <summary>The file's check after the fix, or null when it can't be read.</summary>
-    ResultsJson.FileOutcome? CheckAgain(string path)
+    /// <summary>
+    /// The file's check after the fix. When the file can't be read, the outcome says why, as a check's own read failure
+    /// does (2026-11-23 review, bug 5): <see cref="ReadErrorKind.NotFound"/> when it is gone,
+    /// <see cref="ReadErrorKind.Unreadable"/> for an IO or access error, <see cref="ReadErrorKind.Internal"/> for anything
+    /// else unexpected. Before, it was null, and the front ends showed the results from before the fix.
+    /// </summary>
+    ResultsJson.FileOutcome CheckAgain(string path)
     {
+        string name = Path.GetFileName(path);
         try
         {
-            return FileDiscovery.Check(Path.GetFileName(path), files.ReadAllBytes(path));
+            return FileDiscovery.Check(name, files.ReadAllBytes(path));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            bool gone = e is FileNotFoundException or DirectoryNotFoundException || !Exists(path);
+            return FileGuard.Failed(name, null, gone ? ReadErrorKind.NotFound : ReadErrorKind.Unreadable, gone ? "file not found" : e.Message);
         }
         catch (Exception e) when (Guard.IsUnexpected(e))
         {
-            return null;
+            return FileGuard.Failed(name, null, ReadErrorKind.Internal, e.Message);
+        }
+    }
+
+    /// <summary>Whether the file exists; false when even that can't be asked.</summary>
+    bool Exists(string path)
+    {
+        try
+        {
+            return files.FileExists(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
         }
     }
 

@@ -144,15 +144,17 @@ internal partial class MainWindow
             ["saved"] = (double)written,
             ["not_saved"] = (double)notSaved.Count,
         }));
-        if (notSaved.Count == 0)
-            return;
-        string list = string.Join("\n", notSaved.Select(r => Strings.Fill(Strings.Get("gui.fix.item", culture), new Dictionary<string, object>
+        if (notSaved.Count > 0)
         {
-            ["check"] = LabelOf(Path.GetFullPath(r.Path)),
-            ["text"] = (r.Kind == DiskMapFixes.NoTexconv ? Strings.Get("gui.mapfix.no_texconv", culture) : Strings.Get($"fix.kind.{r.Kind}", culture))
-                + (CrashDetails(r) is { } details ? $"\n  {details}" : ""),
-        })));
-        ShowMessage(Strings.Fill(Strings.Get("gui.savedds.not_saved", culture), new Dictionary<string, object> { ["list"] = list }));
+            string list = string.Join("\n", notSaved.Select(r => Strings.Fill(Strings.Get("gui.fix.item", culture), new Dictionary<string, object>
+            {
+                ["check"] = LabelOf(Path.GetFullPath(r.Path)),
+                ["text"] = (r.Kind == DiskMapFixes.NoTexconv ? Strings.Get("gui.mapfix.no_texconv", culture) : Strings.Get($"fix.kind.{r.Kind}", culture))
+                    + (CrashDetails(r) is { } details ? $"\n  {details}" : ""),
+            })));
+            ShowMessage(Strings.Fill(Strings.Get("gui.savedds.not_saved", culture), new Dictionary<string, object> { ["list"] = list }));
+        }
+        ShowSetAside(reports, LabelOf);
     }
 
     /// <summary>An image's outcome, from where it is listed: on its own, or as a DDS's source.</summary>

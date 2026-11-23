@@ -185,14 +185,16 @@ internal partial class MainWindow
             ["fixed"] = (double)written,
             ["not_fixed"] = (double)notFixed.Count,
         }));
-        if (notFixed.Count == 0)
-            return;
-        string list = string.Join("\n", notFixed.Select(r => Strings.Fill(Strings.Get("gui.fix.item", culture), new Dictionary<string, object>
+        if (notFixed.Count > 0)
         {
-            ["check"] = LabelOf(Path.GetFullPath(r.Path)),
-            ["text"] = (r.Kind == DiskMapFixes.NoTexconv ? Strings.Get("gui.mapfix.no_texconv", culture) : Strings.Get($"fix.kind.{r.Kind}", culture))
-                + (CrashDetails(r) is { } details ? $"\n  {details}" : ""),
-        })));
-        ShowMessage(Strings.Fill(Strings.Get("gui.fix.not_fixed", culture), new Dictionary<string, object> { ["list"] = list }));
+            string list = string.Join("\n", notFixed.Select(r => Strings.Fill(Strings.Get("gui.fix.item", culture), new Dictionary<string, object>
+            {
+                ["check"] = LabelOf(Path.GetFullPath(r.Path)),
+                ["text"] = (r.Kind == DiskMapFixes.NoTexconv ? Strings.Get("gui.mapfix.no_texconv", culture) : Strings.Get($"fix.kind.{r.Kind}", culture))
+                    + (CrashDetails(r) is { } details ? $"\n  {details}" : ""),
+            })));
+            ShowMessage(Strings.Fill(Strings.Get("gui.fix.not_fixed", culture), new Dictionary<string, object> { ["list"] = list }));
+        }
+        ShowSetAside(reports, LabelOf);
     }
 }

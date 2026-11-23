@@ -433,6 +433,109 @@ public sealed class FixRunnerTests(ITestOutputHelper log) : IDisposable
         Assert.Equal(original, File.ReadAllBytes(path));
     }
 
+    // ---- Another program saves the file after its backup copy (2026-11-23 review, bug N) ----
+    // The file is read again just before the swap: before, a new version saved in the gap was set aside by the swap.
+
+    /// <summary>A file system that runs <paramref name="act"/> on the file when the temp file is written, after the backup.</summary>
+    static FailingFileSystem AtTheTempWrite(Action act) => new()
+    {
+        Before = (call, _, _) =>
+        {
+            if (call == nameof(IFileSystem.WriteNew))
+                act();
+        },
+    };
+
+    [Fact]
+    public void ANewVersionSavedAfterTheBackupIsLeftAsItIs()
+    {
+        var path = WriteFlver();
+        var original = File.ReadAllBytes(path);
+        var other = new byte[] { 1, 2, 3, 4 };
+        var report = Fix(Request(path), AtTheTempWrite(() => File.WriteAllBytes(path, other)));
+        Assert.Equal((FileFixStatus.Failed, "changed_during_fix"), (report.Status, report.Kind));
+        Assert.Equal(other, File.ReadAllBytes(path));
+        Assert.Empty(Leftovers());
+        Assert.Equal(original, File.ReadAllBytes(report.BackupPath!));
+    }
+
+    [Fact]
+    public void AFileDeletedAfterTheBackupIsLeftGone()
+    {
+        var path = WriteFlver();
+        var report = Fix(Request(path), AtTheTempWrite(() => File.Delete(path)));
+        Assert.Equal((FileFixStatus.Failed, "gone_during_fix"), (report.Status, report.Kind));
+        Assert.False(File.Exists(path), "the deleted file came back");
+        Assert.Empty(Leftovers());
+    }
+
+    [Fact]
+    public void ANewVersionSavedAfterTheCheckIsSetAsideAndNamed()
+    {
+        var path = WriteFlver();
+        var other = new byte[] { 1, 2, 3, 4 };
+        var files = new FailingFileSystem
+        {
+            // The save lands in the instant after the check: the real swap replaces it and keeps it as the old file.
+            ReplaceInstead = (replacement, target, old) =>
+            {
+                File.WriteAllBytes(target, other);
+                new DiskFileSystem().Replace(replacement, target, old);
+            },
+        };
+        var report = Fix(Request(path), files);
+        Assert.Equal(FileFixStatus.Written, report.Status);
+        Assert.NotNull(report.SetAside);
+        Assert.EndsWith(".ercc-old", report.SetAside);
+        Assert.Equal(Path.GetDirectoryName(path), Path.GetDirectoryName(report.SetAside));
+        Assert.Equal(other, File.ReadAllBytes(report.SetAside!));
+    }
+
+    // ---- The check after the fix can't read the file (2026-11-23 review, bug 5) ----
+    // The report says why instead of carrying no check: before, ercc printed the results from before the fix.
+
+    /// <summary>A file system whose reads of the target, from the n-th one after the swap on, run <paramref name="then"/> first.</summary>
+    static FailingFileSystem RecheckFails(string path, Action then)
+    {
+        bool swapped = false;
+        int reads = 0;
+        return new FailingFileSystem
+        {
+            // The swap's own read-back is the first read after it; the check after the fix is the next one.
+            ReplaceInstead = (replacement, target, old) =>
+            {
+                new DiskFileSystem().Replace(replacement, target, old);
+                swapped = true;
+            },
+            Before = (call, _, at) =>
+            {
+                if (swapped && call == nameof(IFileSystem.ReadAllBytes) && string.Equals(at, path, StringComparison.OrdinalIgnoreCase) && ++reads >= 2)
+                    then();
+            },
+        };
+    }
+
+    [Fact]
+    public void ARecheckThatCantReadTheFileSaysWhy()
+    {
+        var path = WriteFlver();
+        var report = Fix(Request(path), RecheckFails(path, () => throw new IOException("the fixed file is held by another program")));
+        Assert.Equal(FileFixStatus.Written, report.Status);
+        Assert.NotNull(report.After);
+        Assert.Equal((Core.Flver.ReadErrorKind?)Core.Flver.ReadErrorKind.Unreadable, report.After!.ReadErrorKind);
+        Assert.Equal("the fixed file is held by another program", report.After.ReadError);
+        Assert.Empty(report.After.Results);
+    }
+
+    [Fact]
+    public void ARecheckOfAFileGoneAfterItsFixSaysItIsNotFound()
+    {
+        var path = WriteFlver();
+        var report = Fix(Request(path), RecheckFails(path, () => File.Delete(path)));
+        Assert.Equal(FileFixStatus.Written, report.Status);
+        Assert.Equal((Core.Flver.ReadErrorKind?)Core.Flver.ReadErrorKind.NotFound, report.After?.ReadErrorKind);
+    }
+
     // ---- Moved, deleted or changed by something else between the backup and the swap (2026-11-23 review, finding 3) ----
     // The file is left as it was found: before, the last resort copied the original back from the backup.
 

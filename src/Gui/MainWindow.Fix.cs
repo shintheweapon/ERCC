@@ -143,6 +143,25 @@ internal partial class MainWindow
             })));
             ShowMessage(Strings.Fill(Strings.Get("gui.fix.not_fixed", culture), new Dictionary<string, object> { ["list"] = list }));
         }
+        ShowSetAside(reports, rows.LabelOf);
+    }
+
+    /// <summary>
+    /// A message naming each file whose fix or save kept another program's version beside it, saved in the instant
+    /// before the swap (2026-11-23 review, bug N); nothing when there is none. Used after Fix selected on both tabs and
+    /// after Save selected as DDS.
+    /// </summary>
+    void ShowSetAside(IReadOnlyList<FileFixReport> reports, Func<string, string> labelOf)
+    {
+        var setAside = reports.Where(r => r.SetAside != null).ToList();
+        if (setAside.Count == 0)
+            return;
+        string list = string.Join("\n", setAside.Select(r => Strings.Fill(Strings.Get("gui.fix.item", culture), new Dictionary<string, object>
+        {
+            ["check"] = labelOf(Path.GetFullPath(r.Path)),
+            ["text"] = Path.GetFileName(r.SetAside!),
+        })));
+        ShowMessage(Strings.Fill(Strings.Get("gui.fix.set_aside", culture), new Dictionary<string, object> { ["list"] = list }));
     }
 
     /// <summary>

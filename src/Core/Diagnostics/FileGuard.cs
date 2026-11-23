@@ -46,7 +46,8 @@ internal static class FileGuard
             ContentHash = bytes is null ? null : ContentHash.Of(bytes),
         };
 
-    static ResultsJson.FileOutcome Failed(string fileName, byte[]? bytes, ReadErrorKind kind, string message) =>
+    /// <summary>A file's outcome when it couldn't be read or checked: no results, the message and its kind.</summary>
+    internal static ResultsJson.FileOutcome Failed(string fileName, byte[]? bytes, ReadErrorKind kind, string message) =>
         new(fileName, null, Array.Empty<CheckResult>(), message)
         {
             ReadErrorKind = kind,

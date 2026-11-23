@@ -282,4 +282,64 @@ public sealed class CliFixTests : IDisposable
         Assert.Contains("将修复：", output);
         Assert.Contains("预演：未写入任何文件。", output);
     }
+
+    // ---- The check after the fix can't read the file (2026-11-23 review, bug 5) ----
+
+    /// <summary>The re-check of a file written but not read back: no results, the read error and its kind.</summary>
+    static Core.Output.ResultsJson.FileOutcome Unread(string name) =>
+        new(name, null, Array.Empty<Core.Checks.CheckResult>(), "the fixed file is held by another program")
+        {
+            ReadErrorKind = Core.Flver.ReadErrorKind.Unreadable,
+        };
+
+    [Fact]
+    public void AFlverWhoseRecheckCantReadItSaysSoAndExitsTwo()
+    {
+        var path = WriteFlver();
+        var check = Core.Input.FileDiscovery.Check(path);
+        var choice = Core.Fixes.FixChoice.Choose(check.Results, "all", null, false);
+        var written = new Core.Writing.FileFixReport(path, Core.Writing.FileFixStatus.Written, null, null,
+            Array.Empty<Core.Fixes.MeshFixOutcome>(), null, Unread("X.flver"), Array.Empty<string>());
+        var output = new StringWriter();
+        var report = new FixReport(output, CultureInfo.GetCultureInfo("en-GB"), dryRun: false);
+        report.File(path, check, choice, written, null);
+        report.Summary();
+        Assert.Contains("  after the fix: the file could not be checked again: the fixed file is held by another program", output.ToString());
+        Assert.DoesNotContain("after the fix: 0 pass", output.ToString());
+        Assert.Equal(CliApp.Error, report.ExitCode);
+    }
+
+    [Fact]
+    public void AMapWhoseRecheckCantReadItSaysSoAndExitsTwo()
+    {
+        var written = new Core.Writing.FileFixReport(Path.Combine(folder, "a_n.dds"), Core.Writing.FileFixStatus.Written, null, null,
+            Array.Empty<Core.Fixes.MeshFixOutcome>(), null, Unread("a_n.dds"), Array.Empty<string>());
+        var output = new StringWriter();
+        var report = new FixReport(output, CultureInfo.GetCultureInfo("en-GB"), dryRun: false);
+        report.Map(written, Array.Empty<Core.Checks.CheckResult>(), Array.Empty<string>(), null);
+        report.Summary();
+        Assert.Contains("  after the fix: the file could not be checked again: the fixed file is held by another program", output.ToString());
+        Assert.DoesNotContain("after the fix: 0 pass", output.ToString());
+        Assert.Equal(CliApp.Error, report.ExitCode);
+    }
+
+    // ---- A version another program saved during the fix, set aside by the swap (2026-11-23 review, bug N) ----
+
+    [Fact]
+    public void AVersionSetAsideDuringTheFixIsNamedAndTheFixStands()
+    {
+        var path = WriteFlver(reverse: false);
+        var check = Core.Input.FileDiscovery.Check(path);
+        var choice = Core.Fixes.FixChoice.Choose(check.Results, "all", null, false);
+        string setAside = path + ".1a2b3c4d.ercc-old";
+        var written = new Core.Writing.FileFixReport(path, Core.Writing.FileFixStatus.Written, null, null,
+            Array.Empty<Core.Fixes.MeshFixOutcome>(), null, check, Array.Empty<string>()) { SetAside = setAside };
+        var output = new StringWriter();
+        var report = new FixReport(output, CultureInfo.GetCultureInfo("en-GB"), dryRun: false);
+        report.File(path, check, choice, written, null);
+        report.Summary();
+        Assert.Contains("  set aside: X.flver.1a2b3c4d.ercc-old (another program saved this version during the fix)", output.ToString());
+        Assert.Contains("1 file(s): 1 fixed, 0 with nothing to change, 0 not fixed", output.ToString());
+        Assert.Equal(CliApp.AllPass, report.ExitCode);
+    }
 }
