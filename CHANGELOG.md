@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- When a fixed file can't be read again right after its fix, the report says so: `ercc` prints "after the fix: the
+  file could not be checked again" with the reason and exits with 2, and the window shows the file as can't be read.
+  Before, `ercc` printed the results from before the fix (for a map, all zero), and the window kept the old rows, so
+  the next Fix was refused as changed.
+
 - A file that something else moves, deletes or changes while a fix replaces it is left as it was found, and its
   report says so: "the file was moved or deleted during the fix" or "the file changed during the fix". Before, the
   original was copied back from the backup, so a deleted file came back and another program's new version was lost.

@@ -147,6 +147,7 @@
   <data name="cli.fix.second_left" xml:space="preserve"><value>the second tangent differs from the first, so it was left as it is</value></data>
   <data name="cli.fix.backup" xml:space="preserve"><value>backup: {path}</value></data>
   <data name="cli.fix.after" xml:space="preserve"><value>after the fix: {pass} pass, {review} need user review, {fail} fail, {inconclusive} inconclusive</value></data>
+  <data name="cli.fix.after_unread" xml:space="preserve"><value>after the fix: the file could not be checked again: {message}</value></data>
   <data name="cli.fix.nothing" xml:space="preserve"><value>nothing to change</value></data>
   <data name="cli.fix.not_fixed" xml:space="preserve"><value>not fixed: {reason} ({message})</value></data>
   <data name="cli.fix.leftover" xml:space="preserve"><value>left as it is: {name} (from an earlier run)</value></data>

@@ -218,6 +218,74 @@ public sealed class FixWindowTests : IDisposable
         flver.Write(path);
     }
 
+    /// <summary>The disk, but the second read of the target after the swap (the check after the fix) throws.</summary>
+    sealed class RecheckFails(string target) : IFileSystem
+    {
+        readonly DiskFileSystem disk = new();
+        bool swapped;
+        int reads;
+
+        public bool FileExists(string path) => disk.FileExists(path);
+        public bool DirectoryExists(string path) => disk.DirectoryExists(path);
+        public byte[] ReadAllBytes(string path)
+        {
+            if (swapped && string.Equals(Path.GetFullPath(path), Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase) && ++reads >= 2)
+                throw new IOException("the fixed file is held by another program");
+            return disk.ReadAllBytes(path);
+        }
+        public FileAttributes GetAttributes(string path) => disk.GetAttributes(path);
+        public long Length(string path) => disk.Length(path);
+        public void CreateDirectory(string path) => disk.CreateDirectory(path);
+        public IEnumerable<string> EnumerateFiles(string folder, string pattern) => disk.EnumerateFiles(folder, pattern);
+        public void Copy(string from, string to) => disk.Copy(from, to);
+        public void WriteNew(string path, byte[] bytes) => disk.WriteNew(path, bytes);
+        public void Replace(string replacement, string target, string old)
+        {
+            disk.Replace(replacement, target, old);
+            swapped = true;
+        }
+        public void Move(string from, string to) => disk.Move(from, to);
+        public void Delete(string path) => disk.Delete(path);
+    }
+
+    /// <summary>The window's own fix source for the preview; the fix runs on a file system whose check after the fix fails.</summary>
+    sealed class RecheckFailsFixSource(string target) : IFixSource
+    {
+        readonly FlverFixSource real = new();
+
+        public Task<IReadOnlyList<FileFixReport>> PreviewAsync(IReadOnlyList<FixRequest> requests, FixOptions options, IProgress<int> progress, CancellationToken token) =>
+            real.PreviewAsync(requests, options, progress, token);
+
+        public Task<IReadOnlyList<FileFixReport>> FixAsync(IReadOnlyList<FixRequest> requests, FixOptions options, IProgress<int> progress, CancellationToken token) =>
+            Task.Run(() => new FixRunner(new RecheckFails(target), DateTime.Now).FixAll(requests, options, progress, token));
+    }
+
+    /// <summary>
+    /// A fix whose check after the fix can't read the file shows the file as can't be read, with the reason (2026-11-23
+    /// review, bug 5): before, the window kept the old rows, and the next Fix was refused as changed.
+    /// </summary>
+    [Fact]
+    public void AFixWhoseRecheckCantReadTheFileShowsItAsUnreadable() => Sta.Run(async () =>
+    {
+        string path = Path.Combine(samples.Folder, "real.flver");
+        WriteFlver(path);
+        var original = File.ReadAllBytes(path);
+        var messages = new List<string>();
+        var window = Window(new FlverResultSource(), new RecheckFailsFixSource(path));
+        window.ShowMessage = messages.Add;
+        window.CrashLog = new RecordingLog();
+        await window.CheckAsync(new[] { path });
+        Invoke(window.SelectButtons.Single(b => b.Rule.Id == "failing").Button);
+        Answer(window, dialog => Invoke(dialog.FixButtonControl));
+        await window.FixSelectedAsync();
+        Assert.NotEqual(original, File.ReadAllBytes(path));
+        var rows = window.Rows.Items.Where(r => string.Equals(r.Group.Path, path, StringComparison.OrdinalIgnoreCase)).ToList();
+        Assert.DoesNotContain(rows, r => r.Row.Result?.CheckId == "winding");
+        Assert.Contains(rows, r => r.Row.ReadError == "the fixed file is held by another program");
+        Assert.Equal("1 file(s) fixed, 0 not fixed; originals in _backup next to each file", window.StatusText);
+        Assert.Empty(messages);
+    });
+
     [Fact]
     public void FixSelectedFixesTheTickedFilesWithBackupsAndShowsTheCheckAfter() => Sta.Run(async () =>
     {

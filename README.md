@@ -87,7 +87,8 @@ window larger to see more.
   - won't be fixed, with the reason.
 
   Nothing is written until you click Fix. Then each original is backed up to `_backup\<date and time>\` next to it,
-  the file is replaced, and its rows show the check after the fix ([`docs/CHECKS.md`](docs/CHECKS.md#fixes)).
+  the file is replaced, and its rows show the check after the fix ([`docs/CHECKS.md`](docs/CHECKS.md#fixes)); a
+  file that can't be read again right after its fix shows one row saying why.
 - A file that hits an unexpected error shows one row, "could not be checked: something went wrong", and a message
   names its crash log; the other files are checked as usual. If a whole check or fix fails unexpectedly, a message
   says so and names the log, and the window stays usable.
@@ -218,7 +219,7 @@ ercc to-dds <images or folders>... [--texconv <path>] [--confirm-layout] [--conf
 - **An unexpected error** while a file is fixed leaves it unchanged (or, when it comes after the backup, with the
   original in the backup folder), and the report names its crash log.
 - **The exit code** is 2 when an argument is wrong, a file named is of a type it doesn't take, or a file can't be
-  read, was refused or failed. Otherwise it is 1 when a result after the fix is Fail or Inconclusive (in a dry run, a result before the fix), and otherwise 0.
+  read, was refused or failed, or couldn't be checked again after its fix. Otherwise it is 1 when a result after the fix is Fail or Inconclusive (in a dry run, a result before the fix), and otherwise 0.
 
 `fix` also fixes normal maps, found as `check` finds them, after the FLVER files
 ([`docs/CHECKS.md`](docs/CHECKS.md#normal-map-fixes) says what each fix changes). A folder's `*_n.dds` maps need

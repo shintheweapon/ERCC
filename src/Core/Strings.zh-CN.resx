@@ -147,6 +147,7 @@
   <data name="cli.fix.second_left" xml:space="preserve"><value>第二组切线与第一组切线不同，已保持原样</value></data>
   <data name="cli.fix.backup" xml:space="preserve"><value>备份：{path}</value></data>
   <data name="cli.fix.after" xml:space="preserve"><value>修复后：通过 {pass} 项，需用户复核 {review} 项，未通过 {fail} 项，无法判定 {inconclusive} 项</value></data>
+  <data name="cli.fix.after_unread" xml:space="preserve"><value>修复后：无法再次检查该文件：{message}</value></data>
   <data name="cli.fix.nothing" xml:space="preserve"><value>无需更改</value></data>
   <data name="cli.fix.not_fixed" xml:space="preserve"><value>未修复：{reason}（{message}）</value></data>
   <data name="cli.fix.leftover" xml:space="preserve"><value>已保持原样：{name}（之前运行留下的文件）</value></data>

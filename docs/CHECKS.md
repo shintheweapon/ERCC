@@ -163,7 +163,9 @@ known.
    deleted or changed after the backup copy, so that ReplaceFile failed: it is left as it was found, nothing is
    written, and the report says so ("the file was moved or deleted during the fix", "the file changed during the
    fix"); the original stays in the backup folder.
-5. The file is checked again.
+5. The file is checked again. When it can't be read again (another program holds it, or it is gone), the fix still
+   stands and the report says the file could not be checked again, with the reason: the window shows it as can't be
+   read, and `ercc` prints "after the fix: the file could not be checked again" and exits with 2.
 
 Temp and old files that an earlier run left are reported and never deleted.
 

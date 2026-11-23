@@ -114,6 +114,14 @@ sealed class FixReport(TextWriter output, CultureInfo culture, bool dryRun, stri
                 fixedFiles++;
                 if (fix.BackupPath != null)
                     output.WriteLine("  " + Fill("cli.fix.backup", new() { ["path"] = Relative(fix.BackupPath) }));
+                if (fix.After is { ReadError: { } unread })
+                {
+                    // The fix went in, but the file couldn't be read again to check it: say so, and exit 2 as check does
+                    // for a file it can't read (2026-11-23 review, bug 5).
+                    output.WriteLine("  " + Fill("cli.fix.after_unread", new() { ["message"] = unread }));
+                    error = true;
+                    break;
+                }
                 results = fix.After?.Results ?? results;
                 output.WriteLine("  " + Fill("cli.fix.after", Counts(results)));
                 break;
