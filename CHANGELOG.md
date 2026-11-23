@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A read-only source image no longer stops a DDS fix that doesn't write it: using the DDS, or a source that needs no
+  fix of its own. A read-only source that needs fixing is still left alone and reported as read-only.
+
 - The winding fix decides once per mesh, by the triangles its check counts: when they mostly point with the normals,
   every face set of the mesh is reversed, lower levels of detail and motion blur included; otherwise none is. A face
   set with as many triangles each way, or none to count, now goes with the rest. Before, each face set was judged on

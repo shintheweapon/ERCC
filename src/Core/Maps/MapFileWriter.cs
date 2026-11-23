@@ -36,8 +36,8 @@ internal sealed class MapFileWriter(IFileSystem files, ITexconv texconv, DateTim
         (ReadKind, ReadMessage) = (null, null);
         if (!files.FileExists(path))
             (ReadKind, ReadMessage) = (FixKinds.Missing, "file not found");
-        else if (toWrite && (files.GetAttributes(path) & FileAttributes.ReadOnly) != 0)
-            (ReadKind, ReadMessage) = (FixKinds.ReadOnly, "the file is read-only");
+        else if (toWrite && IsReadOnly(path))
+            (ReadKind, ReadMessage) = ReadOnlyRefusal;
         else if (files.Length(path) is var length && length > FlverSource.MaxFileBytes)
             (ReadKind, ReadMessage) = (FixKinds.TooLarge, FlverSource.TooLargeMessage(length));
         else
@@ -49,6 +49,15 @@ internal sealed class MapFileWriter(IFileSystem files, ITexconv texconv, DateTim
         }
         return null;
     }
+
+    /// <summary>
+    /// Whether the file is read-only, so a fix can't write it. <see cref="Read"/> asks it of a file to be written; the
+    /// map fix asks it of a source image only once it knows the image will be written (2026-11-23 review, bug 1).
+    /// </summary>
+    public bool IsReadOnly(string path) => (files.GetAttributes(path) & FileAttributes.ReadOnly) != 0;
+
+    /// <summary>The refusal for a read-only file: its <see cref="FixKinds"/> key and message.</summary>
+    public static (string Kind, string Message) ReadOnlyRefusal => (FixKinds.ReadOnly, "the file is read-only");
 
     /// <summary>Backs the original up, replaces it, and checks it again; never throws.</summary>
     public FileFixReport Write(PreparedFile file)

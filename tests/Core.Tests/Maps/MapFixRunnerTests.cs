@@ -374,6 +374,73 @@ public sealed class MapFixRunnerTests : IDisposable
         Assert.Equal(imageBytes, File.ReadAllBytes(image));
     }
 
+    // A read-only source image (2026-11-23 review, bug 1): it refuses only a fix that would write it.
+
+    /// <summary>Runs <paramref name="act"/> with <paramref name="path"/> read-only, and makes it writable again after.</summary>
+    static void ReadOnly(string path, Action act)
+    {
+        File.SetAttributes(path, FileAttributes.ReadOnly);
+        try
+        {
+            act();
+        }
+        finally
+        {
+            File.SetAttributes(path, FileAttributes.Normal);
+        }
+    }
+
+    [Fact]
+    public void UsingTheDdsFixesItEvenWhenTheSourceIsReadOnly()
+    {
+        var codec = new FakeCodec();
+        var (dds, image) = Pair(Wrong("directx-", Directx()), Directx(levels: 1));
+        var imageBytes = File.ReadAllBytes(image);
+        var request = Request(dds, codec) with { Source = Source(image, codec), Use = MapSourceChoice.Dds };
+        ReadOnly(image, () =>
+        {
+            var report = Assert.Single(Runner(codec).FixFile(request, Rgba32));
+            Assert.Equal((FileFixStatus.Written, dds, (string?)null), (report.Status, report.Path, report.Kind));
+        });
+        Assert.Equal(Dds32(Directx()), File.ReadAllBytes(dds));
+        Assert.Equal(imageBytes, File.ReadAllBytes(image));
+    }
+
+    [Fact]
+    public void ADdsIsRelabelledWhenItsRightSourceIsReadOnly()
+    {
+        var codec = new FakeCodec();
+        string dds = Write("a_n.dds", FakeCodec.Srgb32(Directx()));
+        string image = Write("a_n.png", FakeCodec.R16(Directx(levels: 1)));
+        var imageBytes = File.ReadAllBytes(image);
+        var request = Request(dds, codec) with { Source = Source(image, codec) };
+        ReadOnly(image, () =>
+        {
+            // The image needs nothing: it gets its "nothing to change" report, and the DDS is relabelled.
+            var reports = Runner(codec).FixFile(request, Rgba32);
+            Assert.Equal(new[] { (image, FileFixStatus.NothingToChange), (dds, FileFixStatus.Written) }, reports.Select(r => (r.Path, r.Status)));
+            Assert.Equal("dds_format.fix_unorm", Assert.Single(reports[1].Outcomes).DetailKey);
+        });
+        Assert.Equal(imageBytes, File.ReadAllBytes(image));
+    }
+
+    /// <summary>A control: a read-only source that needs its own fix is still refused, and nothing is written.</summary>
+    [Fact]
+    public void AReadOnlySourceThatNeedsFixingIsRefused()
+    {
+        var codec = new FakeCodec();
+        var (dds, image) = Pair(Wrong("directx-", Directx()), Wrong("directx-", Directx(levels: 1)));
+        var (ddsBytes, imageBytes) = (File.ReadAllBytes(dds), File.ReadAllBytes(image));
+        var request = Request(dds, codec) with { Source = Source(image, codec) };
+        ReadOnly(image, () =>
+        {
+            var reports = Runner(codec).FixFile(request, Rgba32);
+            Assert.Equal((image, FileFixStatus.Refused, FixKinds.ReadOnly), (reports[0].Path, reports[0].Status, reports[0].Kind));
+        });
+        Assert.Equal(ddsBytes, File.ReadAllBytes(dds));
+        Assert.Equal(imageBytes, File.ReadAllBytes(image));
+    }
+
     [Fact]
     public void UsingTheSourceRebuildsTheDdsFromIt()
     {
