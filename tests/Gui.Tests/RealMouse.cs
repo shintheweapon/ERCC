@@ -33,6 +33,55 @@ static class RealMouse
         }
     }
 
+    /// <summary>
+    /// Rests the pointer on the middle of an element, after checking that the point is on the element's window: it is
+    /// set one pixel to the left first and then moved onto the point, so the window sees a move, as it does when a user
+    /// moves the mouse there. Nothing is clicked.
+    /// </summary>
+    public static async Task Hover(FrameworkElement element)
+    {
+        var window = Window.GetWindow(element)!;
+        BringToFront(window);
+        element.UpdateLayout();
+        var point = At(element, new Point(element.ActualWidth / 2, element.ActualHeight / 2));
+        IntPtr handle = new WindowInteropHelper(window).Handle;
+        IntPtr found = GetAncestor(WindowFromPoint(point), GA_ROOT);
+        Assert.True(found == handle, $"at ({point.X}, {point.Y}) the window is {Describe(found)}, not the test window {Describe(handle)}");
+        Assert.True(SetCursorPos(point.X - 1, point.Y));
+        await Task.Delay(60);
+        Sta.Settle();
+        Assert.True(SetCursorPos(point.X, point.Y));
+        await Task.Delay(60);
+        Sta.Settle();
+    }
+
+    /// <summary>
+    /// Rests the pointer on an element (<see cref="Hover"/>) and waits, up to five seconds, for its tooltip to open. An
+    /// open tooltip is a <see cref="System.Windows.Controls.ToolTip"/> in a pop-up window of its own (a PopupRoot), seen
+    /// in a probe (2026-11-23). It returns that tooltip and its window, or fails. The element's tooltip is kept open
+    /// while the pointer rests there: WPF closes one after five seconds by default, and in a full run a capture was seen
+    /// to come after the tooltip's window had gone (likely that close; 2026-11-23).
+    /// </summary>
+    public static async Task<(System.Windows.Controls.ToolTip Tip, HwndSource Window)> OpenToolTip(FrameworkElement element)
+    {
+        System.Windows.Controls.ToolTipService.SetShowDuration(element, int.MaxValue);
+        await Hover(element);
+        for (int i = 0; i < 100; i++)
+        {
+            foreach (var source in PresentationSource.CurrentSources.OfType<HwndSource>())
+            {
+                if (source.RootVisual is not { } root || root == Window.GetWindow(element))
+                    continue;
+                if (FindAll<System.Windows.Controls.ToolTip>(root).FirstOrDefault(t => t.IsOpen) is { } tip)
+                    return (tip, source);
+            }
+            await Task.Delay(50);
+            Sta.Settle();
+        }
+        Assert.Fail($"no tooltip opened over {element} within five seconds");
+        return default;
+    }
+
     /// <summary>Presses and releases a key on the real keyboard (a virtual-key code) a number of times, to the window in front.</summary>
     public static async Task Press(byte key, int times = 1)
     {

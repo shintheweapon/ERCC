@@ -182,13 +182,19 @@ public sealed class MapRealTests : IDisposable
         // er_conventions' own list of the game's normal maps, one row per map name.
         var lines = File.ReadAllLines(System.IO.Path.Combine(conventions, "layout_maps.csv"));
         int column = Array.IndexOf(lines[0].Split(','), "file");
-        int expected = lines.Skip(1).Where(l => l.Length > 0).Select(l => l.Split(',')[column].ToLowerInvariant()).Distinct().Count();
+        int names = lines.Skip(1).Where(l => l.Length > 0).Select(l => l.Split(',')[column].ToLowerInvariant()).Distinct().Count();
+        // Since the 2026-11-23 review (finding 2) every file is listed, copies under one name too: every *_n.dds in the
+        // folder, counted here outside any _backup folder.
+        string parts = Environment.GetEnvironmentVariable("ERCC_PARTS")!;
+        int expected = Directory.EnumerateFiles(parts, "*_n.dds", SearchOption.AllDirectories)
+            .Count(p => !System.IO.Path.GetRelativePath(parts, p).Split('\\').Any(part => part.Equals("_backup", StringComparison.OrdinalIgnoreCase)));
 
         var window = new MainWindow(new NamesOnly(), new AppSettings { TexconvPath = TexconvFactAttribute.Path },
             System.IO.Path.Combine(samples.Folder, "settings.json"), English, () => new SystemLook(false, false));
         await window.CheckAsync(new[] { Environment.GetEnvironmentVariable("ERCC_PARTS")! });
         var groups = window.MapList.Rows.Groups;
         Assert.Equal(expected, groups.Count);
+        Assert.Equal(names, groups.Select(g => System.IO.Path.GetFileName(g.Path).ToLowerInvariant()).Distinct().Count());
         Assert.All(groups, g => Assert.Equal(3, g.Rows.Count));
         Assert.Equal(groups.Count * 4, window.MapList.Rows.View.Cast<RowView>().Count());
 
@@ -205,7 +211,8 @@ public sealed class MapRealTests : IDisposable
         {
             asked = dialog.LayoutBoxes.Concat(dialog.NotNormalBoxes).Concat(dialog.AlphaBoxes)
                 .Select(b => MapFixDialog.Label(b).Split("  ")[0]).Concat(dialog.Choices.Select(c => System.IO.Path.GetFileName(c.Dds))).ToHashSet();
-            wont = dialog.WontBeFixedLines.Select(l => l[..l.IndexOf(':')]).ToHashSet();
+            // A label can hold a folder with a drive letter's colon; the reason follows ": ".
+            wont = dialog.WontBeFixedLines.Select(l => l[..l.IndexOf(": ", StringComparison.Ordinal)]).ToHashSet();
             will = dialog.WillBeFixedLines.Where(l => !l.StartsWith(' ')).ToHashSet();
             dialog.Close();
         }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);

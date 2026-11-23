@@ -78,7 +78,8 @@ window larger to see more.
   in a narrow window. Each tab's own buttons (Fix selected; on the Normal maps tab also Pick source image..., Lit
   preview and Save selected as DDS) are on the row above the tick count.
 - Files with the same name from different folders are all listed, whether they come in one drop or folder or in
-  several, each with its folder after its name, for example `part.flver (<folder>)`.
+  several, each with its folder after its name, for example `part.flver (<folder>)`. A file's full path shows when
+  the pointer rests on its name in its header row, and a source image's when it rests on the Source line.
 - Fix selected fixes the ticked rows, in the files they belong to. It first shows what would change, in parts:
   - will be fixed;
   - files at a FLVER version not seen in the game's own files, each fixed only if you tick it there;
