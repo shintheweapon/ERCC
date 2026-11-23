@@ -122,6 +122,7 @@
   <data name="gui.status.removed" xml:space="preserve"><value>{summary}; {removed} no longer found and removed from the list</value></data>
   <data name="gui.status.finding" xml:space="preserve"><value>Looking for .flver files</value></data>
   <data name="read.not_found" xml:space="preserve"><value>could not be read: the file no longer exists</value></data>
+  <data name="read.cant_open" xml:space="preserve"><value>could not be read: the file could not be opened (another program may be using it, or access is denied)</value></data>
   <data name="read.not_flver2" xml:space="preserve"><value>could not be read: not a FLVER2 file</value></data>
   <data name="read.unreadable" xml:space="preserve"><value>could not be read: a FLVER2 file whose contents could not be read</value></data>
   <data name="read.internal" xml:space="preserve"><value>could not be checked: something went wrong</value></data>

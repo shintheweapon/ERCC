@@ -163,9 +163,10 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
 
     /// <summary>
     /// The file's check after the fix. When the file can't be read, the outcome says why, as a check's own read failure
-    /// does (2026-11-23 review, bug 5): <see cref="ReadErrorKind.NotFound"/> when it is gone,
-    /// <see cref="ReadErrorKind.Unreadable"/> for an IO or access error, <see cref="ReadErrorKind.Internal"/> for anything
-    /// else unexpected. Before, it was null, and the front ends showed the results from before the fix.
+    /// does (2026-11-23 review, bug 5): <see cref="ReadErrorKind.NotFound"/> when it is gone, and for an IO or access
+    /// error the kind a check gives (<see cref="FlverSource.OpenErrorKind"/>, bug 4: can't be opened);
+    /// <see cref="ReadErrorKind.Internal"/> for anything else unexpected. Before, it was null, and the front ends showed
+    /// the results from before the fix.
     /// </summary>
     ResultsJson.FileOutcome CheckAgain(string path)
     {
@@ -176,8 +177,8 @@ public sealed class FixRunner(IFileSystem files, DateTime started)
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            bool gone = e is FileNotFoundException or DirectoryNotFoundException || !Exists(path);
-            return FileGuard.Failed(name, null, gone ? ReadErrorKind.NotFound : ReadErrorKind.Unreadable, gone ? "file not found" : e.Message);
+            var kind = FlverSource.OpenErrorKind(e) is var open && open != ReadErrorKind.NotFound && Exists(path) ? open : ReadErrorKind.NotFound;
+            return FileGuard.Failed(name, null, kind, kind == ReadErrorKind.NotFound ? "file not found" : e.Message);
         }
         catch (Exception e) when (Guard.IsUnexpected(e))
         {

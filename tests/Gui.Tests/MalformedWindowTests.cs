@@ -206,6 +206,29 @@ public sealed class MalformedWindowTests : IDisposable
         window.Close();
     });
 
+    /// <summary>
+    /// A dropped FLVER another program holds open says it couldn't be opened, in both languages, with the reader's
+    /// message on hover (2026-11-23 review, bug 4). Before, it said "not a FLVER2 file".
+    /// </summary>
+    [Fact]
+    public void AFileHeldByAnotherProgramShowsItCantBeOpened() => Sta.Run(async () =>
+    {
+        string path = Path.Combine(samples.Folder, "held.flver");
+        FixWindowTests.WriteFlver(path);
+        var (window, log, messages) = Shown();
+        using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            await window.CheckAsync(new[] { path });
+        Sta.Settle();
+        var row = window.Rows.Items.Single(r => r.Row.ReadError != null);
+        Assert.Equal("could not be read: the file could not be opened (another program may be using it, or access is denied)", row.Detail);
+        Assert.Contains("being used by another process", row.DetailTip);
+        window.ApplySettings(new AppSettings { Language = "zh-CN" });
+        Assert.Equal("无法读取：无法打开文件（可能正被其他程序占用，或没有访问权限）", row.Detail);
+        Assert.Empty(log.Entries);
+        Assert.Empty(messages);
+        window.Close();
+    });
+
     /// <summary>The temp folder's own files that a FLVER tool could leave, for "no temp file left".</summary>
     static HashSet<string> TempFiles() => Directory.EnumerateFiles(Path.GetTempPath())
         .Where(p => p.Contains("ercc", StringComparison.OrdinalIgnoreCase) || p.EndsWith(".flver", StringComparison.OrdinalIgnoreCase))

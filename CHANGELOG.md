@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A file that can't be opened (another program holds it, or there is no access) is reported as "the file could not be
+  opened" (`read_error_kind` `cant_open` in the JSON), for FLVER files and normal maps, and in the check right after
+  a fix. Before, it was called "not a FLVER2 file" or "not an image texconv can read", and right after a fix,
+  unreadable.
+
 - A mesh that doesn't store NormalW (its normal stored as three values, or not at all) gets an Info row, "NormalW is
   not stored". Before, it was checked as if every vertex's NormalW were 0, so with UseBoneWeights on it passed.
 

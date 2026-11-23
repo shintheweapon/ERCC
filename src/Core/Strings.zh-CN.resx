@@ -122,6 +122,7 @@
   <data name="gui.status.removed" xml:space="preserve"><value>{summary}；已从列表中移除 {removed} 个不存在的文件</value></data>
   <data name="gui.status.finding" xml:space="preserve"><value>正在查找 .flver 文件</value></data>
   <data name="read.not_found" xml:space="preserve"><value>无法读取：文件已不存在</value></data>
+  <data name="read.cant_open" xml:space="preserve"><value>无法读取：无法打开文件（可能正被其他程序占用，或没有访问权限）</value></data>
   <data name="read.not_flver2" xml:space="preserve"><value>无法读取：不是 FLVER2 文件</value></data>
   <data name="read.unreadable" xml:space="preserve"><value>无法读取：FLVER2 文件的内容无法读取</value></data>
   <data name="read.internal" xml:space="preserve"><value>无法检查：出现意外错误</value></data>

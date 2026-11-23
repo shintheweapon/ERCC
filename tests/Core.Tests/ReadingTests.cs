@@ -167,6 +167,35 @@ public class ReadingTests
         }
     }
 
+    /// <summary>
+    /// A FLVER another program holds open can't be opened, and says so, with the reader's message (2026-11-23 review,
+    /// bug 4); before, it was "not a FLVER2 file".
+    /// </summary>
+    [Fact]
+    public void AFlverHeldByAnotherProgramCantBeOpened()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"ercc_{Guid.NewGuid():N}.flver");
+        SmallFlver().Write(path);
+        try
+        {
+            ERConventionChecker.Core.Output.ResultsJson.FileOutcome outcome;
+            using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                outcome = ERConventionChecker.Core.Input.FileDiscovery.Check(path);
+            Assert.Equal((ReadErrorKind?)ReadErrorKind.CantOpen, outcome.ReadErrorKind);
+            Assert.Contains("being used by another process", outcome.ReadError);
+            using var json = System.Text.Json.JsonDocument.Parse(ERConventionChecker.Core.Output.ResultsJson.Write(new[] { outcome }));
+            var file = json.RootElement.GetProperty("files")[0];
+            Assert.Equal("cant_open", file.GetProperty("read_error_kind").GetString());
+            Assert.Equal(outcome.ReadError, file.GetProperty("read_error").GetString());
+            Assert.Equal("could not be read: the file could not be opened (another program may be using it, or access is denied)",
+                ERConventionChecker.Core.Output.Text.Get("read.cant_open", ERConventionChecker.Core.Output.Text.English));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     // ---- A mesh with no NormalW stored (2026-11-23 review, bug 11) ----
 
     /// <summary>The NormalW row's English text for a mesh that stores no NormalW, written out.</summary>
