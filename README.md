@@ -108,7 +108,7 @@ window larger to see more.
   `.png`, `.tga`, `.tif` or `.tiff` file (any other file gets a message, and nothing changes). The image is checked and shown under the DDS (its rows indented under "Source: name"), and Remove source takes it off.
   Picking again replaces it. An image listed on its own, or picked for two DDS files, shows in each place.
 - The lit preview shows the selected map lit as the game reads it, in a window of its own beside the main window: lit
-  from the top left (the arrow), next to a raised bump lit the same way, with short notes on how to compare them. A map
+  from the top left (the spotlight), next to a raised bump lit the same way, with short notes on how to compare them. A map
   with a layout fix shows two pictures, before and after the fix; a map whose layout check passed says its layout is
   correct and needs no fix; one the check couldn't tell says so. It opens by itself the first time one map is selected,
   then follows the selection; once closed, Lit preview (next to Pick source image...) opens it again. A map changed since

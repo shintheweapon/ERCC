@@ -369,7 +369,7 @@
   <data name="gui.preview.before" xml:space="preserve"><value>Before the layout fix</value></data>
   <data name="gui.preview.as_fixed" xml:space="preserve"><value>After the layout fix: {fix}</value></data>
   <data name="gui.preview.bump" xml:space="preserve"><value>Reference: a raised bump, lit the same way</value></data>
-  <data name="gui.preview.note_light" xml:space="preserve"><value>The light comes from the top left (the arrow).</value></data>
+  <data name="gui.preview.note_light" xml:space="preserve"><value>The light comes from the top left (the spotlight).</value></data>
   <data name="gui.preview.note_bump" xml:space="preserve"><value>The bump is raised: bright on its top left, shaded on its bottom right.</value></data>
   <data name="gui.preview.note_use" xml:space="preserve"><value>Raised details in the map should look like the bump. Details lit the other way round (bright on the bottom right) will look dented in the game.</value></data>
   <data name="gui.preview.correct" xml:space="preserve"><value>Correct layout: the layout check passed, no fix needed. Raised details should still look like the bump.</value></data>

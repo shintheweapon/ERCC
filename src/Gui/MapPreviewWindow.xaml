@@ -8,14 +8,23 @@
        window (as FixDialog's list fills its DockPanel). -->
   <DockPanel x:Name="Root" Margin="14,10,14,14">
     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-      <!-- The light's mark: a sun at the top left and an arrow the way the light goes. -->
+      <!-- The light's mark: a stage lamp at the top left, its rays the way the light goes. -->
       <Canvas x:Name="Mark" Width="34" Height="26" Margin="0,0,8,0" DockPanel.Dock="Left" VerticalAlignment="Center">
-        <Ellipse Canvas.Left="3" Canvas.Top="3" Width="8" Height="8" Stroke="#BA7517" StrokeThickness="1.5" />
-        <Line X1="7" Y1="0" X2="7" Y2="1.8" Stroke="#BA7517" StrokeThickness="1.2" />
-        <Line X1="0" Y1="7" X2="1.8" Y2="7" Stroke="#BA7517" StrokeThickness="1.2" />
-        <Line X1="2.2" Y1="2.2" X2="3.4" Y2="3.4" Stroke="#BA7517" StrokeThickness="1.2" />
-        <Line X1="11" Y1="11" X2="26" Y2="20.5" Stroke="{DynamicResource TextFillColorSecondaryBrush}" StrokeThickness="1.5" />
-        <Polygon Points="27,21 21,20 24,16" Fill="{DynamicResource TextFillColorSecondaryBrush}" />
+        <!-- The bracket. -->
+        <Path Data="M2.5,13.5 L2.5,15.5 L8,15.5" Stroke="{DynamicResource TextFillColorSecondaryBrush}" StrokeThickness="1.2" />
+        <!-- The lamp and its front rim, turned 35 degrees down to the right. -->
+        <Canvas>
+          <Canvas.RenderTransform>
+            <RotateTransform Angle="35" CenterX="7" CenterY="8" />
+          </Canvas.RenderTransform>
+          <Rectangle Canvas.Left="2" Canvas.Top="5" Width="10" Height="6" RadiusX="1.2" RadiusY="1.2"
+                     Fill="{DynamicResource TextFillColorSecondaryBrush}" />
+          <Rectangle Canvas.Left="11.4" Canvas.Top="4.2" Width="1.6" Height="7.6" Fill="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Canvas>
+        <!-- Three rays, each 4 units out from the rim's top, middle and bottom, at 15, 35 and 55 degrees. -->
+        <Line X1="18.0" Y1="9.3" X2="21.8" Y2="10.4" Stroke="#BA7517" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+        <Line X1="15.2" Y1="13.7" X2="19.3" Y2="16.6" Stroke="#BA7517" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+        <Line X1="12.0" Y1="17.9" X2="14.0" Y2="20.7" Stroke="#BA7517" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
       </Canvas>
       <TextBlock x:Name="LabelText" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
     </DockPanel>

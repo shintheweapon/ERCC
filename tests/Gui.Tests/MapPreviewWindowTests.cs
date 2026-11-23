@@ -37,7 +37,7 @@ public sealed class MapPreviewWindowTests : IDisposable
         Assert.Empty(messages);
     }
 
-    const string Notes = "Reference: a raised bump, lit the same way|The light comes from the top left (the arrow).|"
+    const string Notes = "Reference: a raised bump, lit the same way|The light comes from the top left (the spotlight).|"
         + "The bump is raised: bright on its top left, shaded on its bottom right.|Raised details in the map should look like the bump. "
         + "Details lit the other way round (bright on the bottom right) will look dented in the game.|"
         + "Scroll over a picture to zoom, drag to move it, double-click to see the whole map.";
@@ -242,6 +242,38 @@ public sealed class MapPreviewWindowTests : IDisposable
         Assert.Equal("", preview.MessageShown);
         Assert.Equal(Notes, string.Join("|", preview.NotesShown));
         Assert.True(preview.MarkShown, "the light's mark is missing");
+        window.Close();
+    });
+
+    [Fact]
+    public void TheLightsMarkIsALampWithThreeRaysTowardsTheBottomRight() => Sta.Run(async () =>
+    {
+        // The mark's picture is the oracle (MarkReading): the light (amber) goes from the lamp (grey) towards the bottom
+        // right as three rays, and the lamp shows in both themes (dark on the light theme, light on the dark one). The
+        // light theme is named: the system setting takes Fluent's colours from Windows' own mode, whatever the test's
+        // system look says.
+        string a = File("a_n.dds");
+        var settings = Settings() with { Theme = AppSettings.LightTheme };
+        var window = await Shown(Window(new FixedSource(new[] { Fixable("a_n.dds") }), new FakePreviews(), settings: settings), a);
+        await Select(window, a);
+        var preview = window.PreviewWindow!;
+        foreach (bool dark in new[] { false, true })
+        {
+            if (dark)
+            {
+                window.ApplySettings(settings with { Theme = AppSettings.DarkTheme });
+                Sta.Settle();
+            }
+            string theme = dark ? "dark" : "light";
+            Assert.Equal(dark, preview.IsDarkTheme);
+            var mark = MarkReading.Read(preview.Mark);
+            Assert.True(mark.Amber > 0, $"{theme}: the mark has no amber pixels");
+            Assert.True(mark.Grey > 0, $"{theme}: the mark has no grey pixels");
+            Assert.True(mark.AmberCentre.X > mark.GreyCentre.X && mark.AmberCentre.Y > mark.GreyCentre.Y,
+                $"{theme}: the light (amber, centre {mark.AmberCentre}) isn't to the bottom right of the lamp (grey, centre {mark.GreyCentre})");
+            Assert.True(mark.AmberParts == 3, $"{theme}: the light is {mark.AmberParts} parts, not three rays");
+            Assert.True(dark ? mark.GreyLuminance > 0.5 : mark.GreyLuminance < 0.5, $"{theme}: the lamp's luminance is {mark.GreyLuminance:0.00}");
+        }
         window.Close();
     });
 
@@ -469,7 +501,7 @@ public sealed class MapPreviewWindowTests : IDisposable
         Assert.Equal("光照预览", preview.Title);
         Assert.Equal("光照预览", window.PreviewButton.Content);
         Assert.Equal(new[] { "修正前", "修正后：绿色通道翻转" }, preview.CaptionsShown);
-        Assert.Equal("参照：一个凸起，光照相同|光线来自左上方（见箭头）。|参照为凸起：左上方亮，右下方暗。|"
+        Assert.Equal("参照：一个凸起，光照相同|光线来自左上方（见聚光灯）。|参照为凸起：左上方亮，右下方暗。|"
             + "贴图中凸起的细节应与参照一致。若细节明暗相反（右下方亮），在游戏中会显得凹陷。|"
             + "在图片上滚动滚轮可缩放，拖动可移动，双击可查看整张贴图。", string.Join("|", preview.NotesShown));
         Assert.True(preview.IsDarkTheme, "the theme didn't reach the preview");
