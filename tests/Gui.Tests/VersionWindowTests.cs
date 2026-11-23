@@ -64,11 +64,12 @@ public sealed class VersionWindowTests : IDisposable
     [Fact]
     public void TheTitleShowsTheAppVersionInEitherLanguage() => Sta.Run(() =>
     {
+        // The names are written out here (the user's choice of the Chinese name, 2026-11-23), not read from the strings.
         var window = Window(new FixedSource(Samples.Outcomes()));
-        Assert.Equal($"{Strings.Get("gui.title", Strings.English)} {Core.Diagnostics.AppVersion.Short}", window.Title);
+        Assert.Equal($"ER Convention Checker {Core.Diagnostics.AppVersion.Short}", window.Title);
         Assert.NotEqual("", Core.Diagnostics.AppVersion.Short);
         window.ApplySettings(new AppSettings { Language = "zh-CN" });
-        Assert.Equal($"{Strings.Get("gui.title", Strings.Chinese)} {Core.Diagnostics.AppVersion.Short}", window.Title);
+        Assert.Equal($"法环约定检查器（ERCC） {Core.Diagnostics.AppVersion.Short}", window.Title);
     });
 
     [Fact]

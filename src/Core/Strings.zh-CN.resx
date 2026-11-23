@@ -62,7 +62,7 @@
   <data name="cli.texconv_missing" xml:space="preserve"><value>找不到 texconv：{path}</value></data>
   <data name="cli.summary" xml:space="preserve"><value>{files} 个文件：通过 {pass} 项，需用户复核 {review} 项，未通过 {fail} 项，无法判定 {inconclusive} 项，{errors} 个文件无法读取</value></data>
   <data name="cli.mesh" xml:space="preserve"><value>网格</value></data>
-  <data name="gui.title" xml:space="preserve"><value>ER Convention Checker</value></data>
+  <data name="gui.title" xml:space="preserve"><value>法环约定检查器（ERCC）</value></data>
   <data name="gui.add_files" xml:space="preserve"><value>添加文件</value></data>
   <data name="gui.settings" xml:space="preserve"><value>设置</value></data>
   <data name="gui.drop" xml:space="preserve"><value>可将 .flver 文件、法线贴图或文件夹拖放到本窗口任意位置。文件夹中，文件名以 _n.dds 结尾的文件视为法线贴图。</value></data>

@@ -98,16 +98,46 @@ internal partial class MapPreviewWindow : Window
         }
     }
 
-    /// <summary>Whether the last note ends inside the window's content (it was once pushed out of view by a picture).</summary>
+    /// <summary>
+    /// Whether every note (the light, bump and use notes and the zoom note) ends inside the window's content (the notes
+    /// were once pushed out of view by a picture).
+    /// </summary>
     internal bool NotesInView
     {
         get
         {
             UpdateLayout();
-            double bottom = NoteZoom.TranslatePoint(new Point(0, NoteZoom.ActualHeight), Root).Y;
-            return NoteZoom.ActualHeight > 0 && bottom <= Root.ActualHeight + 0.5;
+            return new[] { NoteLight, NoteBump, NoteUse, NoteZoom }.All(note =>
+                note.ActualHeight > 0 && Bottom(note) <= Root.ActualHeight + 0.5);
         }
     }
+
+    /// <summary>The space from the lowest caption's bottom to the zoom note's top, in DIPs.</summary>
+    internal double ZoomNoteGap
+    {
+        get
+        {
+            UpdateLayout();
+            return NoteZoom.TranslatePoint(new Point(0, 0), Root).Y - Captions.Max(Bottom);
+        }
+    }
+
+    /// <summary>Whether the zoom note ends above the divider's top.</summary>
+    internal bool ZoomNoteAboveDivider
+    {
+        get
+        {
+            UpdateLayout();
+            return Bottom(NoteZoom) <= Divider.TranslatePoint(new Point(0, 0), Root).Y + 0.5;
+        }
+    }
+
+    /// <summary>The zoom note's text alignment, and whether its foreground is the window's secondary text brush.</summary>
+    internal (TextAlignment Alignment, bool SecondaryText) ZoomNoteLook =>
+        (NoteZoom.TextAlignment, ReferenceEquals(NoteZoom.Foreground, TryFindResource("TextFillColorSecondaryBrush")));
+
+    /// <summary>An element's bottom in the window's content, in DIPs.</summary>
+    double Bottom(FrameworkElement element) => element.TranslatePoint(new Point(0, element.ActualHeight), Root).Y;
 
     /// <summary>Sets the window's own texts in a language.</summary>
     internal void Localize(CultureInfo language)
