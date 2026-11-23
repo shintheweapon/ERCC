@@ -308,6 +308,7 @@
   <data name="fix.kind.out_of_memory" xml:space="preserve"><value>it needs more memory than the memory limit; the file is unchanged; a higher limit may help</value></data>
   <data name="fix.kind.verify_failed" xml:space="preserve"><value>the fixed file didn't read back the same; the file is unchanged</value></data>
   <data name="fix.kind.bad_source" xml:space="preserve"><value>the source image is the DDS itself, or isn't a PNG, TGA or TIF</value></data>
+  <data name="fix.kind.source_unusable" xml:space="preserve"><value>its source image can't be used</value></data>
   <data name="fix.kind.needs_source" xml:space="preserve"><value>fixing the DDS needs its source image (--source &lt;dds&gt; &lt;image&gt;), or the DDS-only fix (--dds-only)</value></data>
   <data name="fix.kind.not_normal" xml:space="preserve"><value>it may not be a normal map; add --confirm-not-normal to fix it</value></data>
   <data name="fix.kind.source_differs" xml:space="preserve"><value>the DDS and its source image differ; choose which one to use</value></data>

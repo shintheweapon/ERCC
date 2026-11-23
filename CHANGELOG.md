@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- When a DDS's source image can't be used (missing, changed since its check, too large, or read-only where the fix
+  would write it), the DDS is reported too: "its source image can't be used", with the image's name, beside the
+  image's own line. It is counted as not fixed, in `ercc` and in the window's message. Before, only the image was
+  reported.
+
 - A read-only source image no longer stops a DDS fix that doesn't write it: using the DDS, or a source that needs no
   fix of its own. A read-only source that needs fixing is still left alone and reported as read-only.
 

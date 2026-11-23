@@ -95,6 +95,11 @@ public static class FixKinds
 
     /// <summary>The source image named for a DDS is the DDS itself, or isn't a PNG, TGA or TIF.</summary>
     public const string BadSource = "bad_source";
+    /// <summary>
+    /// A DDS whose source image was refused (missing, changed, too large, or read-only where it would be written); the
+    /// message names the image, whose own report gives the reason (2026-11-23 review, bug 8).
+    /// </summary>
+    public const string SourceUnusable = "source_unusable";
     /// <summary>A layout fix of a DDS with no source image named, and the DDS-only fix not asked for.</summary>
     public const string NeedsSource = "needs_source";
     /// <summary>The map doesn't look like a normal map, and the fix wasn't confirmed.</summary>

@@ -308,6 +308,7 @@
   <data name="fix.kind.out_of_memory" xml:space="preserve"><value>所需内存超出内存上限；文件未改动；调高上限可能有帮助</value></data>
   <data name="fix.kind.verify_failed" xml:space="preserve"><value>修复后的文件读回后不一致；文件未改动</value></data>
   <data name="fix.kind.bad_source" xml:space="preserve"><value>源图像就是该 DDS 本身，或不是 PNG、TGA 或 TIF</value></data>
+  <data name="fix.kind.source_unusable" xml:space="preserve"><value>其源图像无法使用</value></data>
   <data name="fix.kind.needs_source" xml:space="preserve"><value>修正该 DDS 需要其源图像（--source &lt;dds&gt; &lt;图像&gt;），或改用只修正 DDS 的方式（--dds-only）</value></data>
   <data name="fix.kind.not_normal" xml:space="preserve"><value>它可能不是法线贴图；如需修正，请加上 --confirm-not-normal</value></data>
   <data name="fix.kind.source_differs" xml:space="preserve"><value>DDS 与其源图像不一致；请选择使用哪一个</value></data>

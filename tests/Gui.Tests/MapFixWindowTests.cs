@@ -590,6 +590,25 @@ public sealed class MapFixWindowTests : IDisposable
         Assert.Equal(FixKinds.Changed, reports[0].Kind);
     }
 
+    /// <summary>
+    /// The window's fix source reports a DDS whose source image changed since its check, as well as the image, so the
+    /// not-fixed message lists both (2026-11-23 review, bug 8). Before, only the image was reported.
+    /// </summary>
+    [Fact]
+    public async Task ADdsWhoseSourceChangedIsReportedWithIt()
+    {
+        var settings = WithTexconv();
+        string dds = File("a_n.dds"), image = File("a.png");
+        var request = new MapFixRequest(dds, Core.Input.ContentHash.Of(Array.Empty<byte>()), Array.Empty<CheckResult>(), Array.Empty<string>())
+        {
+            Source = new MapFixSource(image, "not the hash", Array.Empty<CheckResult>(), Array.Empty<string>()),
+        };
+        var source = new DiskMapFixes(() => settings, (_, _) => new NoCallsTexconv());
+        var reports = await source.FixAsync(new[] { request }, new AtTheCall(_ => { }), CancellationToken.None);
+        Assert.Equal(new[] { (image, FileFixStatus.Refused, FixKinds.Changed), (dds, FileFixStatus.Refused, "source_unusable") },
+            reports.Select(r => (r.Path, r.Status, r.Kind!)));
+    }
+
     [Fact]
     public async Task WithoutTexconvEveryMapIsReportedNotFixed()
     {

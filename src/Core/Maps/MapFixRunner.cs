@@ -81,7 +81,7 @@ public sealed class MapFixRunner(IFileSystem files, ITexconv texconv, DateTime s
                 // Read as one that may not be written: a read-only source is refused only where the fix would write it
                 // (ThroughSource; 2026-11-23 review, bug 1).
                 if (writer.Read(source.Path, source.ContentHash, toWrite: false) is not { } read)
-                    return SourceRefused(source.Path, writer.ReadKind, writer.ReadMessage);
+                    return SourceRefused(path, source.Path, writer.ReadKind, writer.ReadMessage);
                 sourceBytes = read;
             }
             Directory.CreateDirectory(temp);
@@ -124,9 +124,16 @@ public sealed class MapFixRunner(IFileSystem files, ITexconv texconv, DateTime s
 
     static Prepared Files(params PreparedFile[] prepared) => new(null, prepared, Array.Empty<string>());
 
-    /// <summary>The report for a source image that can't be used, and nothing to write.</summary>
-    Prepared SourceRefused(string source, string? kind, string? message) =>
-        new(new[] { Report(source, FileFixStatus.Refused, kind, message) }, Array.Empty<PreparedFile>(), Array.Empty<string>());
+    /// <summary>
+    /// The reports for a source image that can't be used, and nothing to write: the image's, with the reason, then the
+    /// DDS's, naming the image, so the DDS is counted as not fixed (2026-11-23 review, bug 8).
+    /// </summary>
+    Prepared SourceRefused(string dds, string source, string? kind, string? message) =>
+        new(new[]
+        {
+            Report(source, FileFixStatus.Refused, kind, message),
+            Report(dds, FileFixStatus.Refused, FixKinds.SourceUnusable, Path.GetFileName(source)),
+        }, Array.Empty<PreparedFile>(), Array.Empty<string>());
 
     static Prepared Nothing(string path) => new(null, Array.Empty<PreparedFile>(), new[] { path });
 
@@ -219,7 +226,7 @@ public sealed class MapFixRunner(IFileSystem files, ITexconv texconv, DateTime s
             if (writer.IsReadOnly(source.Path))
             {
                 var (kind, message) = MapFileWriter.ReadOnlyRefusal;
-                return SourceRefused(source.Path, kind, message);
+                return SourceRefused(request.Path, source.Path, kind, message);
             }
             if (!request.ConfirmLayout)
                 throw new MapFixRefusal(FixKinds.LayoutUnconfirmed, "the source image's layout fix needs confirming");

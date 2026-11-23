@@ -441,6 +441,35 @@ public sealed class MapFixRunnerTests : IDisposable
         Assert.Equal(imageBytes, File.ReadAllBytes(image));
     }
 
+    /// <summary>
+    /// When the source image can't be used, the DDS gets its own report too, naming the image, so it is counted as
+    /// not fixed (2026-11-23 review, bug 8). Before, only the image was reported.
+    /// </summary>
+    [Theory]
+    [InlineData("missing", "missing")]
+    [InlineData("changed", "changed")]
+    [InlineData("too_large", "too_large")]
+    [InlineData("read_only", "read_only")]
+    public void ADdsWhoseSourceCantBeUsedIsReportedToo(string how, string kind)
+    {
+        var codec = new FakeCodec();
+        var (dds, image) = Pair(Wrong("directx-", Directx()), Wrong("directx-", Directx(levels: 1)));
+        var ddsBytes = File.ReadAllBytes(dds);
+        var source = Source(image, codec);
+        var request = Request(dds, codec) with { Source = how == "changed" ? source with { ContentHash = "0" } : source };
+        var files = new FailingFileSystem { LengthInstead = p => how == "too_large" && p == image ? long.MaxValue : new FileInfo(p).Length };
+        IReadOnlyList<FileFixReport> reports = Array.Empty<FileFixReport>();
+        if (how == "missing")
+            File.Delete(image);
+        if (how == "read_only")
+            ReadOnly(image, () => reports = Runner(codec, files).FixFile(request, Rgba32));
+        else
+            reports = Runner(codec, files).FixFile(request, Rgba32);
+        Assert.Equal(new[] { (image, FileFixStatus.Refused, kind, (string?)null), (dds, FileFixStatus.Refused, "source_unusable", "a_n.png") },
+            reports.Select(r => (r.Path, r.Status, r.Kind!, r.Kind == "source_unusable" ? r.Message : null)));
+        Assert.Equal(ddsBytes, File.ReadAllBytes(dds));
+    }
+
     [Fact]
     public void UsingTheSourceRebuildsTheDdsFromIt()
     {
