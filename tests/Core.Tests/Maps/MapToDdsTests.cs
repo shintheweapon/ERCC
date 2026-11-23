@@ -366,12 +366,13 @@ public sealed class MapToDdsTests : IDisposable
     }
 
     [Fact]
-    public void AnImageNamedDirectlyIsKeptAndOneNameInTwoFoldersGivesTheFirst()
+    public void AnImageNamedDirectlyIsKeptAndOneNameInTwoFoldersGivesBoth()
     {
+        // Since the 2026-11-23 review (finding 2): every file, whatever its name; before, only the first.
         string named = Touch(@"q\anything.png");
         string first = Touch(@"r\a\X_n.png");
-        Touch(@"r\b\X_n.png");
+        string second = Touch(@"r\b\X_n.png");
         Assert.Equal(new[] { named }, FileDiscovery.NormalMapImages(new[] { named }));
-        Assert.Equal(new[] { first }, FileDiscovery.NormalMapImages(new[] { Path.Combine(folder, "r") }));
+        Assert.Equal(new[] { first, second }, FileDiscovery.NormalMapImages(new[] { Path.Combine(folder, "r") }));
     }
 }

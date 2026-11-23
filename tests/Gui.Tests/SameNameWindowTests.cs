@@ -149,6 +149,20 @@ public sealed class SameNameWindowTests : IDisposable
         window.Close();
     });
 
+    /// <summary>One drop of a folder holding two same-named files lists both (2026-11-23 review, finding 2).</summary>
+    [Fact]
+    public void OneDropWithTwoSameNamedFilesListsBothWithTheirFolders() => Sta.Run(async () =>
+    {
+        string top = Folder("top"), a = Folder(@"top\a"), b = Folder(@"top\b");
+        FixWindowTests.WriteFlver(Path.Combine(a, "part.flver"));
+        FixWindowTests.WriteFlver(Path.Combine(b, "part.flver"), reverse: false);
+        var window = Shown(new FlverResultSource());
+        await window.CheckAsync(new[] { top });
+        Assert.Equal(new[] { $"part.flver ({a})", $"part.flver ({b})" }, Headers(window));
+        Assert.Empty(messages);
+        window.Close();
+    });
+
     [Fact]
     public void AnUnseenVersionTickedForOneFileFixesThatFileOnly() => Sta.Run(async () =>
     {

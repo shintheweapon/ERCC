@@ -147,6 +147,29 @@ public sealed class MapFixCliTests : MapCliRun
     (string Dds, string Image) Pair(MapImage dds, MapImage image, string sub = "pair", int channels = 3, int bits = 8) =>
         (Write($@"{sub}\a_n.dds", Dds32(dds)), Write($@"{sub}\a_n.png", Png(image, channels, bits)));
 
+    /// <summary>Same-named maps from two folders are both fixed, each named with its folder (2026-11-23 review, finding 2).</summary>
+    [Fact]
+    public void TwoSameNamedMapsInTwoFoldersAreBothNamedByTheirFolders()
+    {
+        string first = WrongDds(@"q1\a_n.dds"), second = WrongDds(@"q2\a_n.dds");
+        var (_, output, err) = Run("fix", Path.Combine(folder, "q1"), Path.Combine(folder, "q2"), "--select", "all", "--confirm-layout", "--dds-only", "--dry-run");
+        var lines = Lines(output);
+        Assert.True(lines.Contains($"a_n.dds ({Path.Combine(folder, "q1")})") && lines.Contains($"a_n.dds ({Path.Combine(folder, "q2")})"), output + err);
+        Assert.Equal(2, lines.Count(l => l.Contains("would fix: flipped the green channel back to DirectX")));
+        Assert.True(File.Exists(first) && File.Exists(second));
+    }
+
+    [Fact]
+    public void TwoSameNamedPairsAreNamedByTheirFoldersSourcesToo()
+    {
+        var (dds1, image1) = Pair(Wrong(Directx()), Wrong(Directx(levels: 1)), sub: "p1");
+        var (dds2, image2) = Pair(Wrong(Directx()), Wrong(Directx(levels: 1)), sub: "p2");
+        var (_, output, err) = Run("fix", dds1, dds2, "--source", dds1, image1, "--source", dds2, image2, "--select", "all", "--confirm-layout", "--dry-run");
+        var lines = Lines(output);
+        foreach (var path in new[] { dds1, dds2, image1, image2 })
+            Assert.True(lines.Contains($"{Path.GetFileName(path)} ({Path.GetDirectoryName(path)})"), path + Environment.NewLine + output + err);
+    }
+
     [Fact]
     public void APairThatAgreesIsFixedBoth()
     {
@@ -241,13 +264,13 @@ public sealed class MapFixCliTests : MapCliRun
     }
 
     [Fact]
-    public void OneNameInTwoFoldersFixesTheFirstInSortedOrder()
+    public void OneNameInTwoFoldersFixesBoth()
     {
+        // Since the 2026-11-23 review (finding 2): every file is fixed, whatever its name; before, only the first.
         string first = WrongDds(@"r\a\x_n.dds"), second = WrongDds(@"r\b\x_n.dds");
-        var before = File.ReadAllBytes(second);
         Run("fix", Path.Combine(folder, "r"), "--select", "all", "--confirm-layout", "--dds-only");
         Assert.Equal(Dds32(Directx()), File.ReadAllBytes(first));
-        Assert.Equal(before, File.ReadAllBytes(second));
+        Assert.Equal(Dds32(Directx()), File.ReadAllBytes(second));
     }
 
     [Fact]

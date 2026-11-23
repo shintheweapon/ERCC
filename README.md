@@ -77,8 +77,8 @@ window larger to see more.
   among the rows the filters show ([`docs/CHECKS.md`](docs/CHECKS.md#select-buttons)). The row wraps onto more lines
   in a narrow window. Each tab's own buttons (Fix selected; on the Normal maps tab also Pick source image..., Lit
   preview and Save selected as DDS) are on the row above the tick count.
-- Files with the same name from different folders (from two drops or two Add files) are both listed, each with its
-  folder after its name, for example `part.flver (<folder>)`.
+- Files with the same name from different folders are all listed, whether they come in one drop or folder or in
+  several, each with its folder after its name, for example `part.flver (<folder>)`.
 - Fix selected fixes the ticked rows, in the files they belong to. It first shows what would change, in parts:
   - will be fixed;
   - files at a FLVER version not seen in the game's own files, each fixed only if you tick it there;
@@ -165,8 +165,11 @@ ercc to-dds <images or folders>... [--texconv <path>] [--confirm-layout] [--conf
             [--memory-limit 2|4|8|16|32|unlimited]
 ```
 
-- Folders are searched for `.flver` files, including subfolders, except `_backup` folders, where backups go; of files
-  with the same name, the first in sorted order is checked. A file named directly is checked wherever it is.
+- Folders are searched for `.flver` files, including subfolders, except `_backup` folders, where backups go. Every
+  file found is checked, also files with the same name in different folders; each of those is named with its folder
+  after its name, for example `part.flver (<folder>)`, in the text and in the JSON's `file`. A file named directly is
+  checked wherever it is. The same file given twice (named directly and found in its folder, for example) is checked
+  once.
 - A file named directly whose type `check` and `fix` don't take (any file but `.flver`, `.dds`, `.png`, `.tga`, `.tif`
   and `.tiff`) gets one line on standard error, "Not supported: the tool checks .flver files and normal maps in DDS,
   PNG, TGA or TIF format.", the other files are checked, and the exit code is 2. Files of other types in a folder are

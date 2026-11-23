@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Files with the same name in different folders are all checked when they come in one drop, one folder or one
+  `ercc` run; before, only the first in sorted order was, also for files named directly. `ercc` names each of them
+  with its folder after its name, as the window does, in its text and in the JSON's `file`. The same file given twice
+  is still checked once.
 - The Detail column and `ercc`'s report say angles in degrees with the cosine in brackets, and explain the
   W, NormalW, layout and tilt figures in plainer words; the JSON keeps its numbers, and its detail text takes the new
   English wording.

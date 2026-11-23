@@ -106,13 +106,13 @@ public sealed class CliTests : IDisposable
     public void AFolderWithoutFlversExitsTwo() => Assert.Equal(CliApp.Error, Run("check", folder).Code);
 
     [Fact]
-    public void FoldersAreSearchedRecursivelyOnePerName()
+    public void FoldersAreSearchedRecursivelyForEveryFile()
     {
         WriteFlver("a/X.flver");
         WriteFlver("b/x.flver");
         WriteFlver("b/c/Y.flver");
         var names = FileDiscovery.FlverFiles(new[] { folder }).Select(p => Path.GetRelativePath(folder, p).Replace('\\', '/'));
-        Assert.Equal(new[] { "a/X.flver", "b/c/Y.flver" }, names);
+        Assert.Equal(new[] { "a/X.flver", "b/c/Y.flver", "b/x.flver" }, names);
     }
 
     [Fact]
