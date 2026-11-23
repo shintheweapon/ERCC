@@ -41,7 +41,7 @@ public class TextTests
     /// <summary>Every detail a fix gives (read from src/Core/Fixes), and the registry's own two.</summary>
     static readonly string[] FixDetails =
     {
-        "winding.fix_reversed", "winding.fix_already", "winding.fix_strip",
+        "winding.fix_reversed", "winding.fix_already", "winding.fix_strip", "winding.fix_undecided",
         "tangent.fix_rebuilt", "tangent.fix_already", "tangent.fix_no_tangents", "tangent.fix_no_uvs", "tangent.fix_no_triangles",
         "w_rule.fix_set", "w_rule.fix_already", "w_rule.fix_cloth", "w_rule.fix_no_tangents", "w_rule.fix_no_triangles",
         "cloth_w.fix_set", "cloth_w.fix_already", "cloth_w.fix_not_cloth", "cloth_w.fix_no_tangents",
@@ -67,8 +67,9 @@ public class TextTests
             .Concat(typeof(Core.Writing.FixKinds).GetFields().Select(f => $"fix.kind.{f.GetValue(null)}"))
             .ToList();
         // The kinds: 16 for FLVER fixes, 12 for the normal-map fixes (phase 5b; same_output in part 3), 2 for a file
-        // moved, deleted or changed during its fix (2026-11-23 review, finding 3).
-        Assert.Equal(20 + 5 + 3 + 16 + 12 + 2, keys.Count);
+        // moved, deleted or changed during its fix (2026-11-23 review, finding 3). The fix details: 21 since the winding
+        // fix's "undecided" (2026-11-23 review, bug 6).
+        Assert.Equal(21 + 5 + 3 + 16 + 12 + 2, keys.Count);
         Assert.All(keys, k => Assert.True(english.ContainsKey(k), k));
         // The fixes give no detail outside the list: each one run on a mesh it changes, and on one it can't fix.
         var flver = FixTests.ToFlver(SoulsFormats.FLVER.LayoutType.Float4, CheckTests.Quad(reverse: true, tangent: new System.Numerics.Vector4(1, 0, 0, -1), normalW: 5));
@@ -141,6 +142,15 @@ public class TextTests
         var noNormalW = mesh with { NormalW = Array.Empty<int>() };
         var results = CheckRegistry.Run(new Core.Flver.FlverView("t", 0, new[] { mesh, CheckTests.Quad(useBoneWeights: false), noNormalW }));
         Assert.All(results, r => Assert.True(english.ContainsKey(r.DetailKey), r.DetailKey));
+    }
+
+    /// <summary>The winding fix's text for a mesh it can't decide, written out in both languages (2026-11-23 review, bug 6).</summary>
+    [Fact]
+    public void WindingUndecidedReadsInBothLanguages()
+    {
+        Assert.Equal("nothing reversed: as many counted triangles point each way, or none could be counted",
+            Text.Get("winding.fix_undecided", Text.English));
+        Assert.Equal("未反转：计数的三角形两个方向一样多，或没有可计数的三角形", Text.Get("winding.fix_undecided", Text.Chinese));
     }
 
     /// <summary>The NormalW row of a mesh that stores no NormalW, written out in both languages (2026-11-23 review, bug 11).</summary>

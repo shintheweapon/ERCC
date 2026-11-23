@@ -190,6 +190,7 @@
   <data name="winding.fix_reversed" xml:space="preserve"><value>reversed the winding order (face sets: {face_sets}, triangles: {triangles})</value></data>
   <data name="winding.fix_already" xml:space="preserve"><value>the winding order already follows the convention</value></data>
   <data name="winding.fix_strip" xml:space="preserve"><value>a face set that needs reversing is a triangle strip</value></data>
+  <data name="winding.fix_undecided" xml:space="preserve"><value>nothing reversed: as many counted triangles point each way, or none could be counted</value></data>
   <data name="winding.fix_no_mesh" xml:space="preserve"><value>the file has no such mesh</value></data>
   <data name="tangent.fix_rebuilt" xml:space="preserve"><value>rebuilt the tangents along +V (vertices changed: {vertices}, kept: {kept}, second tangents changed: {second})</value></data>
   <data name="tangent.fix_already" xml:space="preserve"><value>the tangents already lie along +V</value></data>

@@ -148,19 +148,71 @@ public class FixTests
         Assert.Empty(Changed(before, Snapshot(flver)));
     }
 
-    [Fact]
-    public void WindingJudgesEachLevelOfDetailOnItsOwn()
+    // One decision per mesh (2026-11-23 review, bug 6, the user's choice): the check's count over the most detailed
+    // face sets without motion blur decides, and every face set of the mesh goes with it. The quad's vertices are
+    // 0 1 2 3; (0, 1, 2) and (0, 2, 3) point against the -Z normals (the game's way), (0, 2, 1) and (0, 3, 2) with them.
+
+    /// <summary>A quad's mesh with the given face sets: (level of detail, motion blur, indices).</summary>
+    static MeshView QuadWith(params (int Lod, bool Blur, int[] Indices)[] sets) => CheckTests.Quad() with
     {
-        var good = CheckTests.Quad();
-        var bad = CheckTests.Quad(reverse: true);
-        var view = good with
-        {
-            FaceSets = new[] { good.FaceSets[0], new FaceSetView(new FaceSetKind(1, false), true, bad.FaceSets[0].Triangles) },
-        };
-        var flver = ToFlver(view);
+        FaceSets = sets.Select(s => new FaceSetView(new FaceSetKind(s.Lod, s.Blur), true, s.Indices)).ToArray(),
+    };
+
+    static string[] Indices(FLVER2 flver) => flver.Meshes[0].FaceSets.Select(f => string.Join(",", f.Indices)).ToArray();
+
+    [Fact]
+    public void WindingReversesEveryFaceSetOfAMeshWoundTheOtherWay()
+    {
+        var flver = ToFlver(QuadWith(
+            (0, false, new[] { 0, 2, 1, 0, 3, 2 }),   // counted: both with the normals
+            (1, false, new[] { 0, 2, 1, 0, 1, 2 }),   // tied
+            (2, false, new[] { 0, 0, 1 }),            // a repeated corner: nothing countable
+            (0, true, new[] { 0, 2, 1 })));           // motion blur
+        var outcome = Fix("winding", flver);
+        Assert.Equal((FixStatus.Changed, "winding.fix_reversed"), (outcome.Status, outcome.DetailKey));
+        Assert.Equal(new[] { "0,1,2,0,2,3", "0,1,2,0,2,1", "0,1,0", "0,1,2" }, Indices(flver));
+        Assert.Equal((4.0, 6.0), (outcome.Numbers["face_sets"], outcome.Numbers["triangles"]));
+        Assert.Equal(Verdict.Pass, Checked(new WindingCheck(), flver).Verdict);
+    }
+
+    [Fact]
+    public void WindingLeavesAMeshWhoseCountedTrianglesAreRightAlone()
+    {
+        // Replaces "each level of detail judged on its own": a lower set pointing the other way follows the mesh.
+        var flver = ToFlver(QuadWith((0, false, new[] { 0, 1, 2, 0, 2, 3 }), (1, false, new[] { 0, 2, 1, 0, 3, 2 })));
         var before = Snapshot(flver);
-        Assert.Equal(FixStatus.Changed, Fix("winding", flver).Status);
-        Assert.Equal(new[] { "m0.fs1.indices" }, Changed(before, Snapshot(flver)));
+        var outcome = Fix("winding", flver);
+        Assert.Equal((FixStatus.Unchanged, "winding.fix_already"), (outcome.Status, outcome.DetailKey));
+        Assert.Empty(Changed(before, Snapshot(flver)));
+    }
+
+    [Theory]
+    [InlineData(new[] { 0, 2, 1, 0, 1, 2 })]   // one counted triangle each way
+    [InlineData(new[] { 0, 0, 1, 1, 1, 2 })]   // every triangle with a repeated corner: nothing counted
+    public void WindingOnAnUndecidedMeshReversesNothingAndSaysWhy(int[] counted)
+    {
+        var flver = ToFlver(QuadWith((0, false, counted), (1, false, new[] { 0, 2, 1, 0, 3, 2 })));
+        var before = Snapshot(flver);
+        var outcome = Fix("winding", flver);
+        Assert.Equal((FixStatus.Unchanged, "winding.fix_undecided"), (outcome.Status, outcome.DetailKey));
+        Assert.Empty(Changed(before, Snapshot(flver)));
+    }
+
+    [Fact]
+    public void WindingOnAMeshWithAStripAnywhereIsNotFixable()
+    {
+        var flver = ToFlver(QuadWith((0, false, new[] { 0, 2, 1, 0, 3, 2 }), (1, false, new[] { 0, 1, 2, 0, 2, 3 })));
+        // The lower set as a strip, 0 1 3 2: it unrolls into triangles against the normals, so on its own it needed
+        // no reversing; reversing the mesh needs it reversed too.
+        flver.Meshes[0].FaceSets[1].TriangleStrip = true;
+        flver.Meshes[0].FaceSets[1].Indices = new List<int> { 0, 1, 3, 2 };
+        var strip = FlverSource.MeshOf(flver, 0);
+        var lower = strip.FaceSets[1].Triangles;
+        Assert.All(Enumerable.Range(0, lower.Count / 3), t => Assert.Equal(-1, WindingCheck.TriangleWinding(strip, lower[3 * t], lower[3 * t + 1], lower[3 * t + 2])));
+        var before = Snapshot(flver);
+        var outcome = Fix("winding", flver);
+        Assert.Equal((FixStatus.NotFixable, "winding.fix_strip"), (outcome.Status, outcome.DetailKey));
+        Assert.Empty(Changed(before, Snapshot(flver)));
     }
 
     [Fact]
