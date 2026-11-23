@@ -19,17 +19,17 @@
   <data name="confidence.high" xml:space="preserve"><value>High</value></data>
   <data name="confidence.medium" xml:space="preserve"><value>Medium</value></data>
   <data name="confidence.low" xml:space="preserve"><value>Low</value></data>
-  <data name="winding.share" xml:space="preserve"><value>{held} of {counted} counted triangle(s) against the normals ({share%}); {skipped} skipped</value></data>
+  <data name="winding.share" xml:space="preserve"><value>{held} of {counted} counted triangle(s) are wound as on the game's own meshes ({share%}); {skipped} skipped</value></data>
   <data name="winding.none" xml:space="preserve"><value>no triangle could be counted ({skipped} skipped)</value></data>
-  <data name="tangent.median" xml:space="preserve"><value>median cosine between T and +V is {median} over {counted} corner(s)</value></data>
+  <data name="tangent.median" xml:space="preserve"><value>median angle between the tangent and the texture's down direction (+V): {median:acos}° (cosine {median}), over {counted} triangle corner(s)</value></data>
   <data name="tangent.none" xml:space="preserve"><value>no corner has a tangent, a UV and a triangle</value></data>
-  <data name="w_rule.share" xml:space="preserve"><value>W follows the W rule on {held} of {counted} corner(s) ({share%})</value></data>
-  <data name="w_rule.not_unit" xml:space="preserve"><value>W is not +1 or -1 on {not_unit} of {counted} corner(s)</value></data>
+  <data name="w_rule.share" xml:space="preserve"><value>the tangent's W (the sign that sets the bitangent's direction) follows the game's W rule on {held} of {counted} triangle corner(s) ({share%})</value></data>
+  <data name="w_rule.not_unit" xml:space="preserve"><value>the tangent's W is not +1 or -1 on {not_unit} of {counted} triangle corner(s); the game's meshes use only +1 and -1</value></data>
   <data name="w_rule.none" xml:space="preserve"><value>no corner has a tangent, a UV and a triangle</value></data>
-  <data name="cloth_w.share" xml:space="preserve"><value>W = -1 on {held} of {counted} corner(s) ({share%})</value></data>
+  <data name="cloth_w.share" xml:space="preserve"><value>the tangent's W is -1, as on the game's _cloth meshes, on {held} of {counted} triangle corner(s) ({share%})</value></data>
   <data name="cloth_w.none" xml:space="preserve"><value>no corner has a tangent, a UV and a triangle</value></data>
-  <data name="normal_w.zero" xml:space="preserve"><value>NormalW is 0 on {held} of {counted} vertices ({share%})</value></data>
-  <data name="normal_w.unweighted" xml:space="preserve"><value>no bone weights: NormalW {min} to {max}, {values} value(s)</value></data>
+  <data name="normal_w.zero" xml:space="preserve"><value>NormalW (the normal's fourth value) is 0 on {held} of {counted} vertices ({share%}), as on the game's meshes with bone weights</value></data>
+  <data name="normal_w.unweighted" xml:space="preserve"><value>no bone weights (UseBoneWeights off): NormalW runs from {min} to {max}, {values} different value(s)</value></data>
   <data name="use_bone_weights.on" xml:space="preserve"><value>on</value></data>
   <data name="use_bone_weights.off" xml:space="preserve"><value>off</value></data>
   <data name="culling.on" xml:space="preserve"><value>on</value></data>
@@ -232,7 +232,7 @@
 {list}</value></data>
   <data name="gui.status.crash" xml:space="preserve"><value>Stopped: something went wrong.</value></data>
   <data name="check.data_left_out" xml:space="preserve"><value>Data left out</value></data>
-  <data name="data_left_out.counts" xml:space="preserve"><value>left out of the checks: {face_sets} face set(s) with an index past the vertex list; {triangles} triangle(s) in them or on one of {vertices} vertices with a value that isn't a finite number; fixes skip this mesh</value></data>
+  <data name="data_left_out.counts" xml:space="preserve"><value>left out of the checks: {face_sets} face set(s) with an index past the vertex list; {triangles} triangle(s) in them or on one of {vertices} vertices with a broken value (NaN or infinity); fixes skip this mesh</value></data>
   <data name="fix.data_left_out" xml:space="preserve"><value>the mesh has data left out of the checks</value></data>
   <data name="check.version" xml:space="preserve"><value>FLVER version</value></data>
   <data name="version.unseen" xml:space="preserve"><value>0x{version:X}: not a version seen in Elden Ring's own files (0x2001A, 0x20014); fixes ask first</value></data>
@@ -281,21 +281,21 @@
   <data name="check.layout" xml:space="preserve"><value>Normal-map layout</value></data>
   <data name="check.dds_format" xml:space="preserve"><value>Texture format</value></data>
   <data name="check.normal_like" xml:space="preserve"><value>Looks like a normal map</value></data>
-  <data name="layout.directx" xml:space="preserve"><value>reads as DirectX (green along +V): DirectX pairing {directx}, swapped {swapped}; {agree%} of {tiles} tile(s) agree</value></data>
-  <data name="layout.green_inverted" xml:space="preserve"><value>reads as green inverted (as OpenGL maps are): DirectX pairing {directx}, swapped {swapped}; {agree%} of {tiles} tile(s) agree; some of the game's own maps read this way too</value></data>
-  <data name="layout.swapped" xml:space="preserve"><value>reads as red and green swapped: DirectX pairing {directx}, swapped {swapped}; {agree%} of {tiles} tile(s) agree; some of the game's own maps read this way too</value></data>
-  <data name="layout.swapped_inverted" xml:space="preserve"><value>reads as red and green swapped, and inverted: DirectX pairing {directx}, swapped {swapped}; {agree%} of {tiles} tile(s) agree; some of the game's own maps read this way too</value></data>
-  <data name="layout.tie" xml:space="preserve"><value>red and green can't tell the layouts apart (they move alike, so both pairings give {directx}); not tested</value></data>
+  <data name="layout.directx" xml:space="preserve"><value>reads as DirectX, the game's layout (green along +V): DirectX fit {directx}, red-green swapped fit {swapped} (correlations from -1 to 1; the stronger one gives the layout, and a minus sign on it means green is inverted); {agree%} of {tiles} tile(s) agree</value></data>
+  <data name="layout.green_inverted" xml:space="preserve"><value>reads as green inverted (as OpenGL maps are): DirectX fit {directx}, red-green swapped fit {swapped} (correlations from -1 to 1; the stronger one gives the layout, and a minus sign on it means green is inverted); {agree%} of {tiles} tile(s) agree; some of the game's own maps read this way too</value></data>
+  <data name="layout.swapped" xml:space="preserve"><value>reads as red and green swapped: DirectX fit {directx}, red-green swapped fit {swapped} (correlations from -1 to 1; the stronger one gives the layout, and a minus sign on it means green is inverted); {agree%} of {tiles} tile(s) agree; some of the game's own maps read this way too</value></data>
+  <data name="layout.swapped_inverted" xml:space="preserve"><value>reads as red and green swapped, and inverted: DirectX fit {directx}, red-green swapped fit {swapped} (correlations from -1 to 1; the stronger one gives the layout, and a minus sign on it means green is inverted); {agree%} of {tiles} tile(s) agree; some of the game's own maps read this way too</value></data>
+  <data name="layout.tie" xml:space="preserve"><value>red and green change together, so the layout can't be told (both pairings give {directx}); not tested</value></data>
   <data name="layout.untestable" xml:space="preserve"><value>too flat to test ({tiles} tile(s) with detail)</value></data>
   <data name="dds_format.dds" xml:space="preserve"><value>{format}</value></data>
   <data name="dds_format.srgb" xml:space="preserve"><value>{format}: stored as sRGB, which the game likely reads through a gamma curve (not verified in game); the checks read the values as stored</value></data>
   <data name="dds_format.signed" xml:space="preserve"><value>{format}: a signed format, not supported; the other checks were not run</value></data>
   <data name="dds_format.image" xml:space="preserve"><value>{type} image, {bits} bits per channel ({format})</value></data>
   <data name="dds_format.image_format" xml:space="preserve"><value>{type} image ({format})</value></data>
-  <data name="normal_like.yes" xml:space="preserve"><value>red-green correlation {correlation}, mean tilt {tilt}</value></data>
-  <data name="normal_like.flat" xml:space="preserve"><value>flat: mean tilt {tilt}</value></data>
-  <data name="normal_like.colour" xml:space="preserve"><value>may not be a normal map: red and green move together (correlation {correlation}, mean tilt {tilt}), as in a colour or mask texture</value></data>
-  <data name="normal_like.one_flat" xml:space="preserve"><value>may not be a normal map: red or green doesn't vary (mean tilt {tilt}), as in a mask texture</value></data>
+  <data name="normal_like.yes" xml:space="preserve"><value>red-green correlation {correlation} (near 1 when red and green change together, as in a colour map); the surface leans about {tilt:asin}° on average (tilt {tilt})</value></data>
+  <data name="normal_like.flat" xml:space="preserve"><value>flat: the surface leans about {tilt:asin}° on average (tilt {tilt})</value></data>
+  <data name="normal_like.colour" xml:space="preserve"><value>may not be a normal map: red and green change together (correlation {correlation}), as in a colour or mask texture; the surface leans about {tilt:asin}° on average (tilt {tilt})</value></data>
+  <data name="normal_like.one_flat" xml:space="preserve"><value>may not be a normal map: red or green doesn't change, as in a mask texture; the surface leans about {tilt:asin}° on average (tilt {tilt})</value></data>
   <data name="fix.kind.out_of_memory" xml:space="preserve"><value>it needs more memory than the memory limit; the file is unchanged; a higher limit may help</value></data>
   <data name="fix.kind.verify_failed" xml:space="preserve"><value>the fixed file didn't read back the same; the file is unchanged</value></data>
   <data name="fix.kind.bad_source" xml:space="preserve"><value>the source image is the DDS itself, or isn't a PNG, TGA or TIF</value></data>

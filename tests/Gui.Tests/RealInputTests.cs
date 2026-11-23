@@ -484,13 +484,18 @@ public sealed class RealInputTests(ITestOutputHelper output) : IDisposable
         };
         foreach (var (kind, entry) in kinds)
         {
+            window.Grid.UpdateLayout();
+            double before = scroller.ExtentWidth;
+            output.WriteLine($"{kind}: before the selection, extent {before:F1}, viewport {scroller.ViewportWidth:F1}");
             Select(window, entry);
             AssertDarkSelection(window, LookOf(window, entry), kind);
             // Every other row shown, headers included, has no bar.
             foreach (var row in RealMouse.FindAll<DataGridRow>(window.Grid).Where(r => r.DataContext != entry))
                 Assert.True(LookOf(row).Bar < BarWidth, $"{kind}: a bar on an unselected row");
-            // The bar doesn't widen the row: no horizontal scroll bar appears (a border on the row itself did that).
-            Assert.True(scroller.ComputedHorizontalScrollBarVisibility != Visibility.Visible, $"{kind}: the selection made the list scroll sideways");
+            // The bar doesn't widen the row (a border on the row itself did that): the list is as wide as before the
+            // selection. The list may scroll sideways already, since its columns fit their text (round 3).
+            window.Grid.UpdateLayout();
+            Assert.True(Math.Abs(scroller.ExtentWidth - before) < 0.5, $"{kind}: the selection widened the list from {before:F1} to {scroller.ExtentWidth:F1}");
         }
         window.Close();
     });

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The Detail column and `ercc`'s report say angles in degrees with the cosine in brackets, and explain the
+  W, NormalW, layout and tilt figures in plainer words; the JSON keeps its numbers, and its detail text takes the new
+  English wording.
 - In Chinese, the window's title shows the app's Chinese name, 法环约定检查器（ERCC）.
 - The lit preview's zoom note is under the pictures, centred, where the zooming happens; it was the last note at the
   bottom.
