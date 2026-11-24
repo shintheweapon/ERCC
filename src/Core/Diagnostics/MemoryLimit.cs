@@ -3,9 +3,10 @@ namespace ERConventionChecker.Core.Diagnostics;
 /// <summary>
 /// The memory limit of the process: the most memory its garbage-collected heap may hold (the runtime's
 /// GCHeapHardLimit). A file that needs more runs out of memory, which the per-file guards turn into that file's error
-/// (<see cref="Flver.ReadErrorKind.OutOfMemory"/>), so one file can't take the computer's memory. The window and
-/// <c>ercc</c> apply the saved setting (<see cref="Settings.AppSettings.MemoryLimitGb"/>) when they start, and nothing
-/// else changes it.
+/// (<see cref="Flver.ReadErrorKind.OutOfMemory"/>), so one file can't take the computer's memory. <c>ercc</c> applies
+/// the saved setting (<see cref="Settings.AppSettings.MemoryLimitGb"/>) when it starts, or its --memory-limit in place
+/// of it. The window applies the saved setting when it starts, and asks for a new one when Settings changes it; the
+/// runtime may refuse a lower one while the app holds a lot.
 /// </summary>
 public static class MemoryLimit
 {
