@@ -129,7 +129,7 @@ public static class CliApp
         }
         if (inputs.Count == 0)
             return Usage(error, culture);
-        if (ReportMissing(inputs, error, culture) || ReportMissingTexconv(mapOptions.Texconv, error, culture))
+        if (ReportMissing(inputs, error, culture))
             return Error;
         var kinds = InputFiles.Split(inputs);
         bool unsupported = ReportUnsupported(kinds.Unsupported, "files.not_supported", error, culture);
@@ -140,6 +140,10 @@ public static class CliApp
             error.WriteLine(Text.Get("cli.no_check_files", culture));
             return Error;
         }
+        // Only maps use texconv: a --texconv that names no file stops a run with maps, before anything is checked, and
+        // is ignored by one with FLVER files only (2026-11-23 review, bug 13).
+        if (maps.Count > 0 && ReportMissingTexconv(mapOptions.Texconv, error, culture))
+            return Error;
         var (texconv, noTexconv) = Texconv(mapOptions.TexconvPath(settings), mapOptions.Times);
         // Same-named files from different folders are told apart by their folders, in the text, the JSON and the logs.
         var labels = FileLabels.For(files.Concat(maps), culture);

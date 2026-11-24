@@ -83,7 +83,7 @@ static class FixCommand
         bool takeMaps = checks == null || checks.Any(MapChecks.Contains);
         if (inputs.Count == 0 || !flags.Valid() || (!takeMaps && flags.Any))
             return CliApp.Usage(error, culture);
-        if (CliApp.ReportMissing(inputs, error, culture) || CliApp.ReportMissingTexconv(maps.Texconv, error, culture))
+        if (CliApp.ReportMissing(inputs, error, culture))
             return CliApp.Error;
         var kinds = InputFiles.Split(inputs);
         bool unsupported = CliApp.ReportUnsupported(kinds.Unsupported, "files.not_supported", error, culture);
@@ -94,6 +94,10 @@ static class FixCommand
             error.WriteLine(Text.Get(takeMaps ? "cli.no_check_files" : "cli.no_files", culture));
             return CliApp.Error;
         }
+        // Only maps use texconv: a --texconv that names no file stops a run with maps, before anything is fixed, and is
+        // ignored by one with FLVER files only (2026-11-23 review, bug 13).
+        if (mapFiles.Count > 0 && CliApp.ReportMissingTexconv(maps.Texconv, error, culture))
+            return CliApp.Error;
 
         var runner = new FixRunner(new DiskFileSystem(), DateTime.Now);
         var log = new CrashLog(settings.CrashLogFolder);

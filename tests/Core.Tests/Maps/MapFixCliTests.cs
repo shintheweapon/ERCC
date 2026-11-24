@@ -181,6 +181,31 @@ public sealed class MapFixCliTests : MapCliRun
         Assert.True(lines.IndexOf("a_n.png") >= 0 && lines.IndexOf("a_n.png") < lines.IndexOf("a_n.dds"), output);
     }
 
+    /// <summary>
+    /// A source image that can't be used gets its line with the reason, and the DDS its own line naming it; both are
+    /// counted as not fixed (2026-11-23 review, bug 8). Before, the DDS had no line.
+    /// </summary>
+    [Fact]
+    public void ADdsWhoseSourceCantBeUsedHasItsOwnLine()
+    {
+        var (dds, image) = Pair(Wrong(Directx()), Wrong(Directx(levels: 1)));
+        File.SetAttributes(image, FileAttributes.ReadOnly);
+        try
+        {
+            var (code, output, _) = Run("fix", dds, "--source", dds, image, "--select", "all", "--confirm-layout");
+            Assert.Equal(CliApp.Error, code);
+            var lines = Lines(output);
+            Assert.Equal("  not fixed: the file is read-only (the file is read-only)", lines[lines.IndexOf("a_n.png") + 1]);
+            Assert.Equal("  not fixed: its source image can't be used (a_n.png)", lines[lines.IndexOf("a_n.dds") + 1]);
+            Assert.Contains("2 file(s): 0 fixed, 0 with nothing to change, 2 not fixed", output);
+            Assert.Empty(Backups());
+        }
+        finally
+        {
+            File.SetAttributes(image, FileAttributes.Normal);
+        }
+    }
+
     [Fact]
     public void APairThatDiffersIsRefusedWithEveryDifferenceAndTheChoice()
     {
@@ -209,6 +234,29 @@ public sealed class MapFixCliTests : MapCliRun
         var lines = Lines(useSource.Out);
         Assert.Equal("  nothing to change", lines[lines.IndexOf("a_n.png") + 1]);
         Assert.Contains("fixed: flipped the green channel back to DirectX", lines[lines.IndexOf("a_n.dds") + 1]);
+    }
+
+    /// <summary>
+    /// Using the DDS fixes it when its source image is read-only: the image isn't written (2026-11-23 review, bug 1).
+    /// Before, the run refused the pair because the image was read-only.
+    /// </summary>
+    [Fact]
+    public void UsingTheDdsFixesItWhenTheSourceIsReadOnly()
+    {
+        var (dds, image) = Pair(Wrong(Directx()), Directx(levels: 1));
+        File.SetAttributes(image, FileAttributes.ReadOnly);
+        try
+        {
+            var (code, output, _) = Run("fix", dds, "--source", dds, image, "--use-dds", dds, "--select", "all", "--confirm-layout");
+            Assert.True(code != CliApp.Error, output);
+            Assert.DoesNotContain("read-only", output);
+            var lines = Lines(output);
+            Assert.Contains("fixed: flipped the green channel back to DirectX", lines[lines.IndexOf("a_n.dds") + 1]);
+        }
+        finally
+        {
+            File.SetAttributes(image, FileAttributes.Normal);
+        }
     }
 
     [Fact]

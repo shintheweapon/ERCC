@@ -66,10 +66,10 @@ public class TextTests
             .Concat(new[] { "culling.fix_none", "use_bone_weights.fix_none", Core.Fixes.FixRegistry.DataLeftOutKey })
             .Concat(typeof(Core.Writing.FixKinds).GetFields().Select(f => $"fix.kind.{f.GetValue(null)}"))
             .ToList();
-        // The kinds: 16 for FLVER fixes, 12 for the normal-map fixes (phase 5b; same_output in part 3), 2 for a file
-        // moved, deleted or changed during its fix (2026-11-23 review, finding 3). The fix details: 21 since the winding
-        // fix's "undecided" (2026-11-23 review, bug 6).
-        Assert.Equal(21 + 5 + 3 + 16 + 12 + 2, keys.Count);
+        // The kinds: 16 for FLVER fixes, 13 for the normal-map fixes (phase 5b; same_output in part 3; source_unusable,
+        // 2026-11-23 review, bug 8), 2 for a file moved, deleted or changed during its fix (2026-11-23 review, finding
+        // 3). The fix details: 21 since the winding fix's "undecided" (2026-11-23 review, bug 6).
+        Assert.Equal(21 + 5 + 3 + 16 + 13 + 2, keys.Count);
         Assert.All(keys, k => Assert.True(english.ContainsKey(k), k));
         // The fixes give no detail outside the list: each one run on a mesh it changes, and on one it can't fix.
         var flver = FixTests.ToFlver(SoulsFormats.FLVER.LayoutType.Float4, CheckTests.Quad(reverse: true, tangent: new System.Numerics.Vector4(1, 0, 0, -1), normalW: 5));
@@ -142,6 +142,14 @@ public class TextTests
         var noNormalW = mesh with { NormalW = Array.Empty<int>() };
         var results = CheckRegistry.Run(new Core.Flver.FlverView("t", 0, new[] { mesh, CheckTests.Quad(useBoneWeights: false), noNormalW }));
         Assert.All(results, r => Assert.True(english.ContainsKey(r.DetailKey), r.DetailKey));
+    }
+
+    /// <summary>The reason given for a DDS whose source image can't be used, in both languages (2026-11-23 review, bug 8).</summary>
+    [Fact]
+    public void SourceUnusableReadsInBothLanguages()
+    {
+        Assert.Equal("its source image can't be used", Text.Get("fix.kind.source_unusable", Text.English));
+        Assert.Equal("其源图像无法使用", Text.Get("fix.kind.source_unusable", Text.Chinese));
     }
 
     /// <summary>The winding fix's text for a mesh it can't decide, written out in both languages (2026-11-23 review, bug 6).</summary>

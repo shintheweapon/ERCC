@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- A `--texconv` that names no file stops `ercc check` and `ercc fix` only when the run has maps. A run with FLVER
+  files only doesn't use texconv and now goes ahead. Before, it stopped with exit code 2 before checking anything.
+
+- A texconv run that takes too long and that Windows won't let `ercc` or the window stop at once is still reported as
+  "texconv took over 5 minutes", and is ended when its run closes. Before, the refused stop was likely reported as
+  "something went wrong" with a crash log (not seen on a real run; a test makes the stop fail).
+
+- A TIF that stores its bits per sample as 32-bit values (a list of LONGs) is read right. Before, the list's offset
+  was read as the bits, so the image was refused as an image kind the fixes don't write.
+
+- When a DDS's source image can't be used (missing, changed since its check, too large, or read-only where the fix
+  would write it), the DDS is reported too: "its source image can't be used", with the image's name, beside the
+  image's own line. It is counted as not fixed, in `ercc` and in the window's message. Before, only the image was
+  reported.
+
+- A read-only source image no longer stops a DDS fix that doesn't write it: using the DDS, or a source that needs no
+  fix of its own. A read-only source that needs fixing is still left alone and reported as read-only.
+
 - The winding fix decides once per mesh, by the triangles its check counts: when they mostly point with the normals,
   every face set of the mesh is reversed, lower levels of detail and motion blur included; otherwise none is. A face
   set with as many triangles each way, or none to count, now goes with the rest. Before, each face set was judged on

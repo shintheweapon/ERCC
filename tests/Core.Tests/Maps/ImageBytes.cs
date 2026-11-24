@@ -122,30 +122,36 @@ static class ImageBytes
         return output.ToArray();
     }
 
-    /// <summary>An uncompressed little-endian TIF with 3 (RGB) or 4 (RGBA, unassociated alpha) channels at 8 bits, one strip.</summary>
-    public static byte[] Tif(int width, int height, int channels, Sample sample)
+    /// <summary>
+    /// An uncompressed little-endian TIF with 3 (RGB) or 4 (RGBA, unassociated alpha) channels at 8 bits, one strip.
+    /// With <paramref name="longValues"/>, BitsPerSample (one value per channel, stored at an offset), Photometric and
+    /// SamplesPerPixel (one value each, stored in the entry) are written as LONG, 4 bytes a value, as some writers do.
+    /// </summary>
+    public static byte[] Tif(int width, int height, int channels, Sample sample, bool longValues = false)
     {
         var data = new byte[width * height * channels];
         for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++)
                 for (int c = 0; c < channels; c++)
                     data[(y * width + x) * channels + c] = (byte)sample(x, y, c);
+        ushort small = longValues ? (ushort)4 : (ushort)3;
+        int bitsSize = longValues ? 4 : 2;
         var entries = new List<(ushort Tag, ushort Type, uint Count, uint Value)>
         {
             (256, 4, 1, (uint)width),
             (257, 4, 1, (uint)height),
-            (258, 3, (uint)channels, 0),
+            (258, small, (uint)channels, 0),
             (259, 3, 1, 1),
-            (262, 3, 1, 2),
+            (262, small, 1, 2),
             (273, 4, 1, 0),
-            (277, 3, 1, (uint)channels),
+            (277, small, 1, (uint)channels),
             (278, 4, 1, (uint)height),
             (279, 4, 1, (uint)data.Length),
             (284, 3, 1, 1),
         };
         if (channels == 4)
             entries.Add((338, 3, 1, 2));
-        int ifdAt = 8, ifdLength = 2 + entries.Count * 12 + 4, bitsAt = ifdAt + ifdLength, dataAt = bitsAt + channels * 2;
+        int ifdAt = 8, ifdLength = 2 + entries.Count * 12 + 4, bitsAt = ifdAt + ifdLength, dataAt = bitsAt + channels * bitsSize;
         var output = new byte[dataAt + data.Length];
         "II"u8.CopyTo(output);
         BinaryPrimitives.WriteUInt16LittleEndian(output.AsSpan(2), 42);
@@ -165,7 +171,10 @@ static class ImageBytes
                 BinaryPrimitives.WriteUInt32LittleEndian(output.AsSpan(at + 8), value);
         }
         for (int c = 0; c < channels; c++)
-            BinaryPrimitives.WriteUInt16LittleEndian(output.AsSpan(bitsAt + c * 2), 8);
+            if (longValues)
+                BinaryPrimitives.WriteUInt32LittleEndian(output.AsSpan(bitsAt + c * 4), 8);
+            else
+                BinaryPrimitives.WriteUInt16LittleEndian(output.AsSpan(bitsAt + c * 2), 8);
         data.CopyTo(output, dataAt);
         return output;
     }
