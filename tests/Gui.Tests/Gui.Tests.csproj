@@ -22,6 +22,8 @@
     <!-- The damaged copies of the malformed-file harness, shared with Core.Tests. -->
     <Compile Include="..\Core.Tests\Malformed\Damage.cs" Link="Malformed\Damage.cs" />
     <Compile Include="..\Core.Tests\ManualClock.cs" Link="ManualClock.cs" />
+    <!-- A folder with a subfolder the user can't list, for the folder search tests. -->
+    <Compile Include="..\Core.Tests\LockedFolder.cs" Link="LockedFolder.cs" />
     <!-- The exe's icon, read through Windows' resource functions. -->
     <Compile Include="..\Core.Tests\IconResource.cs" Link="IconResource.cs" />
   </ItemGroup>

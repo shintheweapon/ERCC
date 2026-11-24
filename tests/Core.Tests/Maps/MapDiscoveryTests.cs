@@ -30,6 +30,23 @@ public sealed class MapDiscoveryTests : IDisposable
         Assert.Equal(new[] { a, b }, FileDiscovery.NormalMapFiles(new[] { Path.Combine(folder, "p") }));
     }
 
+    /// <summary>
+    /// A folder holding a subfolder Windows won't list stops the search with an error naming the folder as given and
+    /// carrying the system's own error; before, the bare access error went on and was reported as a crash.
+    /// </summary>
+    [Fact]
+    public void AFolderWithASubfolderThatCantBeOpenedStopsTheSearch()
+    {
+        using var locked = new LockedFolder();
+        foreach (var search in new Func<IEnumerable<string>, List<string>>[] { FileDiscovery.NormalMapFiles, FileDiscovery.FlverFiles })
+        {
+            var e = Assert.Throws<FolderSearchException>(() => search(new[] { locked.Outer }));
+            Assert.Equal(locked.Outer, e.Folder);
+            Assert.Equal("outer", e.Name);
+            Assert.Equal(locked.Denied, Assert.IsType<UnauthorizedAccessException>(e.InnerException).Message);
+        }
+    }
+
     [Theory]
     [InlineData("x_n.dds")]
     [InlineData("x.png")]

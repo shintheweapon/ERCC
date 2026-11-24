@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A folder whose search hits a subfolder that can't be opened (access denied, or likely one removed during the
+  search) stops the run with a plain message naming the folder: "The folder <name> could not be searched: <the
+  system's message>". `ercc` exits with 2 and writes no crash log; the window keeps what was listed. Before, it was
+  reported as an unexpected error, with a crash log.
+
 - Settings are saved through a temporary file of their own each time, written to disk before it replaces the settings
   file, and removed if the save fails. Another program holding the old temporary name (`settings.json.tmp`) no longer
   stops the save.

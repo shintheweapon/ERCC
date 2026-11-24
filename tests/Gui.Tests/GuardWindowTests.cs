@@ -9,6 +9,7 @@ using ERConventionChecker.Core.Fixes;
 using ERConventionChecker.Core.Output;
 using ERConventionChecker.Core.Settings;
 using ERConventionChecker.Core.Writing;
+using ERConventionChecker.Tests;
 using SoulsFormats;
 using Xunit;
 
@@ -114,6 +115,29 @@ public sealed class GuardWindowTests : IDisposable
         source.Empty = false;
         await window.CheckAsync(samples.Files(outcomes));
         Assert.Single(messages);
+        Assert.True(window.CheckAgain.IsEnabled);
+    });
+
+    /// <summary>
+    /// A dropped folder that can't be searched is said plainly, with no crash log, and what was listed stays; before,
+    /// it showed as "Something went wrong" with a log.
+    /// </summary>
+    [Fact]
+    public void ADropOfAFolderThatCantBeSearchedSaysSoWithNoCrashLog() => Sta.Run(async () =>
+    {
+        using var locked = new LockedFolder();
+        var outcomes = Samples.Outcomes();
+        var log = new RecordingLog();
+        var messages = new List<string>();
+        var window = Window(new FixedSource(outcomes), log, messages);
+        await window.CheckAsync(samples.Files(outcomes));
+        int listed = window.Rows.Items.Count;
+        await window.CheckAsync(new[] { locked.Outer });
+        Assert.Equal("The folder outer could not be searched: " + locked.Denied, Assert.Single(messages));
+        Assert.Empty(log.Entries);
+        Assert.Equal("Stopped: a folder could not be searched.", window.StatusText);
+        Assert.False(window.IsChecking);
+        Assert.Equal(listed, window.Rows.Items.Count);
         Assert.True(window.CheckAgain.IsEnabled);
     });
 

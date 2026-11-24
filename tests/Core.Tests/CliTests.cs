@@ -23,6 +23,48 @@ public sealed class CliTests : IDisposable
         return (code, output.ToString(), error.ToString());
     }
 
+    /// <summary>Runs a command with its crash logs in a folder of the test's own, which it returns.</summary>
+    (int Code, string Out, string Err, string Logs) RunLogged(params string[] args)
+    {
+        string logs = Path.Combine(folder, "logs");
+        var output = new StringWriter();
+        var error = new StringWriter();
+        int code = CliApp.Run(args, output, error, CultureInfo.GetCultureInfo("en-GB"), new AppSettings { CrashLogFolder = logs });
+        return (code, output.ToString(), error.ToString(), logs);
+    }
+
+    static string[] LogsIn(string logs) => Directory.Exists(logs) ? Directory.GetFiles(logs) : Array.Empty<string>();
+
+    /// <summary>
+    /// A folder that can't be searched stops <c>check</c> with one plain line and exit 2, and writes no crash log;
+    /// before, it was "ercc stopped: something went wrong" with a log.
+    /// </summary>
+    [Fact]
+    public void CheckOnAFolderThatCantBeSearchedSaysSoWithNoCrashLog()
+    {
+        using var locked = new LockedFolder();
+        var (code, output, error, logs) = RunLogged("check", locked.Outer);
+        Assert.Equal("The folder outer could not be searched: " + locked.Denied + Environment.NewLine, error);
+        Assert.Equal(2, code);
+        Assert.Equal("", output);
+        Assert.Empty(LogsIn(logs));
+    }
+
+    /// <summary><c>fix</c> and <c>to-dds</c> search the same way, and say the same.</summary>
+    [Fact]
+    public void FixAndToDdsOnAFolderThatCantBeSearchedSayTheSame()
+    {
+        using var locked = new LockedFolder();
+        foreach (var command in new[] { "fix", "to-dds" })
+        {
+            var (code, output, error, logs) = RunLogged(command, locked.Outer);
+            Assert.Equal((command, "The folder outer could not be searched: " + locked.Denied + Environment.NewLine), (command, error));
+            Assert.Equal((command, 2), (command, code));
+            Assert.Equal((command, ""), (command, output));
+            Assert.Empty(LogsIn(logs));
+        }
+    }
+
     string WriteFlver(string relative, bool reverse = false)
     {
         var path = Path.Combine(folder, relative);
