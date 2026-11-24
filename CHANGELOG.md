@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A texconv run that takes too long and that Windows won't let `ercc` or the window stop at once is still reported as
+  "texconv took over 5 minutes", and is ended when its run closes. Before, the refused stop was likely reported as
+  "something went wrong" with a crash log (not seen on a real run; a test makes the stop fail).
+
 - A TIF that stores its bits per sample as 32-bit values (a list of LONGs) is read right. Before, the list's offset
   was read as the bits, so the image was refused as an image kind the fixes don't write.
 
