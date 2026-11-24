@@ -43,13 +43,19 @@ public static class CliApp
 
     /// <summary>
     /// Runs <paramref name="body"/>; an unexpected exception writes a crash log, prints one line to
-    /// <paramref name="error"/> and gives <see cref="Error"/>.
+    /// <paramref name="error"/> and gives <see cref="Error"/>. A folder that can't be searched prints one plain line
+    /// and gives <see cref="Error"/>, with no crash log: that's the folder's state, not a fault in the tool.
     /// </summary>
     internal static int Guarded(Func<int> body, TextWriter error, CultureInfo culture, ICrashLog log)
     {
         try
         {
             return body();
+        }
+        catch (FolderSearchException e)
+        {
+            error.WriteLine(e.Line("cli.folder_unsearchable", culture));
+            return Error;
         }
         catch (Exception e) when (Guard.IsUnexpected(e))
         {

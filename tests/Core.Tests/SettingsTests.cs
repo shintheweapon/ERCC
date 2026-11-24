@@ -29,6 +29,62 @@ public sealed class SettingsTests : IDisposable
         Assert.False(File.Exists(SettingsFile + ".tmp"));
     }
 
+    /// <summary>
+    /// Finding 12 of the 2026-11-23 review: the save went through one fixed temporary name, so another program holding
+    /// that name (here held open with no sharing) stopped it.
+    /// </summary>
+    [Fact]
+    public void ASaveGoesAheadWhileAnotherProgramHoldsTheOldTempName()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(SettingsFile)!);
+        var saved = new AppSettings { Language = "en", MemoryLimitGb = 8 };
+        using (new FileStream(SettingsFile + ".tmp", FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+            saved.Save(SettingsFile);
+        Assert.Equal(saved, AppSettings.Load(SettingsFile));
+    }
+
+    /// <summary>A save that fails (here the settings file is read-only) still throws, and leaves no temporary file.</summary>
+    [Fact]
+    public void AFailedSaveLeavesNoTempFileBehind()
+    {
+        new AppSettings().Save(SettingsFile);
+        File.SetAttributes(SettingsFile, FileAttributes.ReadOnly);
+        try
+        {
+            var error = Record.Exception(() => new AppSettings { Language = "en" }.Save(SettingsFile));
+            Assert.True(error is UnauthorizedAccessException or IOException, $"got {error?.GetType().Name ?? "no error"}");
+            Assert.Equal(new[] { "settings.json" }, Directory.GetFiles(Path.GetDirectoryName(SettingsFile)!).Select(Path.GetFileName));
+        }
+        finally
+        {
+            File.SetAttributes(SettingsFile, FileAttributes.Normal);
+        }
+    }
+
+    /// <summary>
+    /// Another program makes a file under the save's temp name between the check that it is free and the write: the save
+    /// fails (and is reported by the callers), and that file is left as it is. Before, the clean-up deleted it.
+    /// </summary>
+    [Fact]
+    public void ASaveDoesntDeleteAnotherProgramsFileAtItsTempName()
+    {
+        var first = new AppSettings { Language = "en" };
+        first.Save(SettingsFile);
+        string taken = SettingsFile + ".taken.ercc-tmp";
+        File.WriteAllBytes(taken, new byte[] { 9, 9 });
+        AppSettings.TempNameForTests.Value = taken;
+        try
+        {
+            Assert.IsType<IOException>(Record.Exception(() => new AppSettings { Language = "zh-CN" }.Save(SettingsFile)));
+        }
+        finally
+        {
+            AppSettings.TempNameForTests.Value = null;
+        }
+        Assert.Equal(new byte[] { 9, 9 }, File.ReadAllBytes(taken));
+        Assert.Equal(first, AppSettings.Load(SettingsFile));
+    }
+
     [Fact]
     public void AMissingFileGivesTheDefaults()
     {

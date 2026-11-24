@@ -459,6 +459,31 @@ public sealed class FixRunnerTests(ITestOutputHelper log) : IDisposable
         Assert.Equal(original, File.ReadAllBytes(report.BackupPath!));
     }
 
+    /// <summary>
+    /// Another program makes a file under the temp name between the check that it is free and the write: the write
+    /// fails, and that file is left as it is. Before, the clean-up deleted it as if it were the run's own.
+    /// </summary>
+    [Fact]
+    public void AnotherProgramsFileAtTheTempNameIsLeftAsItIs()
+    {
+        var path = WriteFlver();
+        var original = File.ReadAllBytes(path);
+        var other = new byte[] { 9, 9 };
+        string? taken = null;
+        var files = new FailingFileSystem
+        {
+            Before = (call, _, p) =>
+            {
+                if (call == nameof(IFileSystem.WriteNew) && p.EndsWith(".ercc-tmp", StringComparison.Ordinal))
+                    File.WriteAllBytes(taken = p, other);
+            },
+        };
+        var report = Fix(Request(path), files);
+        Assert.Equal((FileFixStatus.Failed, FixKinds.WriteFailed), (report.Status, report.Kind));
+        Assert.Equal(other, File.ReadAllBytes(taken!));
+        Assert.Equal(original, File.ReadAllBytes(path));
+    }
+
     [Fact]
     public void AFileDeletedAfterTheBackupIsLeftGone()
     {

@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- A failed write no longer deletes a file another program made under the same temporary name in the instant before
+  the write (the settings save, a new DDS, and the swap every fix uses). A half-written temporary file is still
+  removed.
+
+- A folder whose search hits a subfolder that can't be opened (access denied, or likely one removed during the
+  search) stops the run with a plain message naming the folder: "The folder <name> could not be searched: <the
+  system's message>". `ercc` exits with 2 and writes no crash log; the window keeps what was listed. Before, it was
+  reported as an unexpected error, with a crash log.
+
+- Settings are saved through a temporary file of their own each time, written to disk before it replaces the settings
+  file, and removed if the save fails. Another program holding the old temporary name (`settings.json.tmp`) no longer
+  stops the save.
+
+- An unexpected error around a check (a first check, a drop, Open files, Check again, Pick source image...) is now
+  shown and logged like any other. Before, it could be lost, with no message and the status line left as it was.
+
 - A `--texconv` that names no file stops `ercc check` and `ercc fix` only when the run has maps. A run with FLVER
   files only doesn't use texconv and now goes ahead. Before, it stopped with exit code 2 before checking anything.
 

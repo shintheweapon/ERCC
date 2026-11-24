@@ -57,6 +57,7 @@
   <data name="cli.log" xml:space="preserve"><value>details: {log}</value></data>
   <data name="cli.log_failed" xml:space="preserve"><value>the details couldn't be saved: {message}</value></data>
   <data name="cli.crash" xml:space="preserve"><value>ercc stopped: something went wrong ({message}). {details}</value></data>
+  <data name="cli.folder_unsearchable" xml:space="preserve"><value>The folder {folder} could not be searched: {message}</value></data>
   <data name="cli.no_files" xml:space="preserve"><value>No .flver files found.</value></data>
   <data name="cli.no_check_files" xml:space="preserve"><value>No .flver files or normal maps found.</value></data>
   <data name="files.not_supported" xml:space="preserve"><value>Not supported: the tool checks .flver files and normal maps in DDS, PNG, TGA or TIF format.</value></data>
@@ -240,6 +241,8 @@
   <data name="gui.crash.files" xml:space="preserve"><value>These files could not be checked because something went wrong; the other files were checked:
 {list}</value></data>
   <data name="gui.status.crash" xml:space="preserve"><value>Stopped: something went wrong.</value></data>
+  <data name="gui.folder_unsearchable" xml:space="preserve"><value>The folder {folder} could not be searched: {message}</value></data>
+  <data name="gui.status.search_stopped" xml:space="preserve"><value>Stopped: a folder could not be searched.</value></data>
   <data name="check.data_left_out" xml:space="preserve"><value>Data left out</value></data>
   <data name="data_left_out.counts" xml:space="preserve"><value>left out of the checks: {face_sets} face set(s) with an index past the vertex list; {triangles} triangle(s) in them or on one of {vertices} vertices with a broken value (NaN or infinity); fixes skip this mesh</value></data>
   <data name="fix.data_left_out" xml:space="preserve"><value>the mesh has data left out of the checks</value></data>

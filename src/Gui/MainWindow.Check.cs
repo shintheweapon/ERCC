@@ -111,7 +111,11 @@ internal partial class MainWindow
         }));
     }
 
-    /// <summary>Runs <paramref name="work"/> as a check: Check again and Fix selected off, the bar running until it ends.</summary>
+    /// <summary>
+    /// Runs <paramref name="work"/> as a check: Check again and Fix selected off, the bar running until it ends. An
+    /// unexpected error in it is logged and shown, since the callers start it without awaiting it. A folder that can't
+    /// be searched is said plainly, with no crash log; what was listed stays listed.
+    /// </summary>
     async Task Busy(Func<Task> work)
     {
         busy = true;
@@ -123,6 +127,15 @@ internal partial class MainWindow
         try
         {
             await work();
+        }
+        catch (FolderSearchException e)
+        {
+            SetStatus(c => Strings.Get("gui.status.search_stopped", c));
+            ShowMessage(e.Line("gui.folder_unsearchable", culture));
+        }
+        catch (Exception e) when (Guard.IsUnexpected(e))
+        {
+            ShowCrash("check", e);
         }
         finally
         {

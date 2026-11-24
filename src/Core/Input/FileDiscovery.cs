@@ -43,8 +43,18 @@ public static class FileDiscovery
         foreach (var input in inputs)
         {
             if (Directory.Exists(input))
-                found.AddRange(Directory.EnumerateFiles(input, "*", SearchOption.AllDirectories)
-                    .Where(p => wanted(p) && !InBackup(input, p)));
+            {
+                // The list is made here, inside the try: the search is lazy, and a folder it can't open throws on the way.
+                try
+                {
+                    found.AddRange(Directory.EnumerateFiles(input, "*", SearchOption.AllDirectories)
+                        .Where(p => wanted(p) && !InBackup(input, p)).ToList());
+                }
+                catch (Exception e) when (e is UnauthorizedAccessException or IOException)
+                {
+                    throw new FolderSearchException(input, e);
+                }
+            }
             else
                 found.Add(input);
         }
