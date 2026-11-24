@@ -58,8 +58,14 @@ internal partial class MainWindow : Window
         FlverList.TicksChanged += (_, _) => ShowFixButton();
         DragOver += OnDragOver;
         Drop += OnDrop;
-        SourceInitialized += (_, _) => Theme.SetTitleBar(this, IsDarkTheme);
-        SystemEvents.UserPreferenceChanged += OnWindowsSettingChanged;
+        // Windows' setting event is static: it holds whatever subscribes until it lets go. Subscribed once the window has
+        // its Windows window, so a window built and never shown (as in tests) holds nothing; Closed only follows a shown
+        // window, and removing a handler never added does nothing.
+        SourceInitialized += (_, _) =>
+        {
+            Theme.SetTitleBar(this, IsDarkTheme);
+            SystemEvents.UserPreferenceChanged += OnWindowsSettingChanged;
+        };
         Closed += (_, _) => SystemEvents.UserPreferenceChanged -= OnWindowsSettingChanged;
         Localize(culture);
         ApplyTheme();

@@ -1,5 +1,7 @@
 using System.Runtime.ExceptionServices;
 using System.IO;
+using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Threading;
 using ERConventionChecker.Core.Checks;
 using ERConventionChecker.Core.Output;
@@ -15,7 +17,7 @@ namespace ERConventionChecker.Gui.Tests;
 
 /// <summary>
 /// Runs a test body on an STA thread with a WPF dispatcher loop, so awaits come back to the window's thread. The
-/// dispatcher is shut down at the end, which closes the thread's windows.
+/// windows the body left open are closed and the dispatcher is shut down at the end.
 /// </summary>
 static class Sta
 {
@@ -43,6 +45,7 @@ static class Sta
             Dispatcher.PushFrame(frame);
             if (task.Exception is { } e2)
                 failure = e2.InnerExceptions.Count == 1 ? e2.InnerException : e2;
+            CloseLeftOpen(dispatcher, ref failure);
             dispatcher.InvokeShutdown();
         });
         thread.SetApartmentState(ApartmentState.STA);
@@ -51,6 +54,33 @@ static class Sta
             throw new TimeoutException("the STA test body did not finish");
         if (failure != null)
             ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+
+    /// <summary>
+    /// Closes every window the test left open on this thread, after its own checks: shutting the dispatcher down doesn't
+    /// close them, and an open main window stays held by the app's subscriptions for the rest of the run (a heap dump,
+    /// 2026-11-24). A window already closing is skipped; any other failure is reported, after the test's own.
+    /// </summary>
+    static void CloseLeftOpen(Dispatcher dispatcher, ref Exception? failure)
+    {
+        var open = PresentationSource.CurrentSources.OfType<HwndSource>()
+            .Where(s => s.Dispatcher == dispatcher && !s.IsDisposed && s.RootVisual is Window).Select(s => (Window)s.RootVisual).ToList();
+        foreach (var window in open)
+        {
+            try
+            {
+                if (PresentationSource.FromVisual(window) is { IsDisposed: false })
+                    window.Close();
+            }
+            catch (InvalidOperationException)
+            {
+                // Closing already.
+            }
+            catch (Exception e)
+            {
+                failure ??= e;
+            }
+        }
     }
 
     public static void Run(Action body) => Run(() =>
