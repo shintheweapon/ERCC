@@ -53,7 +53,11 @@ public static class ResultsJson
         _ => "unreadable",
     };
 
-    /// <summary>The JSON text for a run: each file's kind, and a map's rows with no mesh. Only file names appear, never folders.</summary>
+    /// <summary>
+    /// The JSON text for a run: each file's kind, and a map's rows with no mesh. <c>file</c> is the file's label
+    /// (<see cref="FileLabels"/>): its name, with its folder when another file of the run has the same name.
+    /// <c>read_error</c> is the reader's message, which can hold the file's path.
+    /// </summary>
     public static string Write(IEnumerable<FileOutcome> files)
     {
         var doc = new
