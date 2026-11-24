@@ -61,6 +61,30 @@ public sealed class SettingsTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// Another program makes a file under the save's temp name between the check that it is free and the write: the save
+    /// fails (and is reported by the callers), and that file is left as it is. Before, the clean-up deleted it.
+    /// </summary>
+    [Fact]
+    public void ASaveDoesntDeleteAnotherProgramsFileAtItsTempName()
+    {
+        var first = new AppSettings { Language = "en" };
+        first.Save(SettingsFile);
+        string taken = SettingsFile + ".taken.ercc-tmp";
+        File.WriteAllBytes(taken, new byte[] { 9, 9 });
+        AppSettings.TempNameForTests.Value = taken;
+        try
+        {
+            Assert.IsType<IOException>(Record.Exception(() => new AppSettings { Language = "zh-CN" }.Save(SettingsFile)));
+        }
+        finally
+        {
+            AppSettings.TempNameForTests.Value = null;
+        }
+        Assert.Equal(new byte[] { 9, 9 }, File.ReadAllBytes(taken));
+        Assert.Equal(first, AppSettings.Load(SettingsFile));
+    }
+
     [Fact]
     public void AMissingFileGivesTheDefaults()
     {

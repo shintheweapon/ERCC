@@ -30,14 +30,18 @@ static class SafeReplace
         Exception failure;
         try
         {
+            string name;
             do
             {
                 string tag = Convert.ToHexString(RandomNumberGenerator.GetBytes(4)).ToLowerInvariant();
-                temp = $"{target}.{tag}.ercc-tmp";
+                name = $"{target}.{tag}.ercc-tmp";
                 old = $"{target}.{tag}.ercc-old";
             }
-            while (files.FileExists(temp) || files.FileExists(old));
-            files.WriteNew(temp, newBytes);
+            while (files.FileExists(name) || files.FileExists(old));
+            files.WriteNew(name, newBytes);
+            // Only now is the temp file this run's: a write that threw left nothing of its own, and a file another program
+            // made under the name meanwhile is left alone (PutBack skips an empty temp name).
+            temp = name;
             if (!Holds(files, temp, newBytes))
                 throw new IOException("the temp file read back differs from what was written");
             // Just before the swap: a file another program moved, deleted or saved anew since the backup copy is left as

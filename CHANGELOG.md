@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A failed write no longer deletes a file another program made under the same temporary name in the instant before
+  the write (the settings save, a new DDS, and the swap every fix uses). A half-written temporary file is still
+  removed.
+
 - A folder whose search hits a subfolder that can't be opened (access denied, or likely one removed during the
   search) stops the run with a plain message naming the folder: "The folder <name> could not be searched: <the
   system's message>". `ercc` exits with 2 and writes no crash log; the window keeps what was listed. Before, it was

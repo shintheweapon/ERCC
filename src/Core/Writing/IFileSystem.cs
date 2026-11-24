@@ -25,7 +25,10 @@ public interface IFileSystem
     /// <summary>Copies a file; throws when <paramref name="to"/> exists, never overwrites it.</summary>
     void Copy(string from, string to);
 
-    /// <summary>Writes a new file (throws when it exists) and flushes it to the disk before returning.</summary>
+    /// <summary>
+    /// Writes a new file (throws when it exists) and flushes it to the disk before returning. When it throws, a file left
+    /// at <paramref name="path"/> isn't this call's: it removes what it made itself.
+    /// </summary>
     void WriteNew(string path, byte[] bytes);
 
     /// <summary>
@@ -62,9 +65,27 @@ public sealed class DiskFileSystem : IFileSystem
 
     public void WriteNew(string path, byte[] bytes)
     {
-        using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-        stream.Write(bytes);
-        stream.Flush(flushToDisk: true);
+        var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        try
+        {
+            using (stream)
+            {
+                stream.Write(bytes);
+                stream.Flush(flushToDisk: true);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // The file is this call's (the open above made it): a half-written one isn't left behind.
+            try
+            {
+                File.Delete(path);
+            }
+            catch (Exception d) when (d is IOException or UnauthorizedAccessException)
+            {
+            }
+            throw;
+        }
     }
 
     public void Replace(string replacement, string target, string old) => File.Replace(replacement, target, old);

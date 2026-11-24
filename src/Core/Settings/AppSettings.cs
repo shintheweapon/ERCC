@@ -100,19 +100,25 @@ public sealed record AppSettings
 
     /// <summary>
     /// Writes the settings to a temporary file of their own next to <paramref name="path"/>, flushed to disk, which then
-    /// replaces it. On a failure the temporary file is deleted and the error goes on to the caller.
+    /// replaces it. On a failure the temporary file this save made is deleted (a file another program made under its name
+    /// in the meantime is left alone) and the error goes on to the caller.
     /// </summary>
     public void Save(string path)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         string temp;
-        do
-            temp = $"{path}.{Convert.ToHexString(RandomNumberGenerator.GetBytes(4)).ToLowerInvariant()}.ercc-tmp";
-        while (File.Exists(temp));
+        if (TempNameForTests.Value is { } given)
+            temp = given;
+        else
+            do
+                temp = $"{path}.{Convert.ToHexString(RandomNumberGenerator.GetBytes(4)).ToLowerInvariant()}.ercc-tmp";
+            while (File.Exists(temp));
+        bool created = false;
         try
         {
             using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
+                created = true;
                 stream.Write(JsonSerializer.SerializeToUtf8Bytes(this, Json));
                 stream.Flush(flushToDisk: true);
             }
@@ -120,16 +126,23 @@ public sealed record AppSettings
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            try
-            {
-                File.Delete(temp);
-            }
-            catch (Exception d) when (d is IOException or UnauthorizedAccessException)
-            {
-            }
+            if (created)
+                try
+                {
+                    File.Delete(temp);
+                }
+                catch (Exception d) when (d is IOException or UnauthorizedAccessException)
+                {
+                }
             throw;
         }
     }
+
+    /// <summary>
+    /// For tests only: the temp name the next save in this flow uses, without the check that it is free, so a test can
+    /// stand for another program making that name between the check and the write. Nothing else sets it.
+    /// </summary>
+    internal static readonly AsyncLocal<string?> TempNameForTests = new();
 
     AppSettings WithKnownValues() => this with
     {

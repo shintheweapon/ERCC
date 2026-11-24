@@ -273,6 +273,31 @@ public sealed class MapToDdsTests : IDisposable
         NoTempFileLeft();
     }
 
+    /// <summary>
+    /// Another program makes a file under the new DDS's temp name between the check that it is free and the write: the
+    /// save fails and that file is left as it is. Before, the clean-up deleted it as if it were the run's own.
+    /// </summary>
+    [Fact]
+    public void AnotherProgramsFileAtTheTempNameOfANewDdsIsLeftAsItIs()
+    {
+        var codec = new FakeCodec();
+        string path = Write("a_n.png", FakeCodec.R16(Directx()));
+        var other = new byte[] { 9, 9 };
+        string? taken = null;
+        var files = new FailingFileSystem
+        {
+            Before = (call, _, p) =>
+            {
+                if (call == nameof(IFileSystem.WriteNew) && p.EndsWith(".ercc-tmp", StringComparison.Ordinal))
+                    File.WriteAllBytes(taken = p, other);
+            },
+        };
+        var report = Saver(codec, files).Save(Request(path, codec), Rgba32);
+        Assert.Equal((FileFixStatus.Failed, FixKinds.WriteFailed), (report.Status, report.Kind));
+        Assert.Equal(other, File.ReadAllBytes(taken!));
+        Assert.False(File.Exists(Path.Combine(folder, "a_n.dds")));
+    }
+
     [Fact]
     public void ANewFileThatCantBeWrittenOrReadsBackWrongLeavesNothing()
     {
