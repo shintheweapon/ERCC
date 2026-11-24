@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- An unexpected error around a check (a first check, a drop, Open files, Check again, Pick source image...) is now
+  shown and logged like any other. Before, it could be lost, with no message and the status line left as it was.
+
 - A `--texconv` that names no file stops `ercc check` and `ercc fix` only when the run has maps. A run with FLVER
   files only doesn't use texconv and now goes ahead. Before, it stopped with exit code 2 before checking anything.
 

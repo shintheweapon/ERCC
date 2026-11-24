@@ -72,6 +72,51 @@ public sealed class GuardWindowTests : IDisposable
         Assert.True(window.CheckAgain.IsEnabled);
     });
 
+    /// <summary>
+    /// Finding 7 of the 2026-11-23 review: an error after the source's run (here the merge into the lists, given fewer
+    /// outcomes than files) was lost, since Check again starts its run without awaiting it.
+    /// </summary>
+    [Fact]
+    public void AnErrorAfterCheckAgainIsLoggedShownAndTheWindowStaysUsable() => Sta.Run(async () =>
+    {
+        var outcomes = Samples.Outcomes();
+        var source = new ShrinkingSource(outcomes);
+        var log = new RecordingLog();
+        var messages = new List<string>();
+        var window = Window(source, log, messages);
+        await window.CheckAsync(samples.Files(outcomes));
+        source.Empty = true;
+        Invoke(window.CheckAgain);
+        await Idle(window);
+        Assert.Contains(RecordingLog.PathOf(1), Assert.Single(messages));
+        Assert.Equal("check", Assert.Single(log.Entries).Action);
+        Assert.Equal("Stopped: something went wrong.", window.StatusText);
+        Assert.False(window.IsChecking);
+        Assert.True(window.CheckAgain.IsEnabled);
+    });
+
+    /// <summary>The same error on a first check, the path a drop and Open files take.</summary>
+    [Fact]
+    public void AnErrorAfterAFirstCheckIsLoggedShownAndTheWindowStaysUsable() => Sta.Run(async () =>
+    {
+        var outcomes = Samples.Outcomes();
+        var log = new RecordingLog();
+        var messages = new List<string>();
+        var source = new ShrinkingSource(outcomes) { Empty = true };
+        var window = Window(source, log, messages);
+        await window.CheckAsync(samples.Files(outcomes));
+        Assert.Contains(RecordingLog.PathOf(1), Assert.Single(messages));
+        Assert.Equal("check", Assert.Single(log.Entries).Action);
+        Assert.Equal("Stopped: something went wrong.", window.StatusText);
+        Assert.False(window.IsChecking);
+        // Nothing is listed, so Check again stays off; a check that works lists the files and turns it on.
+        Assert.False(window.CheckAgain.IsEnabled);
+        source.Empty = false;
+        await window.CheckAsync(samples.Files(outcomes));
+        Assert.Single(messages);
+        Assert.True(window.CheckAgain.IsEnabled);
+    });
+
     [Fact]
     public void AFixPreviewThatThrowsIsLoggedShownAndTheWindowStaysUsable() => Sta.Run(async () =>
     {
@@ -154,6 +199,17 @@ sealed class ThrowingSource(IReadOnlyList<ResultsJson.FileOutcome> outcomes) : I
         Throw ? Task.Run(Fail<IReadOnlyList<ResultsJson.FileOutcome>>("boom"), token) : inner.CheckAsync(files, progress, token);
 
     internal static Func<T> Fail<T>(string message) => () => throw new InvalidOperationException(message);
+}
+
+/// <summary>Gives the outcomes, or an empty list once <see cref="Empty"/> is set, so what comes after the run fails.</summary>
+sealed class ShrinkingSource(IReadOnlyList<ResultsJson.FileOutcome> outcomes) : IResultSource
+{
+    readonly FixedSource inner = new(outcomes);
+
+    public bool Empty { get; set; }
+
+    public Task<IReadOnlyList<ResultsJson.FileOutcome>> CheckAsync(IReadOnlyList<string> files, IProgress<int> progress, CancellationToken token) =>
+        Empty ? Task.FromResult<IReadOnlyList<ResultsJson.FileOutcome>>(Array.Empty<ResultsJson.FileOutcome>()) : inner.CheckAsync(files, progress, token);
 }
 
 /// <summary>A fix source whose preview throws.</summary>
