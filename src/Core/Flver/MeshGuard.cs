@@ -10,7 +10,9 @@ namespace ERConventionChecker.Core.Flver;
 /// <item>in the other face sets, a triangle with a bad vertex is removed. A vertex is bad when a value the checks read
 /// (the first position, normal, tangent or UV, where the mesh stores it) isn't a finite number.</item>
 /// </list>
-/// Every check reaches vertices only through triangles, so no value of a bad vertex reaches a share or a cosine.
+/// The checks that count a share or a cosine (winding, tangent direction, the W rules) reach vertices through the
+/// triangles left in, so they count good vertices alone. NormalW is counted on every vertex; a vertex is bad by the
+/// values above alone.
 /// </summary>
 public static class MeshGuard
 {

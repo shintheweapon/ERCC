@@ -18,8 +18,8 @@ er_conventions' table of conventions. The code is in `src/Core/Checks`.
   - a triangle on a vertex with a value that isn't a finite number (NaN or infinite) in its first position, normal,
     tangent or UV.
 
-  A mesh with anything left out gets a Data left out row (Info) with the counts, and the fixes skip it. No share or
-  cosine is computed from a left-out value, so such values give Inconclusive at worst, never Pass or Fail.
+  A mesh with anything left out gets a Data left out row (Info) with the counts, and the fixes skip it. Shares and
+  cosines are computed from the triangles left in, and a mesh with none left gives Inconclusive.
 
 ## Checks and thresholds
 Results are listed mesh by mesh. For each mesh, the Data left out row comes first when there is one, then the rows of

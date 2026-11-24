@@ -179,7 +179,7 @@ internal partial class MainWindow : Window
 
     /// <summary>
     /// How Settings finds texconv's version (<see cref="SettingsWindow.TexconvVersion"/>); null keeps Settings' own,
-    /// which runs texconv. Tests give their own, so no window test runs a program.
+    /// which runs texconv. Tests give their own, so a window test finds no version by running texconv.
     /// </summary>
     internal Func<string, string?>? TexconvVersion { get; init; }
 
