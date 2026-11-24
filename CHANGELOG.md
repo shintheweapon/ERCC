@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A `--texconv` that names no file stops `ercc check` and `ercc fix` only when the run has maps. A run with FLVER
+  files only doesn't use texconv and now goes ahead. Before, it stopped with exit code 2 before checking anything.
+
 - A texconv run that takes too long and that Windows won't let `ercc` or the window stop at once is still reported as
   "texconv took over 5 minutes", and is ended when its run closes. Before, the refused stop was likely reported as
   "something went wrong" with a crash log (not seen on a real run; a test makes the stop fail).

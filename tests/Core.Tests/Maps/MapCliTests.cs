@@ -107,13 +107,38 @@ public sealed class MapCliTests : IDisposable
         Assert.Contains("1 not read", output);
     }
 
-    [Fact]
-    public void ATexconvOptionNamingNoFileIsAnError()
+    // A --texconv that names no file (2026-11-23 review, bug 13, the user's choice): an error only when the run has
+    // maps. Before, it stopped every check and fix, FLVER-only ones too, with exit code 2.
+
+    /// <summary>A control: with a map among the inputs, the missing texconv stops the run before anything is checked or fixed.</summary>
+    [Theory]
+    [InlineData("check")]
+    [InlineData("fix")]
+    public void ATexconvOptionNamingNoFileIsAnErrorWhenThereAreMaps(string command)
     {
-        var (code, output, error) = Run("check", "--texconv", Path.Combine(folder, "none.exe"), WriteFlver("f.flver"));
+        string map = Write("m_n.dds", DdsBytes.Dx10(4, 4));
+        var args = command == "fix"
+            ? new[] { "fix", "--dry-run", "--texconv", Path.Combine(folder, "none.exe"), WriteFlver("f.flver"), map }
+            : new[] { "check", "--texconv", Path.Combine(folder, "none.exe"), WriteFlver("f.flver"), map };
+        var (code, output, error) = Run(args);
         Assert.Equal(CliApp.Error, code);
         Assert.Equal("", output);
         Assert.Contains("texconv not found", error);
+    }
+
+    /// <summary>A run with FLVER files only doesn't use texconv, so a --texconv that names no file changes nothing.</summary>
+    [Theory]
+    [InlineData("check")]
+    [InlineData("fix")]
+    public void AFlverOnlyRunIgnoresATexconvOptionNamingNoFile(string command)
+    {
+        string flver = WriteFlver("f.flver");
+        var plain = command == "fix" ? new[] { "fix", "--dry-run", flver } : new[] { "check", flver };
+        var without = Run(plain);
+        var with = Run(plain.Concat(new[] { "--texconv", Path.Combine(folder, "none.exe") }).ToArray());
+        Assert.DoesNotContain("texconv not found", with.Err);
+        Assert.Equal((without.Code, without.Out), (with.Code, with.Out));
+        Assert.NotEqual("", with.Out);
     }
 
     [Fact]

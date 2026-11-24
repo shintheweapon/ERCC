@@ -180,7 +180,9 @@ ercc to-dds <images or folders>... [--texconv <path>] [--confirm-layout] [--conf
   `.tif` or `.tiff` files named directly. Each map gets three rows, the layout, the texture format and whether it
   looks like a normal map ([`docs/CHECKS.md`](docs/CHECKS.md#normal-maps)). The maps need texconv, which is not
   included: `--texconv <path>` for one run, or the path saved in Settings. Without it, each map is reported as
-  texconv not set, and the exit code is 2. texconv runs under the same memory limit as `ercc`. A decode (reading a
+  texconv not set, and the exit code is 2. A `--texconv` that names no file stops a run with maps before anything is
+  checked; a run with no maps doesn't use texconv, so `--texconv` is then not checked. texconv runs under the same
+  memory limit as `ercc`. A decode (reading a
   map) is stopped after the decode time limit: 5 minutes by default (setting `decodeTimeoutMinutes`;
   `--decode-timeout 1|2|5|10|30|unlimited` for one run).
 - A file larger than 512 MiB is not read: it is reported as too large (the game's largest part is about 6 MB).
