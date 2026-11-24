@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Settings are saved through a temporary file of their own each time, written to disk before it replaces the settings
+  file, and removed if the save fails. Another program holding the old temporary name (`settings.json.tmp`) no longer
+  stops the save.
+
 - An unexpected error around a check (a first check, a drop, Open files, Check again, Pick source image...) is now
   shown and logged like any other. Before, it could be lost, with no message and the status line left as it was.
 
