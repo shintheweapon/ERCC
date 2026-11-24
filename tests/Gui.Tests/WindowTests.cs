@@ -306,7 +306,7 @@ public sealed class WindowTests : IDisposable
         filter.SetChecks(new[] { "tangent" });
         Assert.Equal("tangent", Assert.Single(window.Rows.Items, r => r.PassesFilter).Row.Result!.CheckId);
         filter.SetChecks(null);
-        filter.SetText(TextColumn.Detail, "MEDIAN COSINE");
+        filter.SetText(TextColumn.Detail, "MEDIAN ANGLE");
         Assert.Single(window.Rows.Items, r => r.PassesFilter);
         filter.SetText(TextColumn.File, "");
         filter.SetConfidences(new[] { RowFilter.NoConfidence });

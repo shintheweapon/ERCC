@@ -7,14 +7,15 @@ namespace ERConventionChecker.Core.Diagnostics;
 
 /// <summary>
 /// The per-file guard of a check, shared by FLVER files (<see cref="FileDiscovery"/>) and normal maps
-/// (<see cref="Maps.MapFiles"/>): nothing one file throws stops the run.
+/// (<see cref="Maps.MapFiles"/>): what one file throws gives that file's outcome, and the run goes on; cancelling stops
+/// it.
 /// </summary>
 internal static class FileGuard
 {
     /// <summary>
-    /// Runs <paramref name="body"/> for one file, so that nothing it throws stops the run: a file that can't be read
-    /// gives its reason; running out of memory gives <see cref="ReadErrorKind.OutOfMemory"/>, after
-    /// <see cref="MemoryLimit.Reclaim"/> so the next file gets the memory back; any other unexpected error gives a
+    /// Runs <paramref name="body"/> for one file, so that what it throws, cancelling aside, gives the file's outcome: a
+    /// file that can't be read gives its reason; running out of memory gives <see cref="ReadErrorKind.OutOfMemory"/>,
+    /// after <see cref="MemoryLimit.Reclaim"/> so the next file gets the memory back; any other unexpected error gives a
     /// <see cref="ReadErrorKind.Internal"/> outcome carrying the exception, for the caller to log.
     /// </summary>
     public static ResultsJson.FileOutcome? Guarded(string fileName, byte[]? bytes, Func<ResultsJson.FileOutcome?> body)
@@ -46,7 +47,8 @@ internal static class FileGuard
             ContentHash = bytes is null ? null : ContentHash.Of(bytes),
         };
 
-    static ResultsJson.FileOutcome Failed(string fileName, byte[]? bytes, ReadErrorKind kind, string message) =>
+    /// <summary>A file's outcome when it couldn't be read or checked: no results, the message and its kind.</summary>
+    internal static ResultsJson.FileOutcome Failed(string fileName, byte[]? bytes, ReadErrorKind kind, string message) =>
         new(fileName, null, Array.Empty<CheckResult>(), message)
         {
             ReadErrorKind = kind,

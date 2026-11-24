@@ -10,10 +10,9 @@ namespace ERConventionChecker.Core.Input;
 public static class FileDiscovery
 {
     /// <summary>
-    /// The .flver files named or found under the folders named (recursively), one per file name: sorted with case
-    /// ignored, and of files with the same name, the first in that order (as er_conventions' survey.flver_paths).
-    /// Inside a folder named, files under a <see cref="Backup.FolderName"/> folder are skipped; a file named directly
-    /// is kept.
+    /// The .flver files named or found under the folders named (recursively), every one whatever its name, sorted by
+    /// path with case ignored (<see cref="Find"/>). Inside a folder named, files under a <see cref="Backup.FolderName"/>
+    /// folder are skipped; a file named directly is kept.
     /// </summary>
     public static List<string> FlverFiles(IEnumerable<string> inputs) =>
         Find(inputs, p => p.EndsWith(".flver", StringComparison.OrdinalIgnoreCase));
@@ -27,15 +26,16 @@ public static class FileDiscovery
 
     /// <summary>
     /// The images <c>ercc to-dds</c> takes: the files named directly, and <c>*_n.png</c>, <c>*_n.tga</c>, <c>*_n.tif</c>
-    /// and <c>*_n.tiff</c> under the folders named, one per file name, as <see cref="NormalMapFiles"/>.
+    /// and <c>*_n.tiff</c> under the folders named, by the same rules as <see cref="NormalMapFiles"/>.
     /// </summary>
     public static List<string> NormalMapImages(IEnumerable<string> inputs) =>
         Find(inputs, p => new[] { "_n.png", "_n.tga", "_n.tif", "_n.tiff" }.Any(end => p.EndsWith(end, StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>
     /// The files named directly and found under the folders named (recursively, skipping backup folders) that
-    /// <paramref name="wanted"/> takes, one per file name (case ignored): the first in sorted order. The name is the key
-    /// on purpose: the game's folders hold copies of one file under one name. Every later step uses the full path.
+    /// <paramref name="wanted"/> takes, sorted by path with case ignored. Files with the same name in different folders
+    /// are all kept. The same file reached twice (named on its own and found in its folder, in another case, or through
+    /// <c>..</c>) is kept once, by its full path with case ignored, as it was first given.
     /// </summary>
     static List<string> Find(IEnumerable<string> inputs, Func<string, bool> wanted)
     {
@@ -43,13 +43,22 @@ public static class FileDiscovery
         foreach (var input in inputs)
         {
             if (Directory.Exists(input))
-                found.AddRange(Directory.EnumerateFiles(input, "*", SearchOption.AllDirectories)
-                    .Where(p => wanted(p) && !InBackup(input, p)));
+            {
+                // The list is made here, inside the try: the search is lazy, and a folder it can't open throws on the way.
+                try
+                {
+                    found.AddRange(Directory.EnumerateFiles(input, "*", SearchOption.AllDirectories)
+                        .Where(p => wanted(p) && !InBackup(input, p)).ToList());
+                }
+                catch (Exception e) when (e is UnauthorizedAccessException or IOException)
+                {
+                    throw new FolderSearchException(input, e);
+                }
+            }
             else
                 found.Add(input);
         }
-        return found.OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
-            .GroupBy(p => Path.GetFileName(p).ToLowerInvariant()).Select(g => g.First())
+        return found.DistinctBy(Path.GetFullPath, StringComparer.OrdinalIgnoreCase)
             .OrderBy(p => p, StringComparer.OrdinalIgnoreCase).ToList();
     }
 

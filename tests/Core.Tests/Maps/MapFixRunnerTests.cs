@@ -374,6 +374,102 @@ public sealed class MapFixRunnerTests : IDisposable
         Assert.Equal(imageBytes, File.ReadAllBytes(image));
     }
 
+    // A read-only source image (2026-11-23 review, bug 1): it refuses only a fix that would write it.
+
+    /// <summary>Runs <paramref name="act"/> with <paramref name="path"/> read-only, and makes it writable again after.</summary>
+    static void ReadOnly(string path, Action act)
+    {
+        File.SetAttributes(path, FileAttributes.ReadOnly);
+        try
+        {
+            act();
+        }
+        finally
+        {
+            File.SetAttributes(path, FileAttributes.Normal);
+        }
+    }
+
+    [Fact]
+    public void UsingTheDdsFixesItEvenWhenTheSourceIsReadOnly()
+    {
+        var codec = new FakeCodec();
+        var (dds, image) = Pair(Wrong("directx-", Directx()), Directx(levels: 1));
+        var imageBytes = File.ReadAllBytes(image);
+        var request = Request(dds, codec) with { Source = Source(image, codec), Use = MapSourceChoice.Dds };
+        ReadOnly(image, () =>
+        {
+            var report = Assert.Single(Runner(codec).FixFile(request, Rgba32));
+            Assert.Equal((FileFixStatus.Written, dds, (string?)null), (report.Status, report.Path, report.Kind));
+        });
+        Assert.Equal(Dds32(Directx()), File.ReadAllBytes(dds));
+        Assert.Equal(imageBytes, File.ReadAllBytes(image));
+    }
+
+    [Fact]
+    public void ADdsIsRelabelledWhenItsRightSourceIsReadOnly()
+    {
+        var codec = new FakeCodec();
+        string dds = Write("a_n.dds", FakeCodec.Srgb32(Directx()));
+        string image = Write("a_n.png", FakeCodec.R16(Directx(levels: 1)));
+        var imageBytes = File.ReadAllBytes(image);
+        var request = Request(dds, codec) with { Source = Source(image, codec) };
+        ReadOnly(image, () =>
+        {
+            // The image needs nothing: it gets its "nothing to change" report, and the DDS is relabelled.
+            var reports = Runner(codec).FixFile(request, Rgba32);
+            Assert.Equal(new[] { (image, FileFixStatus.NothingToChange), (dds, FileFixStatus.Written) }, reports.Select(r => (r.Path, r.Status)));
+            Assert.Equal("dds_format.fix_unorm", Assert.Single(reports[1].Outcomes).DetailKey);
+        });
+        Assert.Equal(imageBytes, File.ReadAllBytes(image));
+    }
+
+    /// <summary>A control: a read-only source that needs its own fix is still refused, and nothing is written.</summary>
+    [Fact]
+    public void AReadOnlySourceThatNeedsFixingIsRefused()
+    {
+        var codec = new FakeCodec();
+        var (dds, image) = Pair(Wrong("directx-", Directx()), Wrong("directx-", Directx(levels: 1)));
+        var (ddsBytes, imageBytes) = (File.ReadAllBytes(dds), File.ReadAllBytes(image));
+        var request = Request(dds, codec) with { Source = Source(image, codec) };
+        ReadOnly(image, () =>
+        {
+            var reports = Runner(codec).FixFile(request, Rgba32);
+            Assert.Equal((image, FileFixStatus.Refused, FixKinds.ReadOnly), (reports[0].Path, reports[0].Status, reports[0].Kind));
+        });
+        Assert.Equal(ddsBytes, File.ReadAllBytes(dds));
+        Assert.Equal(imageBytes, File.ReadAllBytes(image));
+    }
+
+    /// <summary>
+    /// When the source image can't be used, the DDS gets its own report too, naming the image, so it is counted as
+    /// not fixed (2026-11-23 review, bug 8). Before, only the image was reported.
+    /// </summary>
+    [Theory]
+    [InlineData("missing", "missing")]
+    [InlineData("changed", "changed")]
+    [InlineData("too_large", "too_large")]
+    [InlineData("read_only", "read_only")]
+    public void ADdsWhoseSourceCantBeUsedIsReportedToo(string how, string kind)
+    {
+        var codec = new FakeCodec();
+        var (dds, image) = Pair(Wrong("directx-", Directx()), Wrong("directx-", Directx(levels: 1)));
+        var ddsBytes = File.ReadAllBytes(dds);
+        var source = Source(image, codec);
+        var request = Request(dds, codec) with { Source = how == "changed" ? source with { ContentHash = "0" } : source };
+        var files = new FailingFileSystem { LengthInstead = p => how == "too_large" && p == image ? long.MaxValue : new FileInfo(p).Length };
+        IReadOnlyList<FileFixReport> reports = Array.Empty<FileFixReport>();
+        if (how == "missing")
+            File.Delete(image);
+        if (how == "read_only")
+            ReadOnly(image, () => reports = Runner(codec, files).FixFile(request, Rgba32));
+        else
+            reports = Runner(codec, files).FixFile(request, Rgba32);
+        Assert.Equal(new[] { (image, FileFixStatus.Refused, kind, (string?)null), (dds, FileFixStatus.Refused, "source_unusable", "a_n.png") },
+            reports.Select(r => (r.Path, r.Status, r.Kind!, r.Kind == "source_unusable" ? r.Message : null)));
+        Assert.Equal(ddsBytes, File.ReadAllBytes(dds));
+    }
+
     [Fact]
     public void UsingTheSourceRebuildsTheDdsFromIt()
     {
@@ -527,6 +623,51 @@ public sealed class MapFixRunnerTests : IDisposable
     }
 
     // Writing.
+
+    /// <summary>A new version of a map saved after its backup copy is left as it is (2026-11-23 review, bug N).</summary>
+    [Fact]
+    public void ANewVersionOfAMapSavedAfterTheBackupIsLeftAsItIs()
+    {
+        var codec = new FakeCodec();
+        string path = Write("a_n.dds", Dds32(Wrong("directx-", Directx())));
+        var other = new byte[] { 1, 2, 3, 4 };
+        var files = new FailingFileSystem
+        {
+            Before = (call, _, _) =>
+            {
+                if (call == nameof(IFileSystem.WriteNew))
+                    File.WriteAllBytes(path, other);
+            },
+        };
+        var report = Assert.Single(Runner(codec, files).FixFile(Request(path, codec) with { DdsOnly = true }, Rgba32));
+        Assert.Equal((FileFixStatus.Failed, "changed_during_fix"), (report.Status, report.Kind));
+        Assert.Equal(other, File.ReadAllBytes(path));
+        Assert.Empty(Directory.EnumerateFiles(folder, "*.ercc-*", SearchOption.AllDirectories));
+        TempGone(codec);
+    }
+
+    /// <summary>A map deleted between its backup and the swap is left gone (2026-11-23 review, finding 3).</summary>
+    [Fact]
+    public void AMapDeletedBeforeTheSwapIsLeftGone()
+    {
+        var codec = new FakeCodec();
+        var original = Dds32(Wrong("directx-", Directx()));
+        string path = Write("a_n.dds", original);
+        var files = new FailingFileSystem
+        {
+            ReplaceInstead = (replacement, target, old) =>
+            {
+                File.Delete(target);
+                new DiskFileSystem().Replace(replacement, target, old);
+            },
+        };
+        var report = Assert.Single(Runner(codec, files).FixFile(Request(path, codec) with { DdsOnly = true }, Rgba32));
+        Assert.Equal((FileFixStatus.Failed, "gone_during_fix"), (report.Status, report.Kind));
+        Assert.False(File.Exists(path), "the deleted map came back");
+        Assert.Empty(Directory.EnumerateFiles(folder, "*.ercc-*", SearchOption.AllDirectories));
+        Assert.Equal(original, File.ReadAllBytes(report.BackupPath!));
+        TempGone(codec);
+    }
 
     [Fact]
     public void AFailedReplaceLeavesTheOriginal()

@@ -147,6 +147,29 @@ public sealed class MapFixCliTests : MapCliRun
     (string Dds, string Image) Pair(MapImage dds, MapImage image, string sub = "pair", int channels = 3, int bits = 8) =>
         (Write($@"{sub}\a_n.dds", Dds32(dds)), Write($@"{sub}\a_n.png", Png(image, channels, bits)));
 
+    /// <summary>Same-named maps from two folders are both fixed, each named with its folder (2026-11-23 review, finding 2).</summary>
+    [Fact]
+    public void TwoSameNamedMapsInTwoFoldersAreBothNamedByTheirFolders()
+    {
+        string first = WrongDds(@"q1\a_n.dds"), second = WrongDds(@"q2\a_n.dds");
+        var (_, output, err) = Run("fix", Path.Combine(folder, "q1"), Path.Combine(folder, "q2"), "--select", "all", "--confirm-layout", "--dds-only", "--dry-run");
+        var lines = Lines(output);
+        Assert.True(lines.Contains($"a_n.dds ({Path.Combine(folder, "q1")})") && lines.Contains($"a_n.dds ({Path.Combine(folder, "q2")})"), output + err);
+        Assert.Equal(2, lines.Count(l => l.Contains("would fix: flipped the green channel back to DirectX")));
+        Assert.True(File.Exists(first) && File.Exists(second));
+    }
+
+    [Fact]
+    public void TwoSameNamedPairsAreNamedByTheirFoldersSourcesToo()
+    {
+        var (dds1, image1) = Pair(Wrong(Directx()), Wrong(Directx(levels: 1)), sub: "p1");
+        var (dds2, image2) = Pair(Wrong(Directx()), Wrong(Directx(levels: 1)), sub: "p2");
+        var (_, output, err) = Run("fix", dds1, dds2, "--source", dds1, image1, "--source", dds2, image2, "--select", "all", "--confirm-layout", "--dry-run");
+        var lines = Lines(output);
+        foreach (var path in new[] { dds1, dds2, image1, image2 })
+            Assert.True(lines.Contains($"{Path.GetFileName(path)} ({Path.GetDirectoryName(path)})"), path + Environment.NewLine + output + err);
+    }
+
     [Fact]
     public void APairThatAgreesIsFixedBoth()
     {
@@ -156,6 +179,31 @@ public sealed class MapFixCliTests : MapCliRun
         Assert.Equal(2, Backups().Length);
         var lines = Lines(output);
         Assert.True(lines.IndexOf("a_n.png") >= 0 && lines.IndexOf("a_n.png") < lines.IndexOf("a_n.dds"), output);
+    }
+
+    /// <summary>
+    /// A source image that can't be used gets its line with the reason, and the DDS its own line naming it; both are
+    /// counted as not fixed (2026-11-23 review, bug 8). Before, the DDS had no line.
+    /// </summary>
+    [Fact]
+    public void ADdsWhoseSourceCantBeUsedHasItsOwnLine()
+    {
+        var (dds, image) = Pair(Wrong(Directx()), Wrong(Directx(levels: 1)));
+        File.SetAttributes(image, FileAttributes.ReadOnly);
+        try
+        {
+            var (code, output, _) = Run("fix", dds, "--source", dds, image, "--select", "all", "--confirm-layout");
+            Assert.Equal(CliApp.Error, code);
+            var lines = Lines(output);
+            Assert.Equal("  not fixed: the file is read-only (the file is read-only)", lines[lines.IndexOf("a_n.png") + 1]);
+            Assert.Equal("  not fixed: its source image can't be used (a_n.png)", lines[lines.IndexOf("a_n.dds") + 1]);
+            Assert.Contains("2 file(s): 0 fixed, 0 with nothing to change, 2 not fixed", output);
+            Assert.Empty(Backups());
+        }
+        finally
+        {
+            File.SetAttributes(image, FileAttributes.Normal);
+        }
     }
 
     [Fact]
@@ -186,6 +234,29 @@ public sealed class MapFixCliTests : MapCliRun
         var lines = Lines(useSource.Out);
         Assert.Equal("  nothing to change", lines[lines.IndexOf("a_n.png") + 1]);
         Assert.Contains("fixed: flipped the green channel back to DirectX", lines[lines.IndexOf("a_n.dds") + 1]);
+    }
+
+    /// <summary>
+    /// Using the DDS fixes it when its source image is read-only: the image isn't written (2026-11-23 review, bug 1).
+    /// Before, the run refused the pair because the image was read-only.
+    /// </summary>
+    [Fact]
+    public void UsingTheDdsFixesItWhenTheSourceIsReadOnly()
+    {
+        var (dds, image) = Pair(Wrong(Directx()), Directx(levels: 1));
+        File.SetAttributes(image, FileAttributes.ReadOnly);
+        try
+        {
+            var (code, output, _) = Run("fix", dds, "--source", dds, image, "--use-dds", dds, "--select", "all", "--confirm-layout");
+            Assert.True(code != CliApp.Error, output);
+            Assert.DoesNotContain("read-only", output);
+            var lines = Lines(output);
+            Assert.Contains("fixed: flipped the green channel back to DirectX", lines[lines.IndexOf("a_n.dds") + 1]);
+        }
+        finally
+        {
+            File.SetAttributes(image, FileAttributes.Normal);
+        }
     }
 
     [Fact]
@@ -241,13 +312,13 @@ public sealed class MapFixCliTests : MapCliRun
     }
 
     [Fact]
-    public void OneNameInTwoFoldersFixesTheFirstInSortedOrder()
+    public void OneNameInTwoFoldersFixesBoth()
     {
+        // Since the 2026-11-23 review (finding 2): every file is fixed, whatever its name; before, only the first.
         string first = WrongDds(@"r\a\x_n.dds"), second = WrongDds(@"r\b\x_n.dds");
-        var before = File.ReadAllBytes(second);
         Run("fix", Path.Combine(folder, "r"), "--select", "all", "--confirm-layout", "--dds-only");
         Assert.Equal(Dds32(Directx()), File.ReadAllBytes(first));
-        Assert.Equal(before, File.ReadAllBytes(second));
+        Assert.Equal(Dds32(Directx()), File.ReadAllBytes(second));
     }
 
     [Fact]

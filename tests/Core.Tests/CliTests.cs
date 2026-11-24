@@ -23,6 +23,48 @@ public sealed class CliTests : IDisposable
         return (code, output.ToString(), error.ToString());
     }
 
+    /// <summary>Runs a command with its crash logs in a folder of the test's own, which it returns.</summary>
+    (int Code, string Out, string Err, string Logs) RunLogged(params string[] args)
+    {
+        string logs = Path.Combine(folder, "logs");
+        var output = new StringWriter();
+        var error = new StringWriter();
+        int code = CliApp.Run(args, output, error, CultureInfo.GetCultureInfo("en-GB"), new AppSettings { CrashLogFolder = logs });
+        return (code, output.ToString(), error.ToString(), logs);
+    }
+
+    static string[] LogsIn(string logs) => Directory.Exists(logs) ? Directory.GetFiles(logs) : Array.Empty<string>();
+
+    /// <summary>
+    /// A folder that can't be searched stops <c>check</c> with one plain line and exit 2, and writes no crash log;
+    /// before, it was "ercc stopped: something went wrong" with a log.
+    /// </summary>
+    [Fact]
+    public void CheckOnAFolderThatCantBeSearchedSaysSoWithNoCrashLog()
+    {
+        using var locked = new LockedFolder();
+        var (code, output, error, logs) = RunLogged("check", locked.Outer);
+        Assert.Equal("The folder outer could not be searched: " + locked.Denied + Environment.NewLine, error);
+        Assert.Equal(2, code);
+        Assert.Equal("", output);
+        Assert.Empty(LogsIn(logs));
+    }
+
+    /// <summary><c>fix</c> and <c>to-dds</c> search the same way, and say the same.</summary>
+    [Fact]
+    public void FixAndToDdsOnAFolderThatCantBeSearchedSayTheSame()
+    {
+        using var locked = new LockedFolder();
+        foreach (var command in new[] { "fix", "to-dds" })
+        {
+            var (code, output, error, logs) = RunLogged(command, locked.Outer);
+            Assert.Equal((command, "The folder outer could not be searched: " + locked.Denied + Environment.NewLine), (command, error));
+            Assert.Equal((command, 2), (command, code));
+            Assert.Equal((command, ""), (command, output));
+            Assert.Empty(LogsIn(logs));
+        }
+    }
+
     string WriteFlver(string relative, bool reverse = false)
     {
         var path = Path.Combine(folder, relative);
@@ -32,6 +74,20 @@ public sealed class CliTests : IDisposable
             flver.Meshes[0].FaceSets[0].Indices = new List<int> { 0, 2, 1 };
         flver.Write(path);
         return path;
+    }
+
+    /// <summary>
+    /// ercc check on a mesh with bone weights whose normal is stored as Float3, so with no NormalW: its NormalW line
+    /// says so (2026-11-23 review, bug 11). Before, it said NormalW is 0 on all 3 vertices.
+    /// </summary>
+    [Fact]
+    public void CheckSaysNormalWIsNotStored()
+    {
+        var path = ReadingTests.WriteWithNormal(Path.Combine(folder, "w.flver"), SoulsFormats.FLVER.LayoutType.Float3, true);
+        var (code, output, _) = Run("check", path);
+        Assert.Contains("  mesh 0  NormalW  Info  " + ReadingTests.NormalWNotStored + Environment.NewLine, output);
+        Assert.DoesNotContain("is 0 on 3 of 3 vertices", output);
+        Assert.Equal(CliApp.AllPass, code);
     }
 
     // ---- Part 6: a file of a type the tool doesn't check ----
@@ -106,13 +162,13 @@ public sealed class CliTests : IDisposable
     public void AFolderWithoutFlversExitsTwo() => Assert.Equal(CliApp.Error, Run("check", folder).Code);
 
     [Fact]
-    public void FoldersAreSearchedRecursivelyOnePerName()
+    public void FoldersAreSearchedRecursivelyForEveryFile()
     {
         WriteFlver("a/X.flver");
         WriteFlver("b/x.flver");
         WriteFlver("b/c/Y.flver");
         var names = FileDiscovery.FlverFiles(new[] { folder }).Select(p => Path.GetRelativePath(folder, p).Replace('\\', '/'));
-        Assert.Equal(new[] { "a/X.flver", "b/c/Y.flver" }, names);
+        Assert.Equal(new[] { "a/X.flver", "b/c/Y.flver", "b/x.flver" }, names);
     }
 
     [Fact]

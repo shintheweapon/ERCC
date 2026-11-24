@@ -26,5 +26,6 @@ public class ReadErrorKindTests
     [InlineData(ReadErrorKind.Not2D, "not_2d")]
     [InlineData(ReadErrorKind.TexconvFailed, "texconv_failed")]
     [InlineData(ReadErrorKind.TexconvTimedOut, "texconv_timed_out")]
+    [InlineData(ReadErrorKind.CantOpen, "cant_open")]
     public void TheMapKindsKeys(ReadErrorKind kind, string key) => Assert.Equal(key, ResultsJson.KindKey(kind));
 }

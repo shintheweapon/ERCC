@@ -78,8 +78,10 @@ public sealed class MapFixRunner(IFileSystem files, ITexconv texconv, DateTime s
                 if (string.Equals(Path.GetFullPath(source.Path), Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase)
                     || !IsImage(source.Path) || IsImage(path))
                     return Stop(FileFixStatus.Refused, FixKinds.BadSource, Path.GetFileName(source.Path));
-                if (writer.Read(source.Path, source.ContentHash) is not { } read)
-                    return new(new[] { Report(source.Path, FileFixStatus.Refused, writer.ReadKind, writer.ReadMessage) }, Array.Empty<PreparedFile>(), Array.Empty<string>());
+                // Read as one that may not be written: a read-only source is refused only where the fix would write it
+                // (ThroughSource; 2026-11-23 review, bug 1).
+                if (writer.Read(source.Path, source.ContentHash, toWrite: false) is not { } read)
+                    return SourceRefused(path, source.Path, writer.ReadKind, writer.ReadMessage);
                 sourceBytes = read;
             }
             Directory.CreateDirectory(temp);
@@ -121,6 +123,17 @@ public sealed class MapFixRunner(IFileSystem files, ITexconv texconv, DateTime s
     internal static CheckResult? Row(IReadOnlyList<CheckResult> rows, string check) => rows.FirstOrDefault(r => r.CheckId == check);
 
     static Prepared Files(params PreparedFile[] prepared) => new(null, prepared, Array.Empty<string>());
+
+    /// <summary>
+    /// The reports for a source image that can't be used, and nothing to write: the image's, with the reason, then the
+    /// DDS's, naming the image, so the DDS is counted as not fixed (2026-11-23 review, bug 8).
+    /// </summary>
+    Prepared SourceRefused(string dds, string source, string? kind, string? message) =>
+        new(new[]
+        {
+            Report(source, FileFixStatus.Refused, kind, message),
+            Report(dds, FileFixStatus.Refused, FixKinds.SourceUnusable, Path.GetFileName(source)),
+        }, Array.Empty<PreparedFile>(), Array.Empty<string>());
 
     static Prepared Nothing(string path) => new(null, Array.Empty<PreparedFile>(), new[] { path });
 
@@ -209,6 +222,12 @@ public sealed class MapFixRunner(IFileSystem files, ITexconv texconv, DateTime s
         PreparedFile? fixedImage = null;
         if (imageNeedsFix)
         {
+            // The source will be written: a read-only one is refused here, as a target is when it is read.
+            if (writer.IsReadOnly(source.Path))
+            {
+                var (kind, message) = MapFileWriter.ReadOnlyRefusal;
+                return SourceRefused(request.Path, source.Path, kind, message);
+            }
             if (!request.ConfirmLayout)
                 throw new MapFixRefusal(FixKinds.LayoutUnconfirmed, "the source image's layout fix needs confirming");
             var format = ImageFormat(request, source.Path, sourceBytes);

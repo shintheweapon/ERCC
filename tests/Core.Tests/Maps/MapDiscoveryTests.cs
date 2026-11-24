@@ -30,6 +30,23 @@ public sealed class MapDiscoveryTests : IDisposable
         Assert.Equal(new[] { a, b }, FileDiscovery.NormalMapFiles(new[] { Path.Combine(folder, "p") }));
     }
 
+    /// <summary>
+    /// A folder holding a subfolder Windows won't list stops the search with an error naming the folder as given and
+    /// carrying the system's own error; before, the bare access error went on and was reported as a crash.
+    /// </summary>
+    [Fact]
+    public void AFolderWithASubfolderThatCantBeOpenedStopsTheSearch()
+    {
+        using var locked = new LockedFolder();
+        foreach (var search in new Func<IEnumerable<string>, List<string>>[] { FileDiscovery.NormalMapFiles, FileDiscovery.FlverFiles })
+        {
+            var e = Assert.Throws<FolderSearchException>(() => search(new[] { locked.Outer }));
+            Assert.Equal(locked.Outer, e.Folder);
+            Assert.Equal("outer", e.Name);
+            Assert.Equal(locked.Denied, Assert.IsType<UnauthorizedAccessException>(e.InnerException).Message);
+        }
+    }
+
     [Theory]
     [InlineData("x_n.dds")]
     [InlineData("x.png")]
@@ -42,13 +59,13 @@ public sealed class MapDiscoveryTests : IDisposable
         Assert.Equal(new[] { path }, FileDiscovery.NormalMapFiles(new[] { path }));
     }
 
-    /// <summary>One per file name, by design (the game's folders hold copies of one map under one name): the first in sorted order.</summary>
+    /// <summary>Every file, whatever its name (finding 2 of the 2026-11-23 code review): both maps, sorted by path.</summary>
     [Fact]
-    public void TwoMapsSharingANameInTwoFoldersGiveTheFirst()
+    public void TwoMapsSharingANameInTwoFoldersGiveBoth()
     {
         string first = Touch(@"a\Same_n.dds"), second = Touch(@"b\Same_n.dds");
-        Assert.Equal(new[] { first }, FileDiscovery.NormalMapFiles(new[] { Path.Combine(folder, "b"), Path.Combine(folder, "a") }));
-        Assert.Equal(new[] { first }, FileDiscovery.NormalMapFiles(new[] { second, first }));
+        Assert.Equal(new[] { first, second }, FileDiscovery.NormalMapFiles(new[] { Path.Combine(folder, "b"), Path.Combine(folder, "a") }));
+        Assert.Equal(new[] { first, second }, FileDiscovery.NormalMapFiles(new[] { second, first }));
     }
 
     [Fact]

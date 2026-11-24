@@ -7,6 +7,8 @@
     <LangVersion>latest</LangVersion>
     <RootNamespace>ERConventionChecker.Cli</RootNamespace>
     <AssemblyName>ercc</AssemblyName>
+    <!-- The exe's icon, as the window app's. -->
+    <ApplicationIcon>..\..\assets\icon\app.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Core\Core.csproj" />

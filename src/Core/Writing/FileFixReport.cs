@@ -52,6 +52,13 @@ public sealed record FileFixReport(
     /// report, for the caller's crash log; null otherwise.
     /// </summary>
     public Exception? Error { get; init; }
+
+    /// <summary>
+    /// The old file (<c>&lt;name&gt;.&lt;random&gt;.ercc-old</c>) holding a version another program saved in the instant
+    /// between the check just before the swap and the swap, which the fix then replaced; null otherwise (2026-11-23
+    /// review, bug N). The fix stands; that version is kept there, never deleted.
+    /// </summary>
+    public string? SetAside { get; init; }
 }
 
 /// <summary>The kinds of <see cref="FileFixReport.Kind"/>.</summary>
@@ -67,6 +74,10 @@ public static class FixKinds
     public const string ReplaceFailed = "replace_failed";
     public const string RestoredFromBackup = "restored_from_backup";
     public const string RestoreFailed = "restore_failed";
+    /// <summary>The file was moved or deleted after its backup copy, so the swap failed; nothing was written.</summary>
+    public const string GoneDuringFix = "gone_during_fix";
+    /// <summary>Another program changed the file after its backup copy and the swap failed; it was left as it is.</summary>
+    public const string ChangedDuringFix = "changed_during_fix";
     /// <summary>Something unexpected went wrong before the backup was made; the file is unchanged.</summary>
     public const string Internal = "internal";
     /// <summary>Something unexpected went wrong after the backup was made; the original is in the backup folder.</summary>
@@ -84,6 +95,11 @@ public static class FixKinds
 
     /// <summary>The source image named for a DDS is the DDS itself, or isn't a PNG, TGA or TIF.</summary>
     public const string BadSource = "bad_source";
+    /// <summary>
+    /// A DDS whose source image was refused (missing, changed, too large, or read-only where it would be written); the
+    /// message names the image, whose own report gives the reason (2026-11-23 review, bug 8).
+    /// </summary>
+    public const string SourceUnusable = "source_unusable";
     /// <summary>A layout fix of a DDS with no source image named, and the DDS-only fix not asked for.</summary>
     public const string NeedsSource = "needs_source";
     /// <summary>The map doesn't look like a normal map, and the fix wasn't confirmed.</summary>

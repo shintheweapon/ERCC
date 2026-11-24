@@ -2,6 +2,84 @@
 
 ## Unreleased
 
+- A failed write no longer deletes a file another program made under the same temporary name in the instant before
+  the write (the settings save, a new DDS, and the swap every fix uses). A half-written temporary file is still
+  removed.
+
+- A folder whose search hits a subfolder that can't be opened (access denied, or likely one removed during the
+  search) stops the run with a plain message naming the folder: "The folder <name> could not be searched: <the
+  system's message>". `ercc` exits with 2 and writes no crash log; the window keeps what was listed. Before, it was
+  reported as an unexpected error, with a crash log.
+
+- Settings are saved through a temporary file of their own each time, written to disk before it replaces the settings
+  file, and removed if the save fails. Another program holding the old temporary name (`settings.json.tmp`) no longer
+  stops the save.
+
+- An unexpected error around a check (a first check, a drop, Open files, Check again, Pick source image...) is now
+  shown and logged like any other. Before, it could be lost, with no message and the status line left as it was.
+
+- A `--texconv` that names no file stops `ercc check` and `ercc fix` only when the run has maps. A run with FLVER
+  files only doesn't use texconv and now goes ahead. Before, it stopped with exit code 2 before checking anything.
+
+- A texconv run that takes too long and that Windows won't let `ercc` or the window stop at once is still reported as
+  "texconv took over 5 minutes", and is ended when its run closes. Before, the refused stop was likely reported as
+  "something went wrong" with a crash log (not seen on a real run; a test makes the stop fail).
+
+- A TIF that stores its bits per sample as 32-bit values (a list of LONGs) is read right. Before, the list's offset
+  was read as the bits, so the image was refused as an image kind the fixes don't write.
+
+- When a DDS's source image can't be used (missing, changed since its check, too large, or read-only where the fix
+  would write it), the DDS is reported too: "its source image can't be used", with the image's name, beside the
+  image's own line. It is counted as not fixed, in `ercc` and in the window's message. Before, only the image was
+  reported.
+
+- A read-only source image no longer stops a DDS fix that doesn't write it: using the DDS, or a source that needs no
+  fix of its own. A read-only source that needs fixing is still left alone and reported as read-only.
+
+- The winding fix decides once per mesh, by the triangles its check counts: when they mostly point with the normals,
+  every face set of the mesh is reversed, lower levels of detail and motion blur included; otherwise none is. A face
+  set with as many triangles each way, or none to count, now goes with the rest. Before, each face set was judged on
+  its own, so such a set stayed as it was beside reversed ones, and a correctly wound mesh could have a lower set
+  reversed. When as many counted triangles point each way, or none is counted, the fix says "nothing reversed".
+
+- A file that can't be opened (another program holds it, or there is no access) is reported as "the file could not be
+  opened" (`read_error_kind` `cant_open` in the JSON), for FLVER files and normal maps, and in the check right after
+  a fix. Before, it was called "not a FLVER2 file" or "not an image texconv can read", and right after a fix,
+  unreadable.
+
+- A mesh that doesn't store NormalW (its normal stored as three values, or not at all) gets an Info row, "NormalW is
+  not stored". Before, it was checked as if every vertex's NormalW were 0, so with UseBoneWeights on it passed.
+
+- Just before a fix replaces a file, the file is read once more: a new version another program saved since the backup
+  copy is left as it is and reported as "the file changed during the fix". A version saved in the last instant
+  before the replace is kept beside the file as `.ercc-old` and named in `ercc`'s report ("set aside") and in a
+  message in the window; before, it was set aside without a word until the next run.
+
+- When a fixed file can't be read again right after its fix, the report says so: `ercc` prints "after the fix: the
+  file could not be checked again" with the reason and exits with 2, and the window shows the file as can't be read.
+  Before, `ercc` printed the results from before the fix (for a map, all zero), and the window kept the old rows, so
+  the next Fix was refused as changed.
+
+- A file that something else moves, deletes or changes while a fix replaces it is left as it was found, and its
+  report says so: "the file was moved or deleted during the fix" or "the file changed during the fix". Before, the
+  original was copied back from the backup, so a deleted file came back and another program's new version was lost.
+
+- Files with the same name in different folders are all checked when they come in one drop, one folder or one
+  `ercc` run; before, only the first in sorted order was, also for files named directly. `ercc` names each of them
+  with its folder after its name, as the window does, in its text and in the JSON's `file`. The same file given twice
+  is still checked once.
+- In both tabs, a file's full path shows when the pointer rests on its name in its header row, and on the Normal
+  maps tab a source image's full path when it rests on the Source line.
+- The Detail column and `ercc`'s report say angles in degrees with the cosine in brackets, and explain the
+  W, NormalW, layout and tilt figures in plainer words; the JSON keeps its numbers, and its detail text takes the new
+  English wording.
+- In Chinese, the window's title shows the app's Chinese name, 法环约定检查器（ERCC）.
+- The lit preview's zoom note is under the pictures, centred, where the zooming happens; it was the last note at the
+  bottom.
+- The lit preview's light mark is a spotlight at the top left with its rays towards the bottom right, in
+  place of the sun and arrow.
+- The window app and `ercc` have an icon: "ER" over "CC" in white on red, drawn pixel by pixel at the small sizes. The
+  window's title bars and taskbar button show it.
 - A click on a file's header highlights it, as a click on a row does, so Remove highlighted files works from it (on
   the Normal maps tab, Pick source image... and the lit preview follow it too); a double-click opens or closes the
   file, where a single click used to. Expand all and Collapse all are unchanged.

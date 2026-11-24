@@ -17,7 +17,7 @@ public static class FlverWriter
     public static byte[] Write(FLVER2 flver)
     {
         var bytes = flver.Write();
-        // A compressed file holds its header inside the compressed data; the game's loose parts are never compressed.
+        // A compressed file holds its header inside the compressed data.
         if (flver.Compression.Type != DCX.Type.None)
             return bytes;
         var count = bytes.AsSpan(TrueFaceCountOffset, 4);

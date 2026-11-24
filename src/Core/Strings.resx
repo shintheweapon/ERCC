@@ -19,17 +19,18 @@
   <data name="confidence.high" xml:space="preserve"><value>High</value></data>
   <data name="confidence.medium" xml:space="preserve"><value>Medium</value></data>
   <data name="confidence.low" xml:space="preserve"><value>Low</value></data>
-  <data name="winding.share" xml:space="preserve"><value>{held} of {counted} counted triangle(s) against the normals ({share%}); {skipped} skipped</value></data>
+  <data name="winding.share" xml:space="preserve"><value>{held} of {counted} counted triangle(s) are wound as on the game's own meshes ({share%}); {skipped} skipped</value></data>
   <data name="winding.none" xml:space="preserve"><value>no triangle could be counted ({skipped} skipped)</value></data>
-  <data name="tangent.median" xml:space="preserve"><value>median cosine between T and +V is {median} over {counted} corner(s)</value></data>
+  <data name="tangent.median" xml:space="preserve"><value>median angle between the tangent and the texture's down direction (+V): {median:acos}° (cosine {median}), over {counted} triangle corner(s)</value></data>
   <data name="tangent.none" xml:space="preserve"><value>no corner has a tangent, a UV and a triangle</value></data>
-  <data name="w_rule.share" xml:space="preserve"><value>W follows the W rule on {held} of {counted} corner(s) ({share%})</value></data>
-  <data name="w_rule.not_unit" xml:space="preserve"><value>W is not +1 or -1 on {not_unit} of {counted} corner(s)</value></data>
+  <data name="w_rule.share" xml:space="preserve"><value>the tangent's W (the sign that sets the bitangent's direction) follows the game's W rule on {held} of {counted} triangle corner(s) ({share%})</value></data>
+  <data name="w_rule.not_unit" xml:space="preserve"><value>the tangent's W is not +1 or -1 on {not_unit} of {counted} triangle corner(s); the game's meshes use only +1 and -1</value></data>
   <data name="w_rule.none" xml:space="preserve"><value>no corner has a tangent, a UV and a triangle</value></data>
-  <data name="cloth_w.share" xml:space="preserve"><value>W = -1 on {held} of {counted} corner(s) ({share%})</value></data>
+  <data name="cloth_w.share" xml:space="preserve"><value>the tangent's W is -1, as on the game's _cloth meshes, on {held} of {counted} triangle corner(s) ({share%})</value></data>
   <data name="cloth_w.none" xml:space="preserve"><value>no corner has a tangent, a UV and a triangle</value></data>
-  <data name="normal_w.zero" xml:space="preserve"><value>NormalW is 0 on {held} of {counted} vertices ({share%})</value></data>
-  <data name="normal_w.unweighted" xml:space="preserve"><value>no bone weights: NormalW {min} to {max}, {values} value(s)</value></data>
+  <data name="normal_w.zero" xml:space="preserve"><value>NormalW (the normal's fourth value) is 0 on {held} of {counted} vertices ({share%}), as on the game's meshes with bone weights</value></data>
+  <data name="normal_w.unweighted" xml:space="preserve"><value>no bone weights (UseBoneWeights off): NormalW runs from {min} to {max}, {values} different value(s)</value></data>
+  <data name="normal_w.not_stored" xml:space="preserve"><value>NormalW is not stored: the vertex layout has no fourth value for the normal, so there is nothing to check</value></data>
   <data name="use_bone_weights.on" xml:space="preserve"><value>on</value></data>
   <data name="use_bone_weights.off" xml:space="preserve"><value>off</value></data>
   <data name="culling.on" xml:space="preserve"><value>on</value></data>
@@ -56,6 +57,7 @@
   <data name="cli.log" xml:space="preserve"><value>details: {log}</value></data>
   <data name="cli.log_failed" xml:space="preserve"><value>the details couldn't be saved: {message}</value></data>
   <data name="cli.crash" xml:space="preserve"><value>ercc stopped: something went wrong ({message}). {details}</value></data>
+  <data name="cli.folder_unsearchable" xml:space="preserve"><value>The folder {folder} could not be searched: {message}</value></data>
   <data name="cli.no_files" xml:space="preserve"><value>No .flver files found.</value></data>
   <data name="cli.no_check_files" xml:space="preserve"><value>No .flver files or normal maps found.</value></data>
   <data name="files.not_supported" xml:space="preserve"><value>Not supported: the tool checks .flver files and normal maps in DDS, PNG, TGA or TIF format.</value></data>
@@ -121,6 +123,7 @@
   <data name="gui.status.removed" xml:space="preserve"><value>{summary}; {removed} no longer found and removed from the list</value></data>
   <data name="gui.status.finding" xml:space="preserve"><value>Looking for .flver files</value></data>
   <data name="read.not_found" xml:space="preserve"><value>could not be read: the file no longer exists</value></data>
+  <data name="read.cant_open" xml:space="preserve"><value>could not be read: the file could not be opened (another program may be using it, or access is denied)</value></data>
   <data name="read.not_flver2" xml:space="preserve"><value>could not be read: not a FLVER2 file</value></data>
   <data name="read.unreadable" xml:space="preserve"><value>could not be read: a FLVER2 file whose contents could not be read</value></data>
   <data name="read.internal" xml:space="preserve"><value>could not be checked: something went wrong</value></data>
@@ -147,9 +150,11 @@
   <data name="cli.fix.second_left" xml:space="preserve"><value>the second tangent differs from the first, so it was left as it is</value></data>
   <data name="cli.fix.backup" xml:space="preserve"><value>backup: {path}</value></data>
   <data name="cli.fix.after" xml:space="preserve"><value>after the fix: {pass} pass, {review} need user review, {fail} fail, {inconclusive} inconclusive</value></data>
+  <data name="cli.fix.after_unread" xml:space="preserve"><value>after the fix: the file could not be checked again: {message}</value></data>
   <data name="cli.fix.nothing" xml:space="preserve"><value>nothing to change</value></data>
   <data name="cli.fix.not_fixed" xml:space="preserve"><value>not fixed: {reason} ({message})</value></data>
   <data name="cli.fix.leftover" xml:space="preserve"><value>left as it is: {name} (from an earlier run)</value></data>
+  <data name="cli.fix.set_aside" xml:space="preserve"><value>set aside: {name} (another program saved this version during the fix)</value></data>
   <data name="cli.fix.summary" xml:space="preserve"><value>{files} file(s): {fixed} fixed, {nothing} with nothing to change, {not_fixed} not fixed</value></data>
   <data name="cli.fix.summary_dry" xml:space="preserve"><value>{files} file(s): {fixed} would be fixed, {nothing} with nothing to change, {not_fixed} would not be fixed</value></data>
   <data name="cli.fix.dry_run_hint" xml:space="preserve"><value>Nothing was written. To fix these files, run the same command without --dry-run.</value></data>
@@ -179,11 +184,14 @@
   <data name="fix.kind.replace_failed" xml:space="preserve"><value>the file couldn't be replaced; it is unchanged</value></data>
   <data name="fix.kind.restored_from_backup" xml:space="preserve"><value>the file couldn't be replaced; the original was copied back from the backup</value></data>
   <data name="fix.kind.restore_failed" xml:space="preserve"><value>the file couldn't be replaced or put back; the original is in the backup folder</value></data>
+  <data name="fix.kind.gone_during_fix" xml:space="preserve"><value>the file was moved or deleted during the fix; nothing was written; the original is in the backup folder</value></data>
+  <data name="fix.kind.changed_during_fix" xml:space="preserve"><value>the file changed during the fix; it was left as it is and nothing was written; the original is in the backup folder</value></data>
   <data name="fix.kind.internal" xml:space="preserve"><value>something went wrong; the file is unchanged</value></data>
   <data name="fix.kind.internal_after_backup" xml:space="preserve"><value>something went wrong after the backup was made; the original is in the backup folder</value></data>
   <data name="winding.fix_reversed" xml:space="preserve"><value>reversed the winding order (face sets: {face_sets}, triangles: {triangles})</value></data>
   <data name="winding.fix_already" xml:space="preserve"><value>the winding order already follows the convention</value></data>
   <data name="winding.fix_strip" xml:space="preserve"><value>a face set that needs reversing is a triangle strip</value></data>
+  <data name="winding.fix_undecided" xml:space="preserve"><value>nothing reversed: as many counted triangles point each way, or none could be counted</value></data>
   <data name="winding.fix_no_mesh" xml:space="preserve"><value>the file has no such mesh</value></data>
   <data name="tangent.fix_rebuilt" xml:space="preserve"><value>rebuilt the tangents along +V (vertices changed: {vertices}, kept: {kept}, second tangents changed: {second})</value></data>
   <data name="tangent.fix_already" xml:space="preserve"><value>the tangents already lie along +V</value></data>
@@ -221,6 +229,8 @@
   <data name="gui.fix.fix_files" xml:space="preserve"><value>Fix {files} file(s)</value></data>
   <data name="gui.fix.not_fixed" xml:space="preserve"><value>These files weren't fixed:
 {list}</value></data>
+  <data name="gui.fix.set_aside" xml:space="preserve"><value>Another program saved these files while they were being fixed. The fix went in, and the version that program saved was kept beside each file:
+{list}</value></data>
   <data name="gui.status.previewing" xml:space="preserve"><value>Looking at what would change: {done} of {files} file(s)</value></data>
   <data name="gui.status.fixing" xml:space="preserve"><value>Fixing: {done} of {files} file(s)</value></data>
   <data name="gui.status.fix_cancelled" xml:space="preserve"><value>Fix cancelled; nothing was changed.</value></data>
@@ -231,8 +241,10 @@
   <data name="gui.crash.files" xml:space="preserve"><value>These files could not be checked because something went wrong; the other files were checked:
 {list}</value></data>
   <data name="gui.status.crash" xml:space="preserve"><value>Stopped: something went wrong.</value></data>
+  <data name="gui.folder_unsearchable" xml:space="preserve"><value>The folder {folder} could not be searched: {message}</value></data>
+  <data name="gui.status.search_stopped" xml:space="preserve"><value>Stopped: a folder could not be searched.</value></data>
   <data name="check.data_left_out" xml:space="preserve"><value>Data left out</value></data>
-  <data name="data_left_out.counts" xml:space="preserve"><value>left out of the checks: {face_sets} face set(s) with an index past the vertex list; {triangles} triangle(s) in them or on one of {vertices} vertices with a value that isn't a finite number; fixes skip this mesh</value></data>
+  <data name="data_left_out.counts" xml:space="preserve"><value>left out of the checks: {face_sets} face set(s) with an index past the vertex list; {triangles} triangle(s) in them or on one of {vertices} vertices with a broken value (NaN or infinity); fixes skip this mesh</value></data>
   <data name="fix.data_left_out" xml:space="preserve"><value>the mesh has data left out of the checks</value></data>
   <data name="check.version" xml:space="preserve"><value>FLVER version</value></data>
   <data name="version.unseen" xml:space="preserve"><value>0x{version:X}: not a version seen in Elden Ring's own files (0x2001A, 0x20014); fixes ask first</value></data>
@@ -266,7 +278,7 @@
   <data name="gui.settings.texconv_checking" xml:space="preserve"><value>Checking the version...</value></data>
   <data name="gui.settings.texconv_no_file" xml:space="preserve"><value>No file at this path</value></data>
   <data name="gui.settings.texconv_no_version" xml:space="preserve"><value>texconv didn't report a version</value></data>
-  <data name="gui.file_in_folder" xml:space="preserve"><value>{name} ({folder})</value></data>
+  <data name="files.in_folder" xml:space="preserve"><value>{name} ({folder})</value></data>
   <data name="gui.status.slow" xml:space="preserve"><value>{file} has taken over {seconds} s; it may be very large or damaged. Cancel stops after this file.</value></data>
   <data name="gui.status.stopping" xml:space="preserve"><value>Stopping after the current file.</value></data>
   <data name="cli.slow" xml:space="preserve"><value>{file}: still in progress after {seconds} s; it may be very large or damaged</value></data>
@@ -281,24 +293,25 @@
   <data name="check.layout" xml:space="preserve"><value>Normal-map layout</value></data>
   <data name="check.dds_format" xml:space="preserve"><value>Texture format</value></data>
   <data name="check.normal_like" xml:space="preserve"><value>Looks like a normal map</value></data>
-  <data name="layout.directx" xml:space="preserve"><value>reads as DirectX (green along +V): DirectX pairing {directx}, swapped {swapped}; {agree%} of {tiles} tile(s) agree</value></data>
-  <data name="layout.green_inverted" xml:space="preserve"><value>reads as green inverted (as OpenGL maps are): DirectX pairing {directx}, swapped {swapped}; {agree%} of {tiles} tile(s) agree; some of the game's own maps read this way too</value></data>
-  <data name="layout.swapped" xml:space="preserve"><value>reads as red and green swapped: DirectX pairing {directx}, swapped {swapped}; {agree%} of {tiles} tile(s) agree; some of the game's own maps read this way too</value></data>
-  <data name="layout.swapped_inverted" xml:space="preserve"><value>reads as red and green swapped, and inverted: DirectX pairing {directx}, swapped {swapped}; {agree%} of {tiles} tile(s) agree; some of the game's own maps read this way too</value></data>
-  <data name="layout.tie" xml:space="preserve"><value>red and green can't tell the layouts apart (they move alike, so both pairings give {directx}); not tested</value></data>
+  <data name="layout.directx" xml:space="preserve"><value>reads as DirectX, the game's layout (green along +V): DirectX fit {directx}, red-green swapped fit {swapped} (correlations from -1 to 1; the stronger one gives the layout, and a minus sign on it means green is inverted); {agree%} of {tiles} tile(s) agree</value></data>
+  <data name="layout.green_inverted" xml:space="preserve"><value>reads as green inverted (as OpenGL maps are): DirectX fit {directx}, red-green swapped fit {swapped} (correlations from -1 to 1; the stronger one gives the layout, and a minus sign on it means green is inverted); {agree%} of {tiles} tile(s) agree; some of the game's own maps read this way too</value></data>
+  <data name="layout.swapped" xml:space="preserve"><value>reads as red and green swapped: DirectX fit {directx}, red-green swapped fit {swapped} (correlations from -1 to 1; the stronger one gives the layout, and a minus sign on it means green is inverted); {agree%} of {tiles} tile(s) agree; some of the game's own maps read this way too</value></data>
+  <data name="layout.swapped_inverted" xml:space="preserve"><value>reads as red and green swapped, and inverted: DirectX fit {directx}, red-green swapped fit {swapped} (correlations from -1 to 1; the stronger one gives the layout, and a minus sign on it means green is inverted); {agree%} of {tiles} tile(s) agree; some of the game's own maps read this way too</value></data>
+  <data name="layout.tie" xml:space="preserve"><value>red and green change together, so the layout can't be told (both pairings give {directx}); not tested</value></data>
   <data name="layout.untestable" xml:space="preserve"><value>too flat to test ({tiles} tile(s) with detail)</value></data>
   <data name="dds_format.dds" xml:space="preserve"><value>{format}</value></data>
   <data name="dds_format.srgb" xml:space="preserve"><value>{format}: stored as sRGB, which the game likely reads through a gamma curve (not verified in game); the checks read the values as stored</value></data>
   <data name="dds_format.signed" xml:space="preserve"><value>{format}: a signed format, not supported; the other checks were not run</value></data>
   <data name="dds_format.image" xml:space="preserve"><value>{type} image, {bits} bits per channel ({format})</value></data>
   <data name="dds_format.image_format" xml:space="preserve"><value>{type} image ({format})</value></data>
-  <data name="normal_like.yes" xml:space="preserve"><value>red-green correlation {correlation}, mean tilt {tilt}</value></data>
-  <data name="normal_like.flat" xml:space="preserve"><value>flat: mean tilt {tilt}</value></data>
-  <data name="normal_like.colour" xml:space="preserve"><value>may not be a normal map: red and green move together (correlation {correlation}, mean tilt {tilt}), as in a colour or mask texture</value></data>
-  <data name="normal_like.one_flat" xml:space="preserve"><value>may not be a normal map: red or green doesn't vary (mean tilt {tilt}), as in a mask texture</value></data>
+  <data name="normal_like.yes" xml:space="preserve"><value>red-green correlation {correlation} (near 1 when red and green change together, as in a colour map); the surface leans about {tilt:asin}° on average (tilt {tilt})</value></data>
+  <data name="normal_like.flat" xml:space="preserve"><value>flat: the surface leans about {tilt:asin}° on average (tilt {tilt})</value></data>
+  <data name="normal_like.colour" xml:space="preserve"><value>may not be a normal map: red and green change together (correlation {correlation}), as in a colour or mask texture; the surface leans about {tilt:asin}° on average (tilt {tilt})</value></data>
+  <data name="normal_like.one_flat" xml:space="preserve"><value>may not be a normal map: red or green doesn't change, as in a mask texture; the surface leans about {tilt:asin}° on average (tilt {tilt})</value></data>
   <data name="fix.kind.out_of_memory" xml:space="preserve"><value>it needs more memory than the memory limit; the file is unchanged; a higher limit may help</value></data>
   <data name="fix.kind.verify_failed" xml:space="preserve"><value>the fixed file didn't read back the same; the file is unchanged</value></data>
   <data name="fix.kind.bad_source" xml:space="preserve"><value>the source image is the DDS itself, or isn't a PNG, TGA or TIF</value></data>
+  <data name="fix.kind.source_unusable" xml:space="preserve"><value>its source image can't be used</value></data>
   <data name="fix.kind.needs_source" xml:space="preserve"><value>fixing the DDS needs its source image (--source &lt;dds&gt; &lt;image&gt;), or the DDS-only fix (--dds-only)</value></data>
   <data name="fix.kind.not_normal" xml:space="preserve"><value>it may not be a normal map; add --confirm-not-normal to fix it</value></data>
   <data name="fix.kind.source_differs" xml:space="preserve"><value>the DDS and its source image differ; choose which one to use</value></data>
@@ -369,7 +382,7 @@
   <data name="gui.preview.before" xml:space="preserve"><value>Before the layout fix</value></data>
   <data name="gui.preview.as_fixed" xml:space="preserve"><value>After the layout fix: {fix}</value></data>
   <data name="gui.preview.bump" xml:space="preserve"><value>Reference: a raised bump, lit the same way</value></data>
-  <data name="gui.preview.note_light" xml:space="preserve"><value>The light comes from the top left (the arrow).</value></data>
+  <data name="gui.preview.note_light" xml:space="preserve"><value>The light comes from the top left (the spotlight).</value></data>
   <data name="gui.preview.note_bump" xml:space="preserve"><value>The bump is raised: bright on its top left, shaded on its bottom right.</value></data>
   <data name="gui.preview.note_use" xml:space="preserve"><value>Raised details in the map should look like the bump. Details lit the other way round (bright on the bottom right) will look dented in the game.</value></data>
   <data name="gui.preview.correct" xml:space="preserve"><value>Correct layout: the layout check passed, no fix needed. Raised details should still look like the bump.</value></data>

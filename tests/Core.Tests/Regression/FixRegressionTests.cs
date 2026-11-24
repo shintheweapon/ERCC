@@ -93,6 +93,12 @@ public class FixRegressionTests(ITestOutputHelper log)
             var brokenFirst = broken.Meshes.Select(mesh => mesh.Vertices.Select(v => v.Tangents.Count > 0 ? v.Tangents[0] : Vector4.Zero).ToList()).ToList();
             FixRegistry.Apply(broken, all);
             var restored = Results(broken);
+            // The break reversed every face set; the winding fix, one decision per mesh, gives every one back exactly
+            // (2026-11-23 review, bug 6: deciding set by set left the game's few lower sets that point with the normals).
+            for (int m = 0; m < broken.Meshes.Count; m++)
+                for (int f = 0; f < broken.Meshes[m].FaceSets.Count; f++)
+                    if (!broken.Meshes[m].FaceSets[f].Indices.SequenceEqual(original.Meshes[m].FaceSets[f].Indices))
+                        failures.Add($"{part} mesh {m} face set {f}: indices differ from the original after break and fix");
             // With the default, a rebuilt first tangent is copied into the second; on a mesh that kept a copy, every
             // vertex's second tangent equals its first.
             for (int m = 0; m < broken.Meshes.Count; m++)
@@ -132,7 +138,9 @@ public class FixRegressionTests(ITestOutputHelper log)
                     switch (id)
                     {
                         case "winding" when outcome.Status == FixStatus.Changed:
+                            // Every game mesh is wound the game's way by the check's count, so the fix reverses none.
                             reversedFaceSets.Add($"{part} mesh {m}: {outcome.Numbers["face_sets"]} face set(s)");
+                            failures.Add($"{part} mesh {m}: the winding fix reversed a game mesh");
                             break;
                         case "normal_w" when was?.Verdict == Verdict.Pass && outcome.Status != FixStatus.Unchanged:
                             failures.Add($"{part} mesh {m}: NormalW passed but the fix changed it");

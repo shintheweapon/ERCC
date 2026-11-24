@@ -83,7 +83,7 @@ static class FixCommand
         bool takeMaps = checks == null || checks.Any(MapChecks.Contains);
         if (inputs.Count == 0 || !flags.Valid() || (!takeMaps && flags.Any))
             return CliApp.Usage(error, culture);
-        if (CliApp.ReportMissing(inputs, error, culture) || CliApp.ReportMissingTexconv(maps.Texconv, error, culture))
+        if (CliApp.ReportMissing(inputs, error, culture))
             return CliApp.Error;
         var kinds = InputFiles.Split(inputs);
         bool unsupported = CliApp.ReportUnsupported(kinds.Unsupported, "files.not_supported", error, culture);
@@ -94,26 +94,33 @@ static class FixCommand
             error.WriteLine(Text.Get(takeMaps ? "cli.no_check_files" : "cli.no_files", culture));
             return CliApp.Error;
         }
+        // Only maps use texconv: a --texconv that names no file stops a run with maps, before anything is fixed, and is
+        // ignored by one with FLVER files only (2026-11-23 review, bug 13).
+        if (mapFiles.Count > 0 && CliApp.ReportMissingTexconv(maps.Texconv, error, culture))
+            return CliApp.Error;
 
         var runner = new FixRunner(new DiskFileSystem(), DateTime.Now);
         var log = new CrashLog(settings.CrashLogFolder);
-        var report = new FixReport(output, culture, dryRun);
-        using var slow = new SlowFileNotice(error, culture, CliApp.Clock);
+        // Same-named files from different folders are told apart by their folders: the FLVER files, the maps and the
+        // source images the run names.
+        var labels = FileLabels.For(files.Concat(mapFiles).Concat(flags.Sources.Values), culture);
+        var report = new FixReport(output, culture, dryRun) { Labels = labels };
+        using var slow = new SlowFileNotice(error, culture, CliApp.Clock, labels);
         var flverChecks = checks?.Where(c => !MapChecks.Contains(c)).ToList();
         foreach (var file in files)
         {
             slow.Begin(file);
-            output.WriteLine(Path.GetFileName(file));
+            output.WriteLine(report.Label(file));
             var check = FileDiscovery.Check(file);
             if (check.ReadError != null)
             {
-                report.Unread(check, check.Error is { } e ? log.Write("check", check.File, e) : null);
+                report.Unread(check, check.Error is { } e ? log.Write("check", report.Label(file), e) : null);
                 continue;
             }
             var choice = FixChoice.Choose(check.Results, rule, flverChecks, confirm);
             var request = new FixRequest(file, check.ContentHash!, choice.Chosen) { ConfirmVersion = confirmVersion };
             var fix = dryRun ? runner.Preview(request, options) : runner.FixFile(request, options);
-            report.File(file, check, choice, fix, fix.Error is { } error2 ? log.Write(dryRun ? "preview" : "fix", Path.GetFileName(file), error2) : null);
+            report.File(file, check, choice, fix, fix.Error is { } error2 ? log.Write(dryRun ? "preview" : "fix", report.Label(file), error2) : null);
         }
         if (mapFiles.Count > 0)
             new MapFixCommand(flags, maps, settings, rule, checks?.Where(MapChecks.Contains).ToList(), dryRun, culture, report, log, slow, output)

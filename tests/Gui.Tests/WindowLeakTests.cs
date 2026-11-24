@@ -229,4 +229,21 @@ public sealed class WindowLeakTests(ITestOutputHelper log) : IDisposable
         window.Close();
         return new WeakReference(window);
     }
+
+    /// <summary>
+    /// A main window that is built and never shown is collected once dropped: many tests build one without showing or
+    /// closing it, and a heap dump of a full window run (2026-11-24) found 17 such windows held through Windows' setting
+    /// event for the rest of the run.
+    /// </summary>
+    [Fact]
+    public void AMainWindowNeverShownIsCollected() => Sta.Run(async () =>
+    {
+        var dropped = NeverShown();
+        await Measure();
+        Assert.False(dropped.IsAlive, "the never-shown main window is still held");
+    });
+
+    /// <summary>A window that is built and dropped; only a weak reference to it leaves this method.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    WeakReference NeverShown() => new(NewWindow());
 }

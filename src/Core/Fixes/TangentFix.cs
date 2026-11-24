@@ -6,8 +6,9 @@ namespace ERConventionChecker.Core.Fixes;
 
 /// <summary>
 /// Tangent direction: rebuilds each vertex's tangent along +V. T is the angle-weighted sum of the in-plane +V of the
-/// triangles around the vertex (every face set without motion blur), made orthogonal to the normal and of unit
-/// length; W comes from the W rule, or is -1 on a _cloth mesh. A vertex in no usable triangle keeps its tangent. The
+/// triangles around the vertex (the first face set of the most detailed level without motion blur, the corners the
+/// check counts; <see cref="MeshView.FrameTriangles"/>), made orthogonal to the normal and of unit length; W comes
+/// from the W rule, or is -1 on a _cloth mesh. A vertex in no usable triangle keeps its tangent. The
 /// second tangent, where there is one, becomes the same vector when <see cref="SecondTangents.Copies"/> says so.
 /// </summary>
 public sealed class TangentFix : IFix

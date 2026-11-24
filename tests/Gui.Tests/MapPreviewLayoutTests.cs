@@ -148,6 +148,41 @@ public sealed class MapPreviewLayoutTests(Xunit.Abstractions.ITestOutputHelper l
         window.Close();
     });
 
+    /// <summary>
+    /// The zoom note sits right under the captions, where the zooming happens, above the divider, centred and in the
+    /// secondary grey (the user's choice, 2026-11-23); it was the last note at the bottom.
+    /// </summary>
+    [Fact]
+    public void TheZoomNoteSitsUnderTheCaptionsAtEverySize() => Sta.Run(async () =>
+    {
+        foreach (var language in new[] { AppSettings.EnglishLanguage, AppSettings.ChineseLanguage })
+        {
+            var (window, fixable, passed) = await Shown(language);
+            foreach (var map in new[] { fixable, passed })
+            {
+                await Select(window, map);
+                var preview = window.PreviewWindow!;
+                foreach (var (width, height, state) in new[]
+                         {
+                             (420.0, 700.0, WindowState.Normal), (preview.MinWidth, preview.MinHeight, WindowState.Normal), (420.0, 700.0, WindowState.Maximized),
+                         })
+                {
+                    preview.WindowState = WindowState.Normal;
+                    (preview.Width, preview.Height) = (width, height);
+                    preview.WindowState = state;
+                    string where = $"{language}, {Path.GetFileName(map)} at {width} x {height} {state}";
+                    double gap = preview.ZoomNoteGap;
+                    Assert.True(gap >= 0 && gap <= 10, $"{where}: the zoom note is {gap:F0} DIPs below the captions");
+                    Assert.True(preview.ZoomNoteAboveDivider, $"{where}: the zoom note is below the divider");
+                    Assert.Equal((TextAlignment.Center, true), preview.ZoomNoteLook);
+                }
+                preview.WindowState = WindowState.Normal;
+            }
+            window.Close();
+            Sta.Settle();
+        }
+    });
+
     [Fact]
     public void NearItsScreensRightEdgeTheMainWindowGetsThePreviewOnTheSameScreen() => Sta.Run(async () =>
     {

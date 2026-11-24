@@ -6,7 +6,10 @@ namespace ERConventionChecker.Core.Diagnostics;
 /// <summary>Where a crash log went: its path, or why it couldn't be written.</summary>
 public sealed record LogWrite(string? Path, string? Failure);
 
-/// <summary>Writes one log per unexpected error. Writing never throws; a failure comes back in the result.</summary>
+/// <summary>
+/// Writes one log per unexpected error. A failure while writing comes back in the result; running out of memory and
+/// cancelling go on to the caller, as <see cref="Guard.IsUnexpected"/> leaves them.
+/// </summary>
 public interface ICrashLog
 {
     /// <summary>Logs <paramref name="error"/>, raised while doing <paramref name="action"/> to <paramref name="file"/>.</summary>

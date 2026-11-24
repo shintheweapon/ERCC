@@ -19,17 +19,18 @@
   <data name="confidence.high" xml:space="preserve"><value>高</value></data>
   <data name="confidence.medium" xml:space="preserve"><value>中</value></data>
   <data name="confidence.low" xml:space="preserve"><value>低</value></data>
-  <data name="winding.share" xml:space="preserve"><value>计数的 {counted} 个三角形中有 {held} 个与法线相反（{share%}），跳过 {skipped} 个</value></data>
+  <data name="winding.share" xml:space="preserve"><value>计数的 {counted} 个三角形中有 {held} 个的环绕顺序与游戏自带网格一致（{share%}），跳过 {skipped} 个</value></data>
   <data name="winding.none" xml:space="preserve"><value>没有可计数的三角形（跳过 {skipped} 个）</value></data>
-  <data name="tangent.median" xml:space="preserve"><value>{counted} 个角点上 T 与 +V 夹角余弦的中位数为 {median}</value></data>
+  <data name="tangent.median" xml:space="preserve"><value>{counted} 个三角形角点上，切线与贴图向下方向（+V）夹角的中位数为 {median:acos}°（余弦 {median}）</value></data>
   <data name="tangent.none" xml:space="preserve"><value>没有同时具备切线、UV 和三角形的角点</value></data>
-  <data name="w_rule.share" xml:space="preserve"><value>{counted} 个角点中有 {held} 个的 W 符合 W 规则（{share%}）</value></data>
-  <data name="w_rule.not_unit" xml:space="preserve"><value>{counted} 个角点中有 {not_unit} 个的 W 不是 +1 或 -1</value></data>
+  <data name="w_rule.share" xml:space="preserve"><value>{counted} 个三角形角点中有 {held} 个的切线 W 值符合游戏的 W 规则（{share%}）；W 值是决定副切线方向的正负号</value></data>
+  <data name="w_rule.not_unit" xml:space="preserve"><value>{counted} 个三角形角点中有 {not_unit} 个的切线 W 值不是 +1 或 -1；游戏自带网格只用 +1 和 -1</value></data>
   <data name="w_rule.none" xml:space="preserve"><value>没有同时具备切线、UV 和三角形的角点</value></data>
-  <data name="cloth_w.share" xml:space="preserve"><value>{counted} 个角点中有 {held} 个的 W = -1（{share%}）</value></data>
+  <data name="cloth_w.share" xml:space="preserve"><value>{counted} 个三角形角点中有 {held} 个的切线 W 值为 -1，与游戏自带 _cloth 网格一致（{share%}）</value></data>
   <data name="cloth_w.none" xml:space="preserve"><value>没有同时具备切线、UV 和三角形的角点</value></data>
-  <data name="normal_w.zero" xml:space="preserve"><value>{counted} 个顶点中有 {held} 个的 NormalW 为 0（{share%}）</value></data>
-  <data name="normal_w.unweighted" xml:space="preserve"><value>无骨骼权重：NormalW 为 {min} 至 {max}，共 {values} 种值</value></data>
+  <data name="normal_w.zero" xml:space="preserve"><value>{counted} 个顶点中有 {held} 个的 NormalW（法线的第四个分量）为 0（{share%}），与游戏自带的带骨骼权重网格一致</value></data>
+  <data name="normal_w.unweighted" xml:space="preserve"><value>无骨骼权重（UseBoneWeights 关闭）：NormalW 在 {min} 至 {max} 之间，共有 {values} 个不同的值</value></data>
+  <data name="normal_w.not_stored" xml:space="preserve"><value>未存储 NormalW：顶点布局中法线没有第四个分量，无可检查的值</value></data>
   <data name="use_bone_weights.on" xml:space="preserve"><value>开启</value></data>
   <data name="use_bone_weights.off" xml:space="preserve"><value>关闭</value></data>
   <data name="culling.on" xml:space="preserve"><value>开启</value></data>
@@ -56,13 +57,14 @@
   <data name="cli.log" xml:space="preserve"><value>详情：{log}</value></data>
   <data name="cli.log_failed" xml:space="preserve"><value>无法保存详情：{message}</value></data>
   <data name="cli.crash" xml:space="preserve"><value>ercc 已停止：出现意外错误（{message}）。{details}</value></data>
+  <data name="cli.folder_unsearchable" xml:space="preserve"><value>无法搜索文件夹 {folder}：{message}</value></data>
   <data name="cli.no_files" xml:space="preserve"><value>未找到 .flver 文件。</value></data>
   <data name="cli.no_check_files" xml:space="preserve"><value>未找到 .flver 文件或法线贴图。</value></data>
   <data name="files.not_supported" xml:space="preserve"><value>不支持：本工具检查 .flver 文件，以及 DDS、PNG、TGA 或 TIF 格式的法线贴图。</value></data>
   <data name="cli.texconv_missing" xml:space="preserve"><value>找不到 texconv：{path}</value></data>
   <data name="cli.summary" xml:space="preserve"><value>{files} 个文件：通过 {pass} 项，需用户复核 {review} 项，未通过 {fail} 项，无法判定 {inconclusive} 项，{errors} 个文件无法读取</value></data>
   <data name="cli.mesh" xml:space="preserve"><value>网格</value></data>
-  <data name="gui.title" xml:space="preserve"><value>ER Convention Checker</value></data>
+  <data name="gui.title" xml:space="preserve"><value>法环约定检查器（ERCC）</value></data>
   <data name="gui.add_files" xml:space="preserve"><value>添加文件</value></data>
   <data name="gui.settings" xml:space="preserve"><value>设置</value></data>
   <data name="gui.drop" xml:space="preserve"><value>可将 .flver 文件、法线贴图或文件夹拖放到本窗口任意位置。文件夹中，文件名以 _n.dds 结尾的文件视为法线贴图。</value></data>
@@ -121,6 +123,7 @@
   <data name="gui.status.removed" xml:space="preserve"><value>{summary}；已从列表中移除 {removed} 个不存在的文件</value></data>
   <data name="gui.status.finding" xml:space="preserve"><value>正在查找 .flver 文件</value></data>
   <data name="read.not_found" xml:space="preserve"><value>无法读取：文件已不存在</value></data>
+  <data name="read.cant_open" xml:space="preserve"><value>无法读取：无法打开文件（可能正被其他程序占用，或没有访问权限）</value></data>
   <data name="read.not_flver2" xml:space="preserve"><value>无法读取：不是 FLVER2 文件</value></data>
   <data name="read.unreadable" xml:space="preserve"><value>无法读取：FLVER2 文件的内容无法读取</value></data>
   <data name="read.internal" xml:space="preserve"><value>无法检查：出现意外错误</value></data>
@@ -147,9 +150,11 @@
   <data name="cli.fix.second_left" xml:space="preserve"><value>第二组切线与第一组切线不同，已保持原样</value></data>
   <data name="cli.fix.backup" xml:space="preserve"><value>备份：{path}</value></data>
   <data name="cli.fix.after" xml:space="preserve"><value>修复后：通过 {pass} 项，需用户复核 {review} 项，未通过 {fail} 项，无法判定 {inconclusive} 项</value></data>
+  <data name="cli.fix.after_unread" xml:space="preserve"><value>修复后：无法再次检查该文件：{message}</value></data>
   <data name="cli.fix.nothing" xml:space="preserve"><value>无需更改</value></data>
   <data name="cli.fix.not_fixed" xml:space="preserve"><value>未修复：{reason}（{message}）</value></data>
   <data name="cli.fix.leftover" xml:space="preserve"><value>已保持原样：{name}（之前运行留下的文件）</value></data>
+  <data name="cli.fix.set_aside" xml:space="preserve"><value>已另存：{name}（其他程序在修复期间保存的版本）</value></data>
   <data name="cli.fix.summary" xml:space="preserve"><value>{files} 个文件：{fixed} 个已修复，{nothing} 个无需更改，{not_fixed} 个未修复</value></data>
   <data name="cli.fix.summary_dry" xml:space="preserve"><value>{files} 个文件：{fixed} 个将修复，{nothing} 个无需更改，{not_fixed} 个将不修复</value></data>
   <data name="cli.fix.dry_run_hint" xml:space="preserve"><value>预演：未写入任何文件。如需修复这些文件，请去掉 --dry-run 后运行同一命令。</value></data>
@@ -179,11 +184,14 @@
   <data name="fix.kind.replace_failed" xml:space="preserve"><value>无法替换文件；文件未改动</value></data>
   <data name="fix.kind.restored_from_backup" xml:space="preserve"><value>无法替换文件；已从备份复制回原文件</value></data>
   <data name="fix.kind.restore_failed" xml:space="preserve"><value>无法替换或复原文件；原文件在备份文件夹中</value></data>
+  <data name="fix.kind.gone_during_fix" xml:space="preserve"><value>文件在修复期间被移动或删除；未写入任何内容；原文件在备份文件夹中</value></data>
+  <data name="fix.kind.changed_during_fix" xml:space="preserve"><value>文件在修复期间被更改；已保持原样，未写入任何内容；原文件在备份文件夹中</value></data>
   <data name="fix.kind.internal" xml:space="preserve"><value>出现意外错误；文件未改动</value></data>
   <data name="fix.kind.internal_after_backup" xml:space="preserve"><value>备份后出现意外错误；原文件在备份文件夹中</value></data>
   <data name="winding.fix_reversed" xml:space="preserve"><value>反转了 {face_sets} 个面组的环绕顺序（{triangles} 个三角形）</value></data>
   <data name="winding.fix_already" xml:space="preserve"><value>环绕顺序已符合约定</value></data>
   <data name="winding.fix_strip" xml:space="preserve"><value>需要反转的面组是三角形条带</value></data>
+  <data name="winding.fix_undecided" xml:space="preserve"><value>未反转：计数的三角形两个方向一样多，或没有可计数的三角形</value></data>
   <data name="winding.fix_no_mesh" xml:space="preserve"><value>文件中没有这个网格</value></data>
   <data name="tangent.fix_rebuilt" xml:space="preserve"><value>沿 +V 重建了 {vertices} 个切线（{kept} 个保持原样）；第二组切线更改了 {second} 个</value></data>
   <data name="tangent.fix_already" xml:space="preserve"><value>切线已沿 +V</value></data>
@@ -221,6 +229,8 @@
   <data name="gui.fix.fix_files" xml:space="preserve"><value>修复 {files} 个文件</value></data>
   <data name="gui.fix.not_fixed" xml:space="preserve"><value>以下文件未修复：
 {list}</value></data>
+  <data name="gui.fix.set_aside" xml:space="preserve"><value>以下文件在修复期间被其他程序保存。修复已写入，该程序保存的版本保留在各文件旁：
+{list}</value></data>
   <data name="gui.status.previewing" xml:space="preserve"><value>正在查看将要更改的内容：{done}/{files} 个文件</value></data>
   <data name="gui.status.fixing" xml:space="preserve"><value>正在修复：{done}/{files} 个文件</value></data>
   <data name="gui.status.fix_cancelled" xml:space="preserve"><value>已取消修复；未做任何更改。</value></data>
@@ -231,6 +241,8 @@
   <data name="gui.crash.files" xml:space="preserve"><value>以下文件因出现意外错误而无法检查，其他文件已检查：
 {list}</value></data>
   <data name="gui.status.crash" xml:space="preserve"><value>已停止：出现意外错误。</value></data>
+  <data name="gui.folder_unsearchable" xml:space="preserve"><value>无法搜索文件夹 {folder}：{message}</value></data>
+  <data name="gui.status.search_stopped" xml:space="preserve"><value>已停止：有文件夹无法搜索。</value></data>
   <data name="check.data_left_out" xml:space="preserve"><value>未计入的数据</value></data>
   <data name="data_left_out.counts" xml:space="preserve"><value>未计入检查：{face_sets} 个面组含超出顶点列表的索引；{triangles} 个三角形属于这些面组，或用到 {vertices} 个含非有限数值的顶点之一；修复会跳过此网格</value></data>
   <data name="fix.data_left_out" xml:space="preserve"><value>此网格有未计入检查的数据</value></data>
@@ -266,7 +278,7 @@
   <data name="gui.settings.texconv_checking" xml:space="preserve"><value>正在检查版本…</value></data>
   <data name="gui.settings.texconv_no_file" xml:space="preserve"><value>此路径下没有文件</value></data>
   <data name="gui.settings.texconv_no_version" xml:space="preserve"><value>texconv 未报告版本</value></data>
-  <data name="gui.file_in_folder" xml:space="preserve"><value>{name}（{folder}）</value></data>
+  <data name="files.in_folder" xml:space="preserve"><value>{name}（{folder}）</value></data>
   <data name="gui.status.slow" xml:space="preserve"><value>{file} 已用时超过 {seconds} 秒，可能过大或已损坏。点“取消”会在此文件完成后停止。</value></data>
   <data name="gui.status.stopping" xml:space="preserve"><value>将在当前文件完成后停止。</value></data>
   <data name="cli.slow" xml:space="preserve"><value>{file}：已用时超过 {seconds} 秒，仍在处理；可能过大或已损坏</value></data>
@@ -281,10 +293,10 @@
   <data name="check.layout" xml:space="preserve"><value>法线贴图布局</value></data>
   <data name="check.dds_format" xml:space="preserve"><value>纹理格式</value></data>
   <data name="check.normal_like" xml:space="preserve"><value>是否像法线贴图</value></data>
-  <data name="layout.directx" xml:space="preserve"><value>判定为 DirectX（绿色沿 +V）：DirectX 配对 {directx}，交换配对 {swapped}；{tiles} 个分块中 {agree%} 一致</value></data>
-  <data name="layout.green_inverted" xml:space="preserve"><value>判定为绿色反转（OpenGL 贴图即如此）：DirectX 配对 {directx}，交换配对 {swapped}；{tiles} 个分块中 {agree%} 一致；游戏自带的部分贴图也会这样判定</value></data>
-  <data name="layout.swapped" xml:space="preserve"><value>判定为红绿互换：DirectX 配对 {directx}，交换配对 {swapped}；{tiles} 个分块中 {agree%} 一致；游戏自带的部分贴图也会这样判定</value></data>
-  <data name="layout.swapped_inverted" xml:space="preserve"><value>判定为红绿互换且反转：DirectX 配对 {directx}，交换配对 {swapped}；{tiles} 个分块中 {agree%} 一致；游戏自带的部分贴图也会这样判定</value></data>
+  <data name="layout.directx" xml:space="preserve"><value>判定为 DirectX 格式（游戏所用，绿色沿 +V）：DirectX 配对 {directx}，红绿互换配对 {swapped}（相关系数，-1 至 1；绝对值较大的一个决定格式，若它为负则表示绿色翻转）；{tiles} 个分块中 {agree%} 一致</value></data>
+  <data name="layout.green_inverted" xml:space="preserve"><value>判定为绿色反转（OpenGL 贴图即如此）：DirectX 配对 {directx}，红绿互换配对 {swapped}（相关系数，-1 至 1；绝对值较大的一个决定格式，若它为负则表示绿色翻转）；{tiles} 个分块中 {agree%} 一致；游戏自带的部分贴图也会这样判定</value></data>
+  <data name="layout.swapped" xml:space="preserve"><value>判定为红绿互换：DirectX 配对 {directx}，红绿互换配对 {swapped}（相关系数，-1 至 1；绝对值较大的一个决定格式，若它为负则表示绿色翻转）；{tiles} 个分块中 {agree%} 一致；游戏自带的部分贴图也会这样判定</value></data>
+  <data name="layout.swapped_inverted" xml:space="preserve"><value>判定为红绿互换且反转：DirectX 配对 {directx}，红绿互换配对 {swapped}（相关系数，-1 至 1；绝对值较大的一个决定格式，若它为负则表示绿色翻转）；{tiles} 个分块中 {agree%} 一致；游戏自带的部分贴图也会这样判定</value></data>
   <data name="layout.tie" xml:space="preserve"><value>红色与绿色同向变化，无法区分布局（两种配对都得到 {directx}）；未检测</value></data>
   <data name="layout.untestable" xml:space="preserve"><value>过于平坦，无法检测（有细节的分块：{tiles} 个）</value></data>
   <data name="dds_format.dds" xml:space="preserve"><value>{format}</value></data>
@@ -292,13 +304,14 @@
   <data name="dds_format.signed" xml:space="preserve"><value>{format}：有符号格式，不支持；其他检查未运行</value></data>
   <data name="dds_format.image" xml:space="preserve"><value>{type} 图像，每通道 {bits} 位（{format}）</value></data>
   <data name="dds_format.image_format" xml:space="preserve"><value>{type} 图像（{format}）</value></data>
-  <data name="normal_like.yes" xml:space="preserve"><value>红绿相关系数 {correlation}，平均倾斜 {tilt}</value></data>
-  <data name="normal_like.flat" xml:space="preserve"><value>平坦：平均倾斜 {tilt}</value></data>
-  <data name="normal_like.colour" xml:space="preserve"><value>可能不是法线贴图：红色与绿色同向变化（相关系数 {correlation}，平均倾斜 {tilt}），像颜色或遮罩纹理</value></data>
-  <data name="normal_like.one_flat" xml:space="preserve"><value>可能不是法线贴图：红色或绿色没有变化（平均倾斜 {tilt}），像遮罩纹理</value></data>
+  <data name="normal_like.yes" xml:space="preserve"><value>红绿相关系数 {correlation}（接近 1 表示红色与绿色同向变化，像颜色贴图）；表面平均倾斜约 {tilt:asin}°（倾斜值 {tilt}）</value></data>
+  <data name="normal_like.flat" xml:space="preserve"><value>平坦：表面平均倾斜约 {tilt:asin}°（倾斜值 {tilt}）</value></data>
+  <data name="normal_like.colour" xml:space="preserve"><value>可能不是法线贴图：红色与绿色同向变化（相关系数 {correlation}），像颜色或遮罩纹理；表面平均倾斜约 {tilt:asin}°（倾斜值 {tilt}）</value></data>
+  <data name="normal_like.one_flat" xml:space="preserve"><value>可能不是法线贴图：红色或绿色没有变化，像遮罩纹理；表面平均倾斜约 {tilt:asin}°（倾斜值 {tilt}）</value></data>
   <data name="fix.kind.out_of_memory" xml:space="preserve"><value>所需内存超出内存上限；文件未改动；调高上限可能有帮助</value></data>
   <data name="fix.kind.verify_failed" xml:space="preserve"><value>修复后的文件读回后不一致；文件未改动</value></data>
   <data name="fix.kind.bad_source" xml:space="preserve"><value>源图像就是该 DDS 本身，或不是 PNG、TGA 或 TIF</value></data>
+  <data name="fix.kind.source_unusable" xml:space="preserve"><value>其源图像无法使用</value></data>
   <data name="fix.kind.needs_source" xml:space="preserve"><value>修正该 DDS 需要其源图像（--source &lt;dds&gt; &lt;图像&gt;），或改用只修正 DDS 的方式（--dds-only）</value></data>
   <data name="fix.kind.not_normal" xml:space="preserve"><value>它可能不是法线贴图；如需修正，请加上 --confirm-not-normal</value></data>
   <data name="fix.kind.source_differs" xml:space="preserve"><value>DDS 与其源图像不一致；请选择使用哪一个</value></data>
@@ -369,7 +382,7 @@
   <data name="gui.preview.before" xml:space="preserve"><value>修正前</value></data>
   <data name="gui.preview.as_fixed" xml:space="preserve"><value>修正后：{fix}</value></data>
   <data name="gui.preview.bump" xml:space="preserve"><value>参照：一个凸起，光照相同</value></data>
-  <data name="gui.preview.note_light" xml:space="preserve"><value>光线来自左上方（见箭头）。</value></data>
+  <data name="gui.preview.note_light" xml:space="preserve"><value>光线来自左上方（见聚光灯）。</value></data>
   <data name="gui.preview.note_bump" xml:space="preserve"><value>参照为凸起：左上方亮，右下方暗。</value></data>
   <data name="gui.preview.note_use" xml:space="preserve"><value>贴图中凸起的细节应与参照一致。若细节明暗相反（右下方亮），在游戏中会显得凹陷。</value></data>
   <data name="gui.preview.correct" xml:space="preserve"><value>布局正确：布局检查已通过，无需修正。凸起的细节仍应与参照一致。</value></data>

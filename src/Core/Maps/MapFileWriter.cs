@@ -36,8 +36,8 @@ internal sealed class MapFileWriter(IFileSystem files, ITexconv texconv, DateTim
         (ReadKind, ReadMessage) = (null, null);
         if (!files.FileExists(path))
             (ReadKind, ReadMessage) = (FixKinds.Missing, "file not found");
-        else if (toWrite && (files.GetAttributes(path) & FileAttributes.ReadOnly) != 0)
-            (ReadKind, ReadMessage) = (FixKinds.ReadOnly, "the file is read-only");
+        else if (toWrite && IsReadOnly(path))
+            (ReadKind, ReadMessage) = ReadOnlyRefusal;
         else if (files.Length(path) is var length && length > FlverSource.MaxFileBytes)
             (ReadKind, ReadMessage) = (FixKinds.TooLarge, FlverSource.TooLargeMessage(length));
         else
@@ -49,6 +49,15 @@ internal sealed class MapFileWriter(IFileSystem files, ITexconv texconv, DateTim
         }
         return null;
     }
+
+    /// <summary>
+    /// Whether the file is read-only, so a fix can't write it. <see cref="Read"/> asks it of a file to be written; the
+    /// map fix asks it of a source image only once it knows the image will be written (2026-11-23 review, bug 1).
+    /// </summary>
+    public bool IsReadOnly(string path) => (files.GetAttributes(path) & FileAttributes.ReadOnly) != 0;
+
+    /// <summary>The refusal for a read-only file: its <see cref="FixKinds"/> key and message.</summary>
+    public static (string Kind, string Message) ReadOnlyRefusal => (FixKinds.ReadOnly, "the file is read-only");
 
     /// <summary>Backs the original up, replaces it, and checks it again; never throws.</summary>
     public FileFixReport Write(PreparedFile file)
@@ -69,7 +78,7 @@ internal sealed class MapFileWriter(IFileSystem files, ITexconv texconv, DateTim
             }
             var result = SafeReplace.Run(files, path, newBytes, file.Original, backup);
             return result.Written
-                ? Report(path, FileFixStatus.Written, outcomes: file.Outcomes, backup: backup, after: CheckAgain(path))
+                ? Report(path, FileFixStatus.Written, outcomes: file.Outcomes, backup: backup, after: CheckAgain(path)) with { SetAside = result.SetAside }
                 : Report(path, FileFixStatus.Failed, result.Kind, result.Message, file.Outcomes, backup, CheckAgain(path));
         }
         catch (Exception e) when (Guard.IsUnexpected(e) || e is OutOfMemoryException)
@@ -83,8 +92,9 @@ internal sealed class MapFileWriter(IFileSystem files, ITexconv texconv, DateTim
     /// <summary>
     /// Creates a file that doesn't exist yet: the new bytes go to <c>&lt;name&gt;.&lt;random&gt;.ercc-tmp</c> beside it
     /// (named as <see cref="SafeReplace"/> names its temp files, so a leftover is found), are read back, and the temp file
-    /// is moved to the target, which fails when the target appeared meanwhile. On a failure the temp file is deleted
-    /// and nothing is left at the target. Then the new file is checked; never throws.
+    /// is moved to the target, which fails when the target appeared meanwhile. On a failure the temp file this run wrote
+    /// is deleted (a file another program made under its name in the meantime is left alone) and nothing is left at the
+    /// target. Then the new file is checked; never throws.
     /// </summary>
     public FileFixReport Create(PreparedFile file)
     {
@@ -94,10 +104,13 @@ internal sealed class MapFileWriter(IFileSystem files, ITexconv texconv, DateTim
         try
         {
             var newBytes = File.ReadAllBytes(file.TempPath);
+            string name;
             do
-                temp = $"{path}.{Convert.ToHexString(RandomNumberGenerator.GetBytes(4)).ToLowerInvariant()}.ercc-tmp";
-            while (files.FileExists(temp));
-            files.WriteNew(temp, newBytes);
+                name = $"{path}.{Convert.ToHexString(RandomNumberGenerator.GetBytes(4)).ToLowerInvariant()}.ercc-tmp";
+            while (files.FileExists(name));
+            files.WriteNew(name, newBytes);
+            // Only now is the file this run's to clean up: a write that threw left nothing of its own.
+            temp = name;
             if (!files.ReadAllBytes(temp).AsSpan().SequenceEqual(newBytes))
                 throw new IOException("the temp file read back differs from what was written");
             files.Move(temp, path);

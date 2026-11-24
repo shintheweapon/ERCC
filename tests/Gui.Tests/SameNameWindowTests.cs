@@ -149,6 +149,72 @@ public sealed class SameNameWindowTests : IDisposable
         window.Close();
     });
 
+    /// <summary>One drop of a folder holding two same-named files lists both (2026-11-23 review, finding 2).</summary>
+    [Fact]
+    public void OneDropWithTwoSameNamedFilesListsBothWithTheirFolders() => Sta.Run(async () =>
+    {
+        string top = Folder("top"), a = Folder(@"top\a"), b = Folder(@"top\b");
+        FixWindowTests.WriteFlver(Path.Combine(a, "part.flver"));
+        FixWindowTests.WriteFlver(Path.Combine(b, "part.flver"), reverse: false);
+        var window = Shown(new FlverResultSource());
+        await window.CheckAsync(new[] { top });
+        Assert.Equal(new[] { $"part.flver ({a})", $"part.flver ({b})" }, Headers(window));
+        Assert.Empty(messages);
+        window.Close();
+    });
+
+    /// <summary>
+    /// A file's name in its header row has its full path as its tooltip, so two same-named files can be told apart in
+    /// full (added by the user, 2026-11-23, with finding 2's fix).
+    /// </summary>
+    [Fact]
+    public void AHeaderNameHasItsFullPathAsItsTooltip() => Sta.Run(async () =>
+    {
+        string top = Folder("hover"), a = Folder(@"hover\a"), b = Folder(@"hover\b");
+        FixWindowTests.WriteFlver(Path.Combine(a, "part.flver"));
+        FixWindowTests.WriteFlver(Path.Combine(b, "part.flver"));
+        var window = Shown(new FlverResultSource());
+        await window.CheckAsync(new[] { top });
+        var tips = window.Rows.Groups.Select(group =>
+        {
+            var header = RealInputTests.Container(window, window.Rows.View.Cast<RowView>().Single(e => e.IsHeader && e.Group == group));
+            return RealMouse.FindAll<TextBlock>(header).Single(t => t.Text == group.Label).ToolTip;
+        }).ToArray();
+        Assert.Equal(new object[] { Path.Combine(a, "part.flver"), Path.Combine(b, "part.flver") }, tips);
+        window.Close();
+    });
+
+    /// <summary>A capture of a window into ERCC_SCREENSHOTS, once its picture holds still.</summary>
+    internal static void SavePicture(IntPtr handle, string name)
+    {
+        var image = ScreenshotTests.SteadyCapture(handle);
+        Assert.False(ScreenshotTests.IsBlank(image), $"{name}: the picture is blank");
+        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(image));
+        using var file = File.Create(Path.Combine(Environment.GetEnvironmentVariable("ERCC_SCREENSHOTS")!, name + ".png"));
+        encoder.Save(file);
+    }
+
+    /// <summary>The real pointer resting on the second file's name opens a tooltip with that file's full path.</summary>
+    [ScreenshotFact]
+    public void ThePointerOnAHeaderNameShowsItsFullPath() => Sta.Run(async () =>
+    {
+        string top = Folder("hover"), a = Folder(@"hover\a"), b = Folder(@"hover\b");
+        FixWindowTests.WriteFlver(Path.Combine(a, "part.flver"));
+        FixWindowTests.WriteFlver(Path.Combine(b, "part.flver"));
+        var window = Shown(new FlverResultSource());
+        await window.CheckAsync(new[] { top });
+        var group = window.Rows.Groups.Single(g => g.Path == Path.Combine(b, "part.flver"));
+        var header = RealInputTests.Container(window, window.Rows.View.Cast<RowView>().Single(e => e.IsHeader && e.Group == group));
+        var name = RealMouse.FindAll<TextBlock>(header).Single(t => t.Text == $"part.flver ({b})");
+        var (tip, popup) = await RealMouse.OpenToolTip(name);
+        Assert.Equal(Path.Combine(b, "part.flver"), tip.Content);
+        SavePicture(popup.Handle, "tooltip_header_tip");
+        SavePicture(new System.Windows.Interop.WindowInteropHelper(window).Handle, "tooltip_header_window");
+        Assert.Empty(messages);
+        window.Close();
+    });
+
     [Fact]
     public void AnUnseenVersionTickedForOneFileFixesThatFileOnly() => Sta.Run(async () =>
     {

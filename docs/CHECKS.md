@@ -18,8 +18,8 @@ er_conventions' table of conventions. The code is in `src/Core/Checks`.
   - a triangle on a vertex with a value that isn't a finite number (NaN or infinite) in its first position, normal,
     tangent or UV.
 
-  A mesh with anything left out gets a Data left out row (Info) with the counts, and the fixes skip it. No share or
-  cosine is computed from a left-out value, so such values give Inconclusive at worst, never Pass or Fail.
+  A mesh with anything left out gets a Data left out row (Info) with the counts, and the fixes skip it. Shares and
+  cosines are computed from the triangles left in, and a mesh with none left gives Inconclusive.
 
 ## Checks and thresholds
 Results are listed mesh by mesh. For each mesh, the Data left out row comes first when there is one, then the rows of
@@ -28,12 +28,12 @@ is Need User Review.
 
 | Check | Passes when | Fails when | Source in er_conventions |
 | --- | --- | --- | --- |
-| Tangent direction | the median cosine between T and +V (in the surface plane) is at least 0.9 | the median cosine is under 0.5 | `checks/frame_checks.py` (`v_cos`); every vanilla part's median is at least 0.92 |
+| Tangent direction | the median cosine between T and +V (in the surface plane) is at least 0.9 (an angle of at most 25.8°) | the median cosine is under 0.5 (over 60°) | `checks/frame_checks.py` (`v_cos`); every vanilla part's median is at least 0.92 |
 | W rule | every W is exactly +1 or -1, and W = -sign(N · (dp/du x dp/dv)) on at least 95% of corners | a W is not +1 or -1, or W follows the rule on under 50% of corners | `checks/frame_checks.py` (`w_rule`) |
 | W on _cloth meshes | W = -1 on at least 95% of corners | W = -1 on under 50% of corners | the table's "W on _cloth meshes" row |
 | Winding order (front face) | at least 95% of the counted triangles have (p1 - p0) x (p2 - p0) against the sum of their corner normals | under 50% of them do | `checks/winding.py` (`triangle_winding`); the share is `CLOTH_RULE_SHARE` in `checks/frame_survey.py` |
 | Backface culling, UseBoneWeights | Info only | | |
-| NormalW | NormalW is 0 on at least 95% of the vertices of a mesh with UseBoneWeights on | NormalW is 0 on under 50% of them | `checks/winding.py` (`vertex_fields`) |
+| NormalW | NormalW is 0 on at least 95% of the vertices of a mesh with UseBoneWeights on; a mesh that doesn't store NormalW (its normal stored as three values, or not at all) gets an Info row | NormalW is 0 on under 50% of them | `checks/winding.py` (`vertex_fields`) |
 
 Two more rows come from the tool's guard rails, not from er_conventions' table:
 - **FLVER version**, one row for the whole file, listed first: Need User Review (High confidence) when the version is
@@ -74,7 +74,7 @@ with no mesh index:
 | --- | --- |
 | Normal-map layout | Pass when the map reads as DirectX (red along +U, green along +V). Another layout read strongly is Fail, at most Medium; read weakly, Need User Review, Low. Inconclusive when the map is too flat to test, or when red and green move alike so the two pairings can't be told apart. |
 | Texture format | Info naming a DDS's format, or an image's file type and bits per channel. Fail, at most Medium, for a DDS stored as sRGB: the game likely reads it through a gamma curve, which bends the normals (not verified in game). Inconclusive for a signed format, which isn't supported; the other two rows aren't given. |
-| Looks like a normal map | Need User Review, Low, when the map is tilted enough to tell (a mean tilt of 0.05 or more) and red and green move together (a correlation of 0.6 or more, or one of them doesn't vary), as in a colour map or a mask. Pass otherwise. |
+| Looks like a normal map | Need User Review, Low, when the map is tilted enough to tell (a mean tilt of 0.05 or more, about 2.9°) and red and green move together (a correlation of 0.6 or more, or one of them doesn't vary), as in a colour map or a mask. Pass otherwise. |
 
 **The layout test** is a port of er_conventions' `checks/layout.py`. For a height field, the partial derivative of
 red along V equals that of green along U in the DirectX layout. The test compares two pairings over the pixels with
@@ -122,15 +122,15 @@ fix (`src/Core/Fixes`), and on each mesh they run in this order:
 
 | Fix | What it changes |
 | --- | --- |
-| Winding order (front face) | in each face set whose triangles mostly point with the normals, it swaps every triangle's second and third index; a triangle strip that would need this makes the mesh not fixable |
+| Winding order (front face) | when the triangles the check counts mostly point with the normals, it swaps every triangle's second and third index in every face set of the mesh; when as many point each way, or none is counted, it changes nothing; a triangle strip in a mesh that needs this makes the mesh not fixable |
 | Tangent direction | each vertex's tangent becomes +V: the angle-weighted sum of the in-plane +V of the vertex's corners, made orthogonal to the normal and of unit length; W comes from the W rule, or is -1 on a _cloth mesh. A vertex in no counted triangle keeps its tangent |
 | W rule | each vertex's W becomes the W rule's majority over its corners, counted one each as the check counts them, so the check's share can't fall |
 | W on _cloth meshes | W becomes -1 on every vertex |
 | NormalW | NormalW becomes 0 on every vertex of a mesh with UseBoneWeights on |
 
 The tangent and W fixes count the same corners as their checks
-([Which triangles are counted](#which-triangles-are-counted)). The winding fix judges every face set on its own,
-lower levels of detail and motion blur included. A mesh with data left out of its checks is not fixable ("the mesh
+([Which triangles are counted](#which-triangles-are-counted)). The winding fix judges the mesh by the check's count
+and reverses all its face sets together, lower levels of detail and motion blur included. A mesh with data left out of its checks is not fixable ("the mesh
 has data left out of the checks"); the file's other meshes are fixed as chosen. A file at a FLVER version not seen in
 the game's own files is fixed only when confirmed: `--confirm-version` for `ercc fix`, or its tick in the window's
 dialog; otherwise it is refused before anything is written.
@@ -155,12 +155,20 @@ known.
    bytes, or the file is left alone ("the fixed file didn't read back the same").
 3. The original is copied to `_backup\<yyyyMMdd-HHmmss>\` next to the file, named by the time the run started
    (`-2`, `-3` and so on when that folder exists already), and the copy is compared byte for byte.
-4. The new file is written next to the original as `<name>.<random>.ercc-tmp` and read back. Windows' ReplaceFile
-   then puts it in place and keeps the original as `<name>.<random>.ercc-old` until the new file has been read back;
+4. The new file is written next to the original as `<name>.<random>.ercc-tmp` and read back. The file is read once
+   more: if something else moved, deleted or saved a new version of it since the backup copy, it is left as it is,
+   nothing is written, and the report says so (as below). Windows' ReplaceFile
+   then puts the new file in place and keeps the original as `<name>.<random>.ercc-old` until the new file has been read back;
    then the old file is deleted, tried up to three times a tenth of a second apart, since another program (a virus
    scan, for example) can hold a file that was just renamed. Whichever step fails, the original is put back under its
-   own name, with the backup copied back as the last resort.
-5. The file is checked again.
+   own name, with the backup copied back as the last resort. The one exception is a file that something else moved,
+   deleted or changed after the backup copy, so that ReplaceFile failed: it is left as it was found, nothing is
+   written, and the report says so ("the file was moved or deleted during the fix", "the file changed during the
+   fix"); the original stays in the backup folder. A new version saved in the instant between that last read and
+   ReplaceFile is kept as the `.ercc-old` file, never deleted, and the report names it ("set aside").
+5. The file is checked again. When it can't be read again (another program holds it, or it is gone), the fix still
+   stands and the report says the file could not be checked again, with the reason: the window shows it as can't be
+   read, and `ercc` prints "after the fix: the file could not be checked again" and exits with 2.
 
 Temp and old files that an earlier run left are reported and never deleted.
 

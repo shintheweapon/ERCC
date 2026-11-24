@@ -106,16 +106,16 @@ sealed class MapFixCommand(MapFixCommand.Flags flags, MapOptions options, AppSet
                 AcceptAlpha = flags.AcceptAlpha,
             };
             if (image == null)
-                output.WriteLine(Path.GetFileName(map));
+                output.WriteLine(report.Label(map));
             Warn(request);
             var reports = dryRun ? runner.Preview(request, options.Write) : runner.FixFile(request, options.Write);
             foreach (var fix in reports)
             {
                 bool isImage = image != null && string.Equals(fix.Path, image, StringComparison.OrdinalIgnoreCase);
                 if (image != null)
-                    output.WriteLine(Path.GetFileName(fix.Path));
+                    output.WriteLine(report.Label(fix.Path));
                 var rows = isImage ? imageCheck!.Results : check.Results;
-                var crash = fix.Error is { } e ? log.Write(dryRun ? "preview" : "fix", Path.GetFileName(fix.Path), e) : null;
+                var crash = fix.Error is { } e ? log.Write(dryRun ? "preview" : "fix", report.Label(fix.Path), e) : null;
                 report.Map(fix, rows, Unconfirmed(fix, request, choice, isImage), crash);
             }
         }
@@ -127,8 +127,8 @@ sealed class MapFixCommand(MapFixCommand.Flags flags, MapOptions options, AppSet
         var check = MapFiles.Check(path, texconv, noTexconv);
         if (check.ReadError == null)
             return check;
-        output.WriteLine(Path.GetFileName(path));
-        report.Unread(check, check.Error is { } e ? log.Write("check", check.File, e) : null);
+        output.WriteLine(report.Label(path));
+        report.Unread(check, check.Error is { } e ? log.Write("check", report.Label(path), e) : null);
         return null;
     }
 
@@ -166,7 +166,7 @@ sealed class MapFixCommand(MapFixCommand.Flags flags, MapOptions options, AppSet
         if (headers == null)
             return;
         var warnings = MapFixWarnings.Of(request, options.Write, headers);
-        string name = Path.GetFileName(request.Path);
+        string name = report.Label(request.Path);
         if (warnings.DdsOnly && settings.WarnBeforeDdsReencode && !flags.NoDdsWarning)
         {
             string format = T(options.Write.Format == MapWriteOptions.Bc7 ? "cli.fix.format_bc7" : "cli.fix.format_rgba32");

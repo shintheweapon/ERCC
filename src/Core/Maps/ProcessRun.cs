@@ -21,6 +21,12 @@ public static class ProcessRun
     static readonly TimeSpan OutputGrace = TimeSpan.FromSeconds(10);
 
     /// <summary>
+    /// For tests only: when set, called in place of stopping a program that ran past its time limit, so a test can make
+    /// the stop fail as Windows sometimes does (2026-11-23 review, bug 9). Null outside tests.
+    /// </summary>
+    internal static readonly AsyncLocal<Action<Process>?> KillHook = new();
+
+    /// <summary>
     /// Runs <paramref name="executable"/> with <paramref name="arguments"/> (passed as they are, each its own argument),
     /// stopping it after <paramref name="timeLimit"/>; <paramref name="memoryLimitBytes"/> caps the memory it may
     /// commit, and 0 sets no cap.
@@ -48,11 +54,19 @@ public static class ProcessRun
         {
             try
             {
-                process.Kill(entireProcessTree: true);
+                if (KillHook.Value is { } hook)
+                    hook(process);
+                else
+                    process.Kill(entireProcessTree: true);
             }
             catch (InvalidOperationException)
             {
                 // It ended on its own just now.
+            }
+            catch (Exception e) when (e is System.ComponentModel.Win32Exception or AggregateException)
+            {
+                // Windows refused the stop (one process, or some of the tree); the job's closing below ends them, and
+                // the run is still reported as timed out (2026-11-23 review, bug 9: this escaped as an unexpected error).
             }
             // Ends whatever is left in the job, so nothing still holds the output open.
             job?.Dispose();

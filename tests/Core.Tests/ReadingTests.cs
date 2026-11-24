@@ -167,6 +167,105 @@ public class ReadingTests
         }
     }
 
+    /// <summary>
+    /// A FLVER another program holds open can't be opened, and says so, with the reader's message (2026-11-23 review,
+    /// bug 4); before, it was "not a FLVER2 file".
+    /// </summary>
+    [Fact]
+    public void AFlverHeldByAnotherProgramCantBeOpened()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"ercc_{Guid.NewGuid():N}.flver");
+        SmallFlver().Write(path);
+        try
+        {
+            ERConventionChecker.Core.Output.ResultsJson.FileOutcome outcome;
+            using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                outcome = ERConventionChecker.Core.Input.FileDiscovery.Check(path);
+            Assert.Equal((ReadErrorKind?)ReadErrorKind.CantOpen, outcome.ReadErrorKind);
+            Assert.Contains("being used by another process", outcome.ReadError);
+            using var json = System.Text.Json.JsonDocument.Parse(ERConventionChecker.Core.Output.ResultsJson.Write(new[] { outcome }));
+            var file = json.RootElement.GetProperty("files")[0];
+            Assert.Equal("cant_open", file.GetProperty("read_error_kind").GetString());
+            Assert.Equal(outcome.ReadError, file.GetProperty("read_error").GetString());
+            Assert.Equal("could not be read: the file could not be opened (another program may be using it, or access is denied)",
+                ERConventionChecker.Core.Output.Text.Get("read.cant_open", ERConventionChecker.Core.Output.Text.English));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    // ---- A mesh with no NormalW stored (2026-11-23 review, bug 11) ----
+
+    /// <summary>The NormalW row's English text for a mesh that stores no NormalW, written out.</summary>
+    internal const string NormalWNotStored =
+        "NormalW is not stored: the vertex layout has no fourth value for the normal, so there is nothing to check";
+
+    /// <summary>
+    /// <see cref="SmallFlver"/> written to disk with UseBoneWeights set, its normal stored as Float3 (which keeps no
+    /// fourth value), as Float4 (which keeps NormalW) or not at all.
+    /// </summary>
+    internal static string WriteWithNormal(string path, FLVER.LayoutType? normal, bool useBoneWeights)
+    {
+        var flver = SmallFlver();
+        flver.Meshes[0].UseBoneWeights = useBoneWeights;
+        int at = flver.BufferLayouts[0].FindIndex(m => m.Semantic == FLVER.LayoutSemantic.Normal);
+        if (normal is { } type)
+            flver.BufferLayouts[0][at] = new FLVER.LayoutMember(type, FLVER.LayoutSemantic.Normal);
+        else
+        {
+            flver.BufferLayouts[0].RemoveAt(at);
+            foreach (var v in flver.Meshes[0].Vertices)
+            {
+                v.Normals.Clear();
+                v.NormalWs.Clear();
+            }
+        }
+        flver.Write(path);
+        return path;
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void AMeshWithNoNormalWStoredIsInfo(bool float3Normal, bool useBoneWeights)
+    {
+        var path = WriteWithNormal(Path.Combine(Path.GetTempPath(), $"ercc_{Guid.NewGuid():N}.flver"),
+            float3Normal ? FLVER.LayoutType.Float3 : null, useBoneWeights);
+        try
+        {
+            var outcome = ERConventionChecker.Core.Input.FileDiscovery.Check(path);
+            Assert.Null(outcome.ReadError);
+            var row = Assert.Single(outcome.Results, r => r.CheckId == "normal_w");
+            Assert.Equal((Core.Checks.Verdict.Info, (Core.Checks.Confidence?)null, "normal_w.not_stored"),
+                (row.Verdict, row.Confidence, row.DetailKey));
+            Assert.Equal(NormalWNotStored, ERConventionChecker.Core.Output.Text.Detail(row, ERConventionChecker.Core.Output.Text.English));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    /// <summary>A control: the same mesh with NormalW stored (a Float4 normal) passes as before.</summary>
+    [Fact]
+    public void AMeshWithNormalWStoredStillPasses()
+    {
+        var path = WriteWithNormal(Path.Combine(Path.GetTempPath(), $"ercc_{Guid.NewGuid():N}.flver"), FLVER.LayoutType.Float4, true);
+        try
+        {
+            var row = Assert.Single(ERConventionChecker.Core.Input.FileDiscovery.Check(path).Results, r => r.CheckId == "normal_w");
+            Assert.Equal((Core.Checks.Verdict.Pass, "normal_w.zero"), (row.Verdict, row.DetailKey));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     /// <summary>A one-triangle FLVER2 with positions, normals, one tangent and one UV set per vertex.</summary>
     internal static FLVER2 SmallFlver()
     {

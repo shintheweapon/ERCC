@@ -130,8 +130,8 @@ internal partial class SettingsWindow : Window
     };
 
     /// <summary>
-    /// Finds texconv's version at a path: null when it doesn't run or say. Tests give their own, so they never run a
-    /// program; the default runs texconv when the file exists.
+    /// Finds texconv's version at a path: null when it doesn't run or say. Tests give their own, except the opt-in
+    /// test of the real texconv's version; the default runs texconv when the file exists.
     /// </summary>
     internal Func<string, string?> TexconvVersion { get; init; } = path => File.Exists(path) ? new TexconvProcess(path).Version() : null;
 

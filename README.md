@@ -1,5 +1,7 @@
 # ER Convention Checker
 
+Chinese name: 法环约定检查器（ERCC）.
+
 Checks Elden Ring FLVER models and their normal maps against the conventions measured on the game's own files in
 er_conventions, says how sure each result is, and fixes what it can, with backups, in a window or from the command
 line. Normal maps are read as DDS files, or as PNG, TGA and TIF source images, through Microsoft's texconv, which is
@@ -35,12 +37,18 @@ the FLVER files, is included as a submodule at a fixed commit of a fork, on its 
 commit adds one check to the reader: a count in a file that its data can't hold makes the file unreadable before any
 list is sized by it, so a damaged file can't make the reader set aside gigabytes of memory.
 
+The window app and `ercc` take their icon from `assets/icon/app.ico`. It holds 16 to 256 pixel images: 48 pixels and
+up are drawn from `app.svg`, and 16, 24 and 32 pixels are drawn pixel by pixel (`app-16.svg`, `app-24.svg`,
+`app-32.svg`).
+
 ## Use
 
 ### The window
 Start `ERConventionChecker.exe` (built in `src/Gui/bin`). Drop `.flver` files, normal maps (`.dds`, `.png`, `.tga`,
 `.tif`, `.tiff`) or folders anywhere on the window, or use Add files: they are checked as soon as they are added. Folders are
-searched the same way as by `ercc` (`.flver` files, and `*_n.dds` maps), and other files in them are left out. A file
+searched the same way as by `ercc` (`.flver` files, and `*_n.dds` maps), and other files in them are left out. A
+folder that can't be searched (Windows refuses to open a folder in it) stops the check with a message naming it, and
+the files listed before stay listed. A file
 of another type dropped or added directly (a `.jpg`, for example) gets a message naming it, and the other files are
 checked after the message. FLVER files are listed on the FLVER tab and maps on the Normal maps tab; a check that adds only one kind shows its tab, and the status
 line counts both tabs. Check again checks every listed file again, and each map's source image, for example after
@@ -71,8 +79,9 @@ window larger to see more.
   among the rows the filters show ([`docs/CHECKS.md`](docs/CHECKS.md#select-buttons)). The row wraps onto more lines
   in a narrow window. Each tab's own buttons (Fix selected; on the Normal maps tab also Pick source image..., Lit
   preview and Save selected as DDS) are on the row above the tick count.
-- Files with the same name from different folders (from two drops or two Add files) are both listed, each with its
-  folder after its name, for example `part.flver (<folder>)`.
+- Files with the same name from different folders are all listed, whether they come in one drop or folder or in
+  several, each with its folder after its name, for example `part.flver (<folder>)`. A file's full path shows when
+  the pointer rests on its name in its header row, and a source image's when it rests on the Source line.
 - Fix selected fixes the ticked rows, in the files they belong to. It first shows what would change, in parts:
   - will be fixed;
   - files at a FLVER version not seen in the game's own files, each fixed only if you tick it there;
@@ -80,7 +89,8 @@ window larger to see more.
   - won't be fixed, with the reason.
 
   Nothing is written until you click Fix. Then each original is backed up to `_backup\<date and time>\` next to it,
-  the file is replaced, and its rows show the check after the fix ([`docs/CHECKS.md`](docs/CHECKS.md#fixes)).
+  the file is replaced, and its rows show the check after the fix ([`docs/CHECKS.md`](docs/CHECKS.md#fixes)); a
+  file that can't be read again right after its fix shows one row saying why.
 - A file that hits an unexpected error shows one row, "could not be checked: something went wrong", and a message
   names its crash log; the other files are checked as usual. If a whole check or fix fails unexpectedly, a message
   says so and names the log, and the window stays usable.
@@ -104,7 +114,7 @@ window larger to see more.
   `.png`, `.tga`, `.tif` or `.tiff` file (any other file gets a message, and nothing changes). The image is checked and shown under the DDS (its rows indented under "Source: name"), and Remove source takes it off.
   Picking again replaces it. An image listed on its own, or picked for two DDS files, shows in each place.
 - The lit preview shows the selected map lit as the game reads it, in a window of its own beside the main window: lit
-  from the top left (the arrow), next to a raised bump lit the same way, with short notes on how to compare them. A map
+  from the top left (the spotlight), next to a raised bump lit the same way, with short notes on how to compare them. A map
   with a layout fix shows two pictures, before and after the fix; a map whose layout check passed says its layout is
   correct and needs no fix; one the check couldn't tell says so. It opens by itself the first time one map is selected,
   then follows the selection; once closed, Lit preview (next to Pick source image...) opens it again. A map changed since
@@ -159,8 +169,15 @@ ercc to-dds <images or folders>... [--texconv <path>] [--confirm-layout] [--conf
             [--memory-limit 2|4|8|16|32|unlimited]
 ```
 
-- Folders are searched for `.flver` files, including subfolders, except `_backup` folders, where backups go; of files
-  with the same name, the first in sorted order is checked. A file named directly is checked wherever it is.
+- Folders are searched for `.flver` files, including subfolders, except `_backup` folders, where backups go. Every
+  file found is checked, also files with the same name in different folders; each of those is named with its folder
+  after its name, for example `part.flver (<folder>)`, in the text and in the JSON's `file`. A file named directly is
+  checked wherever it is. The same file given twice (named directly and found in its folder, for example) is checked
+  once.
+- A folder that can't be searched (Windows refuses to open it or a folder in it) stops the run before any file is
+  read: one line on standard error, "The folder <name> could not be searched: " and the system's message, which
+  names the folder it couldn't open, and the exit code is 2. No crash log is written. The same holds for `fix` and
+  `to-dds`.
 - A file named directly whose type `check` and `fix` don't take (any file but `.flver`, `.dds`, `.png`, `.tga`, `.tif`
   and `.tiff`) gets one line on standard error, "Not supported: the tool checks .flver files and normal maps in DDS,
   PNG, TGA or TIF format.", the other files are checked, and the exit code is 2. Files of other types in a folder are
@@ -169,7 +186,9 @@ ercc to-dds <images or folders>... [--texconv <path>] [--confirm-layout] [--conf
   `.tif` or `.tiff` files named directly. Each map gets three rows, the layout, the texture format and whether it
   looks like a normal map ([`docs/CHECKS.md`](docs/CHECKS.md#normal-maps)). The maps need texconv, which is not
   included: `--texconv <path>` for one run, or the path saved in Settings. Without it, each map is reported as
-  texconv not set, and the exit code is 2. texconv runs under the same memory limit as `ercc`. A decode (reading a
+  texconv not set, and the exit code is 2. A `--texconv` that names no file stops a run with maps before anything is
+  checked; a run with no maps doesn't use texconv, so `--texconv` is then not checked. texconv runs under the same
+  memory limit as `ercc`. A decode (reading a
   map) is stopped after the decode time limit: 5 minutes by default (setting `decodeTimeoutMinutes`;
   `--decode-timeout 1|2|5|10|30|unlimited` for one run).
 - A file larger than 512 MiB is not read: it is reported as too large (the game's largest part is about 6 MB).
@@ -182,7 +201,7 @@ ercc to-dds <images or folders>... [--texconv <path>] [--confirm-layout] [--conf
   each file has a `kind`, `flver` or `normal_map`; a row for the whole file, and every row of a map, has `mesh` null.
 - The exit code of `check` is 0 when every result is Pass, Need User Review or Info, 1 when any is Fail or
   Inconclusive, and 2 when a file can't be read, a file named is of a type it doesn't take, a file hits an unexpected
-  error, or an argument is wrong.
+  error, a folder can't be searched, or an argument is wrong.
 - A file that hits an unexpected error is reported as "could not be checked", with the path of its crash log (see
   [Crash logs](#crash-logs)), and the other files are still checked.
 
@@ -197,7 +216,9 @@ ercc to-dds <images or folders>... [--texconv <path>] [--confirm-layout] [--conf
 - **A FLVER version not seen in the game's own files** makes the file refused unless `--confirm-version` is given.
 - **Backups:** before a file changes, the new bytes are read back and must hold the fixed file, or nothing is written.
   Then the original is copied to `_backup\<date and time>\` next to it, and the file is replaced so that the original
-  or the fixed file is always complete. A file that changed since its check, or is
+  or the fixed file is always complete. A file that something else moves, deletes or changes while it is being
+  replaced is left as it was found, with the original in the backup folder; a new version saved in the last instant
+  is kept beside the file as `<name>.<random>.ercc-old` and named in the report. A file that changed since its check, or is
   read-only, is left alone.
 - **`--second-tangent`** says what happens to a vertex's second tangent, which the checks don't read: `always` copies
   the fixed first tangent into it, `copy-where-matched` does so only on meshes where the second tangent matched the
@@ -206,8 +227,8 @@ ercc to-dds <images or folders>... [--texconv <path>] [--confirm-layout] [--conf
   files, run the same command without `--dry-run`.
 - **An unexpected error** while a file is fixed leaves it unchanged (or, when it comes after the backup, with the
   original in the backup folder), and the report names its crash log.
-- **The exit code** is 2 when an argument is wrong, a file named is of a type it doesn't take, or a file can't be
-  read, was refused or failed. Otherwise it is 1 when a result after the fix is Fail or Inconclusive (in a dry run, a result before the fix), and otherwise 0.
+- **The exit code** is 2 when an argument is wrong, a folder can't be searched, a file named is of a type it doesn't take, or a file can't be
+  read, was refused or failed, or couldn't be checked again after its fix. Otherwise it is 1 when a result after the fix is Fail or Inconclusive (in a dry run, a result before the fix), and otherwise 0.
 
 `fix` also fixes normal maps, found as `check` finds them, after the FLVER files
 ([`docs/CHECKS.md`](docs/CHECKS.md#normal-map-fixes) says what each fix changes). A folder's `*_n.dds` maps need
@@ -251,7 +272,7 @@ the folders, is saved as `<image name>.dds` beside it, with a full chain of mip 
 - `--confirm-not-normal`, `--no-large-map-warning` and `--dry-run` work as for `fix`.
 - A file named directly that isn't a `.png`, `.tga`, `.tif` or `.tiff` image (a `.dds` or a `.jpg`, for example) gets
   one line on standard error, "Not taken: to-dds saves PNG, TGA or TIF images as DDS.", and the other images go on.
-- **The exit code** is 2 when an argument is wrong, a file named isn't an image it takes, or an image can't be read,
+- **The exit code** is 2 when an argument is wrong, a folder can't be searched, a file named isn't an image it takes, or an image can't be read,
   was refused or failed. Otherwise it is 1 when an image waited for `--confirm-layout`, or a new DDS's check is Fail or Inconclusive, and otherwise 0.
 
 ## Settings

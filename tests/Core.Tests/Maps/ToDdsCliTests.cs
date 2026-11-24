@@ -22,6 +22,24 @@ public sealed class ToDdsCliTests : MapCliRun
         Assert.Contains("1 image(s): 1 saved as DDS, 0 not saved", output);
     }
 
+    /// <summary>Same-named images from two folders are both saved, each named with its folder (2026-11-23 review, finding 2).</summary>
+    [Fact]
+    public void TwoSameNamedImagesAreBothSavedAndNamedByTheirFolders()
+    {
+        string a = Path.Combine(folder, "a"), b = Path.Combine(folder, "b");
+        Write(@"a\a_n.png", Png(Directx(levels: 1)));
+        Write(@"b\a_n.png", Png(Directx(levels: 1)));
+        var (code, output, err) = Run("to-dds", a, b);
+        Assert.True(code == CliApp.AllPass, output + err);
+        var lines = Lines(output);
+        Assert.Contains($"a_n.png ({a})", lines);
+        Assert.Contains($"a_n.png ({b})", lines);
+        Assert.Contains($"saved as a_n.dds ({a})", output);
+        Assert.Contains($"saved as a_n.dds ({b})", output);
+        Assert.True(File.Exists(Path.Combine(a, "a_n.dds")) && File.Exists(Path.Combine(b, "a_n.dds")));
+        Assert.Contains("2 image(s): 2 saved as DDS, 0 not saved", output);
+    }
+
     [Fact]
     public void AWrongImageWaitsForTheConfirmThenIsFixedInTheDdsOnly()
     {

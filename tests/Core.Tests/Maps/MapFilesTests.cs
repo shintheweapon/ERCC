@@ -57,6 +57,24 @@ public sealed class MapFilesTests : IDisposable
         Assert.Empty(outcome.Results);
     }
 
+    /// <summary>
+    /// A map another program holds open can't be opened, and says so (2026-11-23 review, bug 4); before, it was "not an
+    /// image texconv can read".
+    /// </summary>
+    [Theory]
+    [InlineData("a_n.dds")]
+    [InlineData("a.png")]
+    public void AMapHeldByAnotherProgramCantBeOpened(string name)
+    {
+        string path = Write(name, name.EndsWith(".dds", StringComparison.Ordinal)
+            ? DdsBytes.Dx10(4, 4) : ImageBytes.Png(4, 4, 3, 8, (x, y, c) => c == 2 ? 255 : 128));
+        ResultsJson.FileOutcome outcome;
+        using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            outcome = MapFiles.Check(path, Texconv());
+        Assert.Equal(((ReadErrorKind?)ReadErrorKind.CantOpen, ResultsJson.NormalMapKind), (outcome.ReadErrorKind, outcome.Kind));
+        Assert.Empty(outcome.Results);
+    }
+
     [Theory]
     [InlineData("read")]
     [InlineData("check")]

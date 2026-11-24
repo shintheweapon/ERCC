@@ -166,6 +166,69 @@ public sealed class MalformedWindowTests : IDisposable
         Assert.Empty(TempFiles().Except(tempBefore));
     });
 
+    /// <summary>A shown window off screen with the real check source, its crash log and its messages caught.</summary>
+    (MainWindow Window, RecordingLog Log, List<string> Messages) Shown()
+    {
+        var log = new RecordingLog();
+        var messages = new List<string>();
+        var window = new MainWindow(new FlverResultSource(), new AppSettings(), Path.Combine(samples.Folder, "settings.json"), English,
+            () => new SystemLook(Dark: false, HighContrast: false))
+        {
+            CrashLog = log,
+            ShowMessage = messages.Add,
+            Left = -4000,
+            Top = -4000,
+            ShowInTaskbar = false,
+        };
+        window.Show();
+        Sta.Settle();
+        return (window, log, messages);
+    }
+
+    /// <summary>
+    /// A dropped file whose normal is stored as Float3, so with no NormalW: its NormalW row says so in both languages
+    /// (2026-11-23 review, bug 11). Before, it gave a range of NormalW values the file doesn't hold.
+    /// </summary>
+    [Fact]
+    public void AMeshWithNoNormalWStoredShowsItIsNotStored() => Sta.Run(async () =>
+    {
+        string path = Path.Combine(samples.Folder, "w.flver");
+        FixWindowTests.WriteFlver(path);
+        var (window, log, messages) = Shown();
+        await window.CheckAsync(new[] { path });
+        Sta.Settle();
+        var row = window.Rows.Items.Single(r => r.Row.Result?.CheckId == "normal_w");
+        Assert.Equal("NormalW is not stored: the vertex layout has no fourth value for the normal, so there is nothing to check", row.Detail);
+        window.ApplySettings(new AppSettings { Language = "zh-CN" });
+        Assert.Equal("未存储 NormalW：顶点布局中法线没有第四个分量，无可检查的值", row.Detail);
+        Assert.Empty(log.Entries);
+        Assert.Empty(messages);
+        window.Close();
+    });
+
+    /// <summary>
+    /// A dropped FLVER another program holds open says it couldn't be opened, in both languages, with the reader's
+    /// message on hover (2026-11-23 review, bug 4). Before, it said "not a FLVER2 file".
+    /// </summary>
+    [Fact]
+    public void AFileHeldByAnotherProgramShowsItCantBeOpened() => Sta.Run(async () =>
+    {
+        string path = Path.Combine(samples.Folder, "held.flver");
+        FixWindowTests.WriteFlver(path);
+        var (window, log, messages) = Shown();
+        using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            await window.CheckAsync(new[] { path });
+        Sta.Settle();
+        var row = window.Rows.Items.Single(r => r.Row.ReadError != null);
+        Assert.Equal("could not be read: the file could not be opened (another program may be using it, or access is denied)", row.Detail);
+        Assert.Contains("being used by another process", row.DetailTip);
+        window.ApplySettings(new AppSettings { Language = "zh-CN" });
+        Assert.Equal("无法读取：无法打开文件（可能正被其他程序占用，或没有访问权限）", row.Detail);
+        Assert.Empty(log.Entries);
+        Assert.Empty(messages);
+        window.Close();
+    });
+
     /// <summary>The temp folder's own files that a FLVER tool could leave, for "no temp file left".</summary>
     static HashSet<string> TempFiles() => Directory.EnumerateFiles(Path.GetTempPath())
         .Where(p => p.Contains("ercc", StringComparison.OrdinalIgnoreCase) || p.EndsWith(".flver", StringComparison.OrdinalIgnoreCase))

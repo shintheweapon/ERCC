@@ -58,8 +58,14 @@ internal partial class MainWindow : Window
         FlverList.TicksChanged += (_, _) => ShowFixButton();
         DragOver += OnDragOver;
         Drop += OnDrop;
-        SourceInitialized += (_, _) => Theme.SetTitleBar(this, IsDarkTheme);
-        SystemEvents.UserPreferenceChanged += OnWindowsSettingChanged;
+        // Windows' setting event is static: it holds whatever subscribes until it lets go. Subscribed once the window has
+        // its Windows window, so a window built and never shown (as in tests) holds nothing; Closed only follows a shown
+        // window, and removing a handler never added does nothing.
+        SourceInitialized += (_, _) =>
+        {
+            Theme.SetTitleBar(this, IsDarkTheme);
+            SystemEvents.UserPreferenceChanged += OnWindowsSettingChanged;
+        };
         Closed += (_, _) => SystemEvents.UserPreferenceChanged -= OnWindowsSettingChanged;
         Localize(culture);
         ApplyTheme();
@@ -173,7 +179,7 @@ internal partial class MainWindow : Window
 
     /// <summary>
     /// How Settings finds texconv's version (<see cref="SettingsWindow.TexconvVersion"/>); null keeps Settings' own,
-    /// which runs texconv. Tests give their own, so no window test runs a program.
+    /// which runs texconv. Tests give their own, so a window test finds no version by running texconv.
     /// </summary>
     internal Func<string, string?>? TexconvVersion { get; init; }
 

@@ -43,13 +43,19 @@ public static class CliApp
 
     /// <summary>
     /// Runs <paramref name="body"/>; an unexpected exception writes a crash log, prints one line to
-    /// <paramref name="error"/> and gives <see cref="Error"/>.
+    /// <paramref name="error"/> and gives <see cref="Error"/>. A folder that can't be searched prints one plain line
+    /// and gives <see cref="Error"/>, with no crash log: that's the folder's state, not a fault in the tool.
     /// </summary>
     internal static int Guarded(Func<int> body, TextWriter error, CultureInfo culture, ICrashLog log)
     {
         try
         {
             return body();
+        }
+        catch (FolderSearchException e)
+        {
+            error.WriteLine(e.Line("cli.folder_unsearchable", culture));
+            return Error;
         }
         catch (Exception e) when (Guard.IsUnexpected(e))
         {
@@ -129,7 +135,7 @@ public static class CliApp
         }
         if (inputs.Count == 0)
             return Usage(error, culture);
-        if (ReportMissing(inputs, error, culture) || ReportMissingTexconv(mapOptions.Texconv, error, culture))
+        if (ReportMissing(inputs, error, culture))
             return Error;
         var kinds = InputFiles.Split(inputs);
         bool unsupported = ReportUnsupported(kinds.Unsupported, "files.not_supported", error, culture);
@@ -140,17 +146,23 @@ public static class CliApp
             error.WriteLine(Text.Get("cli.no_check_files", culture));
             return Error;
         }
+        // Only maps use texconv: a --texconv that names no file stops a run with maps, before anything is checked, and
+        // is ignored by one with FLVER files only (2026-11-23 review, bug 13).
+        if (maps.Count > 0 && ReportMissingTexconv(mapOptions.Texconv, error, culture))
+            return Error;
         var (texconv, noTexconv) = Texconv(mapOptions.TexconvPath(settings), mapOptions.Times);
+        // Same-named files from different folders are told apart by their folders, in the text, the JSON and the logs.
+        var labels = FileLabels.For(files.Concat(maps), culture);
         List<ResultsJson.FileOutcome> outcomes;
-        using (var slow = new SlowFileNotice(error, culture, Clock))
+        using (var slow = new SlowFileNotice(error, culture, Clock, labels))
             outcomes = files.Select(file =>
             {
                 slow.Begin(file);
-                return FileDiscovery.Check(file);
+                return FileDiscovery.Check(file) with { File = FileLabels.Of(labels, file) };
             }).Concat(maps.Select(map =>
             {
                 slow.Begin(map);
-                return Core.Maps.MapFiles.Check(map, texconv, noTexconv);
+                return Core.Maps.MapFiles.Check(map, texconv, noTexconv) with { File = FileLabels.Of(labels, map) };
             })).ToList();
         var log = new CrashLog(settings.CrashLogFolder);
         var logs = outcomes.Where(o => o.Error != null).ToDictionary(o => o, o => log.Write("check", o.File, o.Error!));

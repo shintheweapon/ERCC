@@ -10,7 +10,8 @@ namespace ERConventionChecker.Tests;
 
 /// <summary>
 /// The safe write path on real temp folders: the happy path, every refusal, backup naming, and a failure at every
-/// step. After any of them the original or the fixed file is complete, never neither, and a backup equals the original.
+/// step. After any of them the original or the fixed file is complete, never neither, and a backup equals the original;
+/// the one exception is a file that something else moved, deleted or changed during the fix, which is left as found.
 /// </summary>
 public sealed class FixRunnerTests(ITestOutputHelper log) : IDisposable
 {
@@ -430,6 +431,216 @@ public sealed class FixRunnerTests(ITestOutputHelper log) : IDisposable
         var report = Fix(Request(path), files);
         Assert.Equal((FileFixStatus.Failed, FixKinds.RestoredFromBackup), (report.Status, report.Kind));
         Assert.Equal(original, File.ReadAllBytes(path));
+    }
+
+    // ---- Another program saves the file after its backup copy (2026-11-23 review, bug N) ----
+    // The file is read again just before the swap: before, a new version saved in the gap was set aside by the swap.
+
+    /// <summary>A file system that runs <paramref name="act"/> on the file when the temp file is written, after the backup.</summary>
+    static FailingFileSystem AtTheTempWrite(Action act) => new()
+    {
+        Before = (call, _, _) =>
+        {
+            if (call == nameof(IFileSystem.WriteNew))
+                act();
+        },
+    };
+
+    [Fact]
+    public void ANewVersionSavedAfterTheBackupIsLeftAsItIs()
+    {
+        var path = WriteFlver();
+        var original = File.ReadAllBytes(path);
+        var other = new byte[] { 1, 2, 3, 4 };
+        var report = Fix(Request(path), AtTheTempWrite(() => File.WriteAllBytes(path, other)));
+        Assert.Equal((FileFixStatus.Failed, "changed_during_fix"), (report.Status, report.Kind));
+        Assert.Equal(other, File.ReadAllBytes(path));
+        Assert.Empty(Leftovers());
+        Assert.Equal(original, File.ReadAllBytes(report.BackupPath!));
+    }
+
+    /// <summary>
+    /// Another program makes a file under the temp name between the check that it is free and the write: the write
+    /// fails, and that file is left as it is. Before, the clean-up deleted it as if it were the run's own.
+    /// </summary>
+    [Fact]
+    public void AnotherProgramsFileAtTheTempNameIsLeftAsItIs()
+    {
+        var path = WriteFlver();
+        var original = File.ReadAllBytes(path);
+        var other = new byte[] { 9, 9 };
+        string? taken = null;
+        var files = new FailingFileSystem
+        {
+            Before = (call, _, p) =>
+            {
+                if (call == nameof(IFileSystem.WriteNew) && p.EndsWith(".ercc-tmp", StringComparison.Ordinal))
+                    File.WriteAllBytes(taken = p, other);
+            },
+        };
+        var report = Fix(Request(path), files);
+        Assert.Equal((FileFixStatus.Failed, FixKinds.WriteFailed), (report.Status, report.Kind));
+        Assert.Equal(other, File.ReadAllBytes(taken!));
+        Assert.Equal(original, File.ReadAllBytes(path));
+    }
+
+    [Fact]
+    public void AFileDeletedAfterTheBackupIsLeftGone()
+    {
+        var path = WriteFlver();
+        var report = Fix(Request(path), AtTheTempWrite(() => File.Delete(path)));
+        Assert.Equal((FileFixStatus.Failed, "gone_during_fix"), (report.Status, report.Kind));
+        Assert.False(File.Exists(path), "the deleted file came back");
+        Assert.Empty(Leftovers());
+    }
+
+    [Fact]
+    public void ANewVersionSavedAfterTheCheckIsSetAsideAndNamed()
+    {
+        var path = WriteFlver();
+        var other = new byte[] { 1, 2, 3, 4 };
+        var files = new FailingFileSystem
+        {
+            // The save lands in the instant after the check: the real swap replaces it and keeps it as the old file.
+            ReplaceInstead = (replacement, target, old) =>
+            {
+                File.WriteAllBytes(target, other);
+                new DiskFileSystem().Replace(replacement, target, old);
+            },
+        };
+        var report = Fix(Request(path), files);
+        Assert.Equal(FileFixStatus.Written, report.Status);
+        Assert.NotNull(report.SetAside);
+        Assert.EndsWith(".ercc-old", report.SetAside);
+        Assert.Equal(Path.GetDirectoryName(path), Path.GetDirectoryName(report.SetAside));
+        Assert.Equal(other, File.ReadAllBytes(report.SetAside!));
+    }
+
+    // ---- The check after the fix can't read the file (2026-11-23 review, bug 5) ----
+    // The report says why instead of carrying no check: before, ercc printed the results from before the fix.
+
+    /// <summary>A file system whose reads of the target, from the n-th one after the swap on, run <paramref name="then"/> first.</summary>
+    static FailingFileSystem RecheckFails(string path, Action then)
+    {
+        bool swapped = false;
+        int reads = 0;
+        return new FailingFileSystem
+        {
+            // The swap's own read-back is the first read after it; the check after the fix is the next one.
+            ReplaceInstead = (replacement, target, old) =>
+            {
+                new DiskFileSystem().Replace(replacement, target, old);
+                swapped = true;
+            },
+            Before = (call, _, at) =>
+            {
+                if (swapped && call == nameof(IFileSystem.ReadAllBytes) && string.Equals(at, path, StringComparison.OrdinalIgnoreCase) && ++reads >= 2)
+                    then();
+            },
+        };
+    }
+
+    [Fact]
+    public void ARecheckThatCantReadTheFileSaysWhy()
+    {
+        var path = WriteFlver();
+        var report = Fix(Request(path), RecheckFails(path, () => throw new IOException("the fixed file is held by another program")));
+        Assert.Equal(FileFixStatus.Written, report.Status);
+        Assert.NotNull(report.After);
+        // A file still there that can't be read again is one that can't be opened, as in a check (bug 4).
+        Assert.Equal((Core.Flver.ReadErrorKind?)Core.Flver.ReadErrorKind.CantOpen, report.After!.ReadErrorKind);
+        Assert.Equal("the fixed file is held by another program", report.After.ReadError);
+        Assert.Empty(report.After.Results);
+    }
+
+    [Fact]
+    public void ARecheckOfAFileGoneAfterItsFixSaysItIsNotFound()
+    {
+        var path = WriteFlver();
+        var report = Fix(Request(path), RecheckFails(path, () => File.Delete(path)));
+        Assert.Equal(FileFixStatus.Written, report.Status);
+        Assert.Equal((Core.Flver.ReadErrorKind?)Core.Flver.ReadErrorKind.NotFound, report.After?.ReadErrorKind);
+    }
+
+    // ---- Moved, deleted or changed by something else between the backup and the swap (2026-11-23 review, finding 3) ----
+    // The file is left as it was found: before, the last resort copied the original back from the backup.
+
+    [Fact]
+    public void AFileDeletedBeforeTheSwapIsLeftGone()
+    {
+        var path = WriteFlver();
+        var original = File.ReadAllBytes(path);
+        var files = new FailingFileSystem
+        {
+            ReplaceInstead = (replacement, target, old) =>
+            {
+                File.Delete(target);
+                // The real swap, which fails: its target is missing.
+                new DiskFileSystem().Replace(replacement, target, old);
+            },
+        };
+        var report = Fix(Request(path), files);
+        Assert.Equal((FileFixStatus.Failed, "gone_during_fix"), (report.Status, report.Kind));
+        Assert.False(File.Exists(path), "the deleted file came back");
+        Assert.Empty(Leftovers());
+        Assert.Equal(original, File.ReadAllBytes(report.BackupPath!));
+    }
+
+    [Fact]
+    public void AFileMovedBeforeTheSwapIsLeftWhereItWasMoved()
+    {
+        var path = WriteFlver();
+        var original = File.ReadAllBytes(path);
+        string moved = Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "elsewhere")).FullName, "X.flver");
+        var files = new FailingFileSystem
+        {
+            ReplaceInstead = (replacement, target, old) =>
+            {
+                File.Move(target, moved);
+                new DiskFileSystem().Replace(replacement, target, old);
+            },
+        };
+        var report = Fix(Request(path), files);
+        Assert.Equal((FileFixStatus.Failed, "gone_during_fix"), (report.Status, report.Kind));
+        Assert.False(File.Exists(path), "the moved file came back");
+        Assert.Equal(original, File.ReadAllBytes(moved));
+        Assert.Empty(Leftovers());
+        Assert.Equal(original, File.ReadAllBytes(report.BackupPath!));
+    }
+
+    [Fact]
+    public void AFileAnotherProgramChangedIsLeftAsItIs()
+    {
+        var path = WriteFlver();
+        var original = File.ReadAllBytes(path);
+        var other = new byte[] { 1, 2, 3, 4 };
+        var files = new FailingFileSystem
+        {
+            ReplaceInstead = (replacement, target, old) =>
+            {
+                // Another program saves a new version and still holds it (sharing reading and writing, not deleting),
+                // so the real swap fails with a sharing violation (seen in a probe, 2026-11-23); then it lets go.
+                File.WriteAllBytes(target, other);
+                IOException? failure = null;
+                using (new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                {
+                    try
+                    {
+                        new DiskFileSystem().Replace(replacement, target, old);
+                    }
+                    catch (IOException e)
+                    {
+                        failure = e;
+                    }
+                }
+                throw failure ?? (Exception)new InvalidOperationException("the swap went through a file held without delete sharing");
+            },
+        };
+        var report = Fix(Request(path), files);
+        Assert.Equal((FileFixStatus.Failed, "changed_during_fix"), (report.Status, report.Kind));
+        Assert.Equal(other, File.ReadAllBytes(path));
+        Assert.Empty(Leftovers());
+        Assert.Equal(original, File.ReadAllBytes(report.BackupPath!));
     }
 
     [Fact]
