@@ -10,6 +10,64 @@ file before changing it. ERCC consists of a window application and a command-lin
 maps requires Microsoft's texconv, which is not included. texconv is available from the
 [DirectXTex releases](https://github.com/microsoft/DirectXTex/releases) on GitHub.
 
+## Features
+
+- Checks and corrects FLVER files for tangent direction, the W rule, W on _cloth meshes, winding order (front face)
+  and NormalW, and reports backface culling and UseBoneWeights for each mesh.
+- Checks normal maps (DDS, PNG, TGA, TIF) for layout and texture format, and corrects the layout and an sRGB format
+  of DDS normal maps, either directly or by rebuilding the DDS from its source image. Flags textures that may not be
+  normal maps.
+- Shows a lit preview of a normal map, before and after a layout correction.
+- Gives each result a confidence level.
+- Saves PNG, TGA and TIF images as DDS files, in R8G8B8A8 or BC7.
+- Shows every change before writing (the Fix dialog in the window, `--dry-run` on the command line), backs up each
+  original file to `_backup\<date and time>\`, and verifies the corrected file before replacing it.
+- Takes files and folders dropped onto the window, and searches folders and their subfolders for FLVER files and
+  `*_n.dds` normal maps.
+- Limits the memory a run may use, so that a damaged file cannot take the computer's memory.
+- English and Simplified Chinese interface.
+- Light and dark themes.
+
+## How to use
+
+### The window application
+
+1. Start `ERConventionChecker.exe`.
+2. Add files: drop `.flver` files, normal maps (`.dds`, `.png`, `.tga`, `.tif` or `.tiff`) or folders onto the
+   window, or select Add files. ERCC checks each file when it is added. FLVER files are listed on the FLVER tab, and
+   normal maps on the Normal maps tab.
+3. Choose what to correct: tick the rows, or use the selection buttons above the list (Select all, Select failing and
+   the others).
+4. Select Fix selected. A dialog lists every change before any file is written.
+
+Each original file is copied to `_backup\<date and time>\` beside it before it is replaced. On the Normal maps tab,
+Save selected as DDS saves an image as a DDS file beside it. Normal maps require the path to `texconv.exe`, which is
+set in Settings.
+
+### The command-line program
+
+```
+ercc check <files or folders>
+ercc fix <files or folders> --dry-run
+ercc to-dds <images or folders> --dry-run
+```
+
+- **`ercc check`** checks the given files and folders and prints each result.
+- **`ercc fix`** corrects the results that a rule selects; by default, every Fail result. With `--dry-run` it reports
+  the changes and writes no file. Without `--dry-run` it writes the corrected files and backs up each original.
+- **`ercc to-dds`** saves PNG, TGA and TIF images as DDS files.
+- **Normal maps** require the path to `texconv.exe`, given with `--texconv <path>` or set in the window application's
+  Settings.
+
+Exit codes:
+- **2:** an argument is invalid, a folder cannot be searched, or a file cannot be read, is refused, or fails.
+- **1:** otherwise, when a result is Fail or Inconclusive. For `ercc fix`, this is the result after the correction,
+  or before it in a dry run. For `ercc to-dds`, an image that awaits `--confirm-layout` also gives 1.
+- **0:** in every other case.
+
+Every option and the exact rules for each command are in
+[`docs/DETAILS.md`](docs/DETAILS.md#the-command-line).
+
 ## File Conventions in ER
 
 Definitions:
@@ -58,46 +116,6 @@ Each check gives one of five results:
 
 A Pass, Need User Review or Fail result also has a confidence level: High, Medium or Low.
 [`docs/CHECKS.md`](docs/CHECKS.md) states each check's limits and how the confidence level is set.
-
-## How to use
-
-### The window application
-
-1. Start `ERConventionChecker.exe`.
-2. Add files: drop `.flver` files, normal maps (`.dds`, `.png`, `.tga`, `.tif` or `.tiff`) or folders onto the
-   window, or select Add files. ERCC checks each file when it is added. FLVER files are listed on the FLVER tab, and
-   normal maps on the Normal maps tab.
-3. Choose what to correct: tick the rows, or use the selection buttons above the list (Select all, Select failing and
-   the others).
-4. Select Fix selected. A dialog lists every change before any file is written.
-
-Each original file is copied to `_backup\<date and time>\` beside it before it is replaced. On the Normal maps tab,
-Save selected as DDS saves an image as a DDS file beside it. Normal maps require the path to `texconv.exe`, which is
-set in Settings.
-
-### The command-line program
-
-```
-ercc check <files or folders>
-ercc fix <files or folders> --dry-run
-ercc to-dds <images or folders> --dry-run
-```
-
-- **`ercc check`** checks the given files and folders and prints each result.
-- **`ercc fix`** corrects the results that a rule selects; by default, every Fail result. With `--dry-run` it reports
-  the changes and writes no file. Without `--dry-run` it writes the corrected files and backs up each original.
-- **`ercc to-dds`** saves PNG, TGA and TIF images as DDS files.
-- **Normal maps** require the path to `texconv.exe`, given with `--texconv <path>` or set in the window application's
-  Settings.
-
-Exit codes:
-- **2:** an argument is invalid, a folder cannot be searched, or a file cannot be read, is refused, or fails.
-- **1:** otherwise, when a result is Fail or Inconclusive. For `ercc fix`, this is the result after the correction,
-  or before it in a dry run. For `ercc to-dds`, an image that awaits `--confirm-layout` also gives 1.
-- **0:** in every other case.
-
-Every option and the exact rules for each command are in
-[`docs/DETAILS.md`](docs/DETAILS.md#the-command-line).
 
 ## Further documentation
 - [`docs/DETAILS.md`](docs/DETAILS.md): every option of each command, the window application in full, Settings,
