@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The README is in Simplified Chinese (`README.md`), with the English in `README.en.md`; each links to the other.
 - README: a short page for users (what ERCC checks and corrects, the table of conventions, how to use it), linking
   to ER-Conventions; the rest moved word for word to `docs/DETAILS.md`. README, DETAILS and CHECKS use the
   conventions' terms, with − and ×.
