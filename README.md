@@ -1,7 +1,7 @@
 # ER Convention Checker
 
 ER Convention Checker (ERCC) checks Elden Ring FLVER model files and their normal maps against the file conventions
-documented in the [er_conventions](https://github.com/shintheweapon/ER-Conventions) repository, which details each
+documented in the [ER-Conventions](https://github.com/shintheweapon/ER-Conventions) repository, which details each
 convention and how it was established.
 
 ERCC reports a confidence level with each result (High, Medium or Low; details in
@@ -78,7 +78,7 @@ Definitions:
 - **N:** the stored normal.
 - **Mirrored island:** a UV island whose texture appears flipped.
 
-The details of each value are in er_conventions.
+The details of each value are in ER-Conventions.
 
 | File type | Convention | Value | What ERCC does |
 | --- | --- | --- | --- |

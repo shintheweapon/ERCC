@@ -18,7 +18,7 @@ its fixes ask first.
 
 Each mesh and check gets Pass, Need User Review (unusual, but seen in the game's own files) or Fail (a real
 deviation), with a confidence of High, Medium or Low. [`docs/CHECKS.md`](CHECKS.md) gives each check's limits,
-the confidence rules and their sources in er_conventions.
+the confidence rules and their sources in ER-Conventions.
 
 ## Build
 
@@ -317,15 +317,15 @@ The tests use meshes built in code and need no game files; the window's tests op
 those meshes (cut short, bytes changed, the header zeroed, huge counts, bad indices and values that aren't finite
 numbers) go through the checks, `ercc check`, `ercc fix` and the window's check and Fix selected: each must give a
 result or a reason it can't be read, and a fix must leave the file as it was or back up its original. More tests run on
-the game's parts: one compares the results with er_conventions' CSV files, and one checks three damaged copies of every
-part. They run only when `ERCC_PARTS` names a folder of unpacked parts and `ERCC_CONVENTIONS` names er_conventions'
+the game's parts: one compares the results with ER-Conventions' CSV files, and one checks three damaged copies of every
+part. They run only when `ERCC_PARTS` names a folder of unpacked parts and `ERCC_CONVENTIONS` names ER-Conventions'
 `docs/er_conventions` folder; `ERCC_REPORT` can name a file that gets every one of their reports from the run. When
 `ERCC_SCREENSHOTS` names a folder, a screenshot test saves every tab and dialog there in English and Chinese, and with
 `ERCC_PARTS` also the results on the game's parts.
 
 The normal-map tests use maps made from a known height field and a stand-in for texconv. When `ERCC_TEXCONV` names
 texconv.exe, more tests run it; with `ERCC_PARTS` and `ERCC_CONVENTIONS` as well, one compares the layout test on
-every game normal map with er_conventions' `layout_maps.csv`, and damaged copies of a game map go through texconv
+every game normal map with ER-Conventions' `layout_maps.csv`, and damaged copies of a game map go through texconv
 and `ercc fix`. A fix regression fixes every game map that reads as a wrong layout, on copies, and checks that each
 reads DirectX afterwards; a sample of maps that pass, corrupted and fixed, must come back bit for bit.
 
