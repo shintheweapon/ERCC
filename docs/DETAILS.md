@@ -1,6 +1,6 @@
 # ER Convention Checker: details
 
-The details behind the [README](../README.md): what each check covers, the build notes, every option of the window and of `ercc`, the settings, crash logs, disk space and the tests.
+The details behind the [README](../README.en.md): what each check covers, the build notes, every option of the window and of `ercc`, the settings, crash logs, disk space and the tests.
 
 ## What it checks
 Per mesh, for every `.flver` given:

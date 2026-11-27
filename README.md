@@ -1,144 +1,128 @@
-# ER Convention Checker
+[English](README.en.md) | 简体中文
 
-ER Convention Checker (ERCC) checks Elden Ring FLVER model files and their normal maps against the file conventions
-documented in the [ER-Conventions](https://github.com/shintheweapon/ER-Conventions) repository, which details each
-convention and how it was established.
+# 法环约定检查器
 
-ERCC reports a confidence level with each result (High, Medium or Low; details in
-[`docs/CHECKS.md`](docs/CHECKS.md#confidence)). The user selects which results to correct, and ERCC backs up every
-file before changing it. ERCC consists of a window application and a command-line program. Checking normal
-maps requires Microsoft's texconv, which is not included. texconv is available from the
-[DirectXTex releases](https://github.com/microsoft/DirectXTex/releases) on GitHub.
+法环约定检查器（ERCC）依据 [ER-Conventions](https://github.com/shintheweapon/ER-Conventions) 仓库记录的文件约定，检查艾尔登法环的 FLVER 模型文件及其法线贴图。该仓库逐条说明了每项约定及其由来。
 
-## Features
+ERCC 为每个结果给出可信度（高、中或低），详见英文文档 [`docs/CHECKS.md`](docs/CHECKS.md#confidence)。修复哪些结果由用户决定，ERCC 修改任何文件前都会先备份。ERCC 分为窗口程序和命令行程序两部分。检查法线贴图需要微软的 texconv，ERCC 不附带，可从 GitHub 上的 [DirectXTex 发布页](https://github.com/microsoft/DirectXTex/releases) 下载。
 
-- Checks and corrects FLVER files for tangent direction, the W rule, W on _cloth meshes, winding order (front face)
-  and NormalW, and reports backface culling and UseBoneWeights for each mesh.
-- Checks normal maps (DDS, PNG, TGA, TIF) for layout and texture format, and corrects the layout and an sRGB format
-  of DDS normal maps, either directly or by rebuilding the DDS from its source image. Flags textures that may not be
-  normal maps.
-- Shows a lit preview of a normal map, before and after a layout correction.
-- Gives each result a confidence level.
-- Saves PNG, TGA and TIF images as DDS files, in R8G8B8A8 or BC7.
-- Shows every change before writing (the Fix dialog in the window, `--dry-run` on the command line), backs up each
-  original file to `_backup\<date and time>\`, and verifies the corrected file before replacing it.
-- Takes files and folders dropped onto the window, and searches folders and their subfolders for FLVER files and
-  `*_n.dds` normal maps.
-- Limits the memory a run may use, so that a damaged file cannot take the computer's memory.
-- English and Simplified Chinese interface.
-- Light and dark themes.
+## 功能
 
-## How to use
+- 检查并修复 FLVER 文件的切线方向、W 规则、_cloth 网格的 W、环绕顺序（正面）和 NormalW，并报告每个网格的背面剔除和 UseBoneWeights 设置。
+- 检查法线贴图的布局格式并报告是否为DirectX，支持的图片格式为：DDS、PNG、TGA、TIF。若检查得出输入的图片可能不是法线贴图，亦会标明。
+  - 对于输入的 DDS 图片，还会检查其是否以 sRGB 存储（不正确）。
+  - 支持将输入的 DDS 图片直接修复为 DDS 或由其源图像重新生成。
+  - 将 PNG、TGA 和 TIF 源图像另存为 DDS 文件时，可选格式为 R8G8B8A8 或 BC7。
+- 显示法线贴图的光照预览，可对比法线贴图格式修复前后的效果。
+- 为每个结果给出可信度，用户可据此决定是否修复。
+- 写入前列出每项改动（窗口中为“修复所选”对话框，命令行中为 `--dry-run`），将每个原文件备份到 `_backup\<日期时间>\`，并在替换前校验修复后的文件。
+- 支持将文件和文件夹拖放到窗口中，文件夹会连同子文件夹一起搜索 FLVER 文件和 `*_n.dds` 法线贴图。
+- 限制一次运行可用的内存，避免损坏的文件耗尽计算机内存。
+- 提供简体中文和英文两种语言。
+- 提供浅色和深色两种主题。
 
-### The window application
+## 使用方法
 
-1. Start `ERConventionChecker.exe`.
-2. Add files: drop `.flver` files, normal maps (`.dds`, `.png`, `.tga`, `.tif` or `.tiff`) or folders onto the
-   window, or select Add files. ERCC checks each file when it is added. FLVER files are listed on the FLVER tab, and
-   normal maps on the Normal maps tab.
-3. Choose what to correct: tick the rows, or use the selection buttons above the list (Select all, Select failing and
-   the others).
-4. Select Fix selected. A dialog lists every change before any file is written.
+### 窗口程序
 
-Each original file is copied to `_backup\<date and time>\` beside it before it is replaced. On the Normal maps tab,
-Save selected as DDS saves an image as a DDS file beside it. Normal maps require the path to `texconv.exe`, which is
-set in Settings.
+1. 启动 `ERConventionChecker.exe`。
+2. 添加文件：将 `.flver` 文件、法线贴图（`.dds`、`.png`、`.tga`、`.tif` 或 `.tiff`）或文件夹拖放到窗口中，或点击“添加文件”。文件一添加，ERCC 就会立即检查。FLVER 文件列在“FLVER”选项卡中，法线贴图列在“法线贴图”选项卡中。在拖放文件夹时，法线贴图按 `*_n.dds` 命名规则检索。
+3. 选择要修复的项：勾选各行，或使用列表上方的选择按钮（“全选”“选择未通过项”等）。
+4. 点击“修复所选”。写入任何文件前，对话框会列出每项改动。
 
-### The command-line program
+替换文件前，ERCC 会先把原文件复制到同一文件夹下的 `_backup\<日期时间>\` 中。在“法线贴图”选项卡中，“将所选另存为 DDS”会在源图像所在的文件夹中另存一份 DDS 文件。处理法线贴图前，需在“设置”中指定 `texconv.exe` 的路径。
+
+### 命令行程序
 
 ```
-ercc check <files or folders>
-ercc fix <files or folders> --dry-run
-ercc to-dds <images or folders> --dry-run
+ercc check <文件或文件夹>
+ercc fix <文件或文件夹> --dry-run
+ercc to-dds <源图像或文件夹> --dry-run
 ```
 
-- **`ercc check`** checks the given files and folders and prints each result.
-- **`ercc fix`** corrects the results that a rule selects; by default, every Fail result. With `--dry-run` it reports
-  the changes and writes no file. Without `--dry-run` it writes the corrected files and backs up each original.
-- **`ercc to-dds`** saves PNG, TGA and TIF images as DDS files.
-- **Normal maps** require the path to `texconv.exe`, given with `--texconv <path>` or set in the window application's
-  Settings.
+- **`ercc check`**：检查给定的文件和文件夹，并输出每个结果。
+- **`ercc fix`**：修复由规则选定的结果，默认修复所有未通过的结果。使用 `--dry-run` 时只报告改动，不写入任何文件。不加 `--dry-run` 时，写入修复后的文件并备份各原文件。
+- **`ercc to-dds`**：将 PNG、TGA 和 TIF 源图像另存为 DDS 文件。
+- **法线贴图**：需要 `texconv.exe` 的路径，用 `--texconv <路径>` 指定，或在窗口程序的“设置”中设定。
 
-Exit codes:
-- **2:** an argument is invalid, a folder cannot be searched, or a file cannot be read, is refused, or fails.
-- **1:** otherwise, when a result is Fail or Inconclusive. For `ercc fix`, this is the result after the correction,
-  or before it in a dry run. For `ercc to-dds`, an image that awaits `--confirm-layout` also gives 1.
-- **0:** in every other case.
+退出码：
 
-Every option and the exact rules for each command are in
-[`docs/DETAILS.md`](docs/DETAILS.md#the-command-line).
+- **2**：参数无效，文件夹无法搜索，或有文件无法读取、不予处理或处理失败。
+- **1**：不属于上述情况，但有结果为“未通过”或“无法判定”。`ercc fix` 看修复后的结果，预演（`--dry-run`）时看修复前的结果。`ercc to-dds` 若有源图像等待 `--confirm-layout`，也返回 1。
+- **0**：其余情况。
 
-## File Conventions in ER
+各命令的全部选项和确切规则，见英文文档 [`docs/DETAILS.md`](docs/DETAILS.md#the-command-line)。
 
-Definitions:
-- **U and V:** the stored UV coordinates, in the DirectX layout: V = 0 is the top row of the texture, and +V runs
-  down it.
-- **T:** the stored tangent.
-- **W:** the fourth value of the stored tangent.
-- **N:** the stored normal.
-- **Mirrored island:** a UV island whose texture appears flipped.
+## 艾尔登法环的文件约定
 
-The details of each value are in ER-Conventions.
+定义：
 
-| File type | Convention | Value | What ERCC does |
-| --- | --- | --- | --- |
-| FLVER | Tangent direction | T points along +V | Checks it and corrects it. |
-| FLVER | Bitangent | B = W(N × T) (inferred from the stored N, T and W and from in-game tests, not from decompiled shaders) | Does not check it: the bitangent is not stored and follows from N, T and W. |
-| FLVER | W (the bitangent sign) | exactly +1 or −1 | Checks it as part of the W rule check, and corrects it with the W rule correction. |
-| FLVER | W rule | W = −1 on unmirrored islands, +1 on mirrored ones (W(N × T) points along +U) | Checks it and corrects it. |
-| FLVER | W on _cloth meshes | W = −1 everywhere, mirrored or not | Checks it and corrects it. |
-| FLVER | Handedness | left-handed: up +Y, the character faces −Z, its left side is at +X | Does not check it. |
-| FLVER | Winding order (front face) | viewed with the triangle's stored normals pointing toward you, the winding order (front face) is anticlockwise in the game's left-handed space; Blender's winding order (front face) is also anticlockwise, but in a right-handed space | Checks it and corrects it. |
-| FLVER | Backface culling | on for some meshes and off for others (the CullBackfaces flag); meshes of both kinds use the same winding order (front face) | Reports it for information. Does not correct it. |
-| FLVER | UseBoneWeights | on for skinned meshes | Reports it for information. Does not correct it. |
-| FLVER | NormalW (the normal's fourth value) | 0 when UseBoneWeights is on | Checks it and corrects it on meshes with UseBoneWeights on. |
-| Normal map | Normal-map layout | DirectX: red along +U, green along +V (down the image) | Checks it. Corrects a map read as green inverted, red and green swapped, or red and green swapped and inverted, only after confirmation. |
+- **U 和 V**：存储的 UV 坐标。按 DirectX 的约定，V = 0 为纹理的顶行，+V 沿纹理向下。
+- **T**：存储的切线。
+- **W**：存储的切线的第四个值。
+- **N**：存储的法线。
+- **镜像岛**：纹理看起来翻转的 UV 岛。
 
-## Additional checks performed by ERCC
+各项数值的详情见 ER-Conventions。
 
-These checks are not file conventions. ERCC performs them to find files that it cannot check or correct reliably.
+| 文件类型 | 约定                      | 原版做法                                                                                                                                   | ERCC 的处理                                                              |
+| -------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| FLVER    | 切线方向                  | T 指向 +V                                                                                                                                  | 检查并修复。                                                             |
+| FLVER    | 副切线                    | B = W(N × T)（由存储的 N、T、W 及游戏内测试推断，并非来自反编译的着色器）                                                                 | 不检查：副切线不存储在文件中，可由 N、T 和 W 算出。                      |
+| FLVER    | W（副切线符号）           | 恰好为 +1 或 −1                                                                                                                           | 在 W 规则检查中一并检查，W 规则修复时一并修复。                          |
+| FLVER    | W 规则                    | 非镜像岛上 W = −1，镜像岛上为 +1（W(N × T) 指向 +U）                                                                                     | 检查并修复。                                                             |
+| FLVER    | _cloth 网格的 W           | 处处 W = −1，无论是否镜像                                                                                                                 | 检查并修复。                                                             |
+| FLVER    | 手性                      | 左手坐标系：+Y 朝上，角色面朝 −Z，其左侧位于 +X                                                                                           | 不检查。                                                                 |
+| FLVER    | 环绕顺序（正面）          | 使三角形存储的法线指向观察者时，在游戏的左手坐标系中，环绕顺序（正面）为逆时针，Blender 的环绕顺序（正面）同样为逆时针，但处于右手坐标系中 | 检查并修复。                                                             |
+| FLVER    | 背面剔除                  | 部分网格开启，部分网格关闭（CullBackfaces 标志），两类网格使用相同的环绕顺序（正面）                                                       | 仅作为信息报告，不修复。                                                 |
+| FLVER    | UseBoneWeights            | 蒙皮网格上开启                                                                                                                             | 仅作为信息报告，不修复。                                                 |
+| FLVER    | NormalW（法线的第四个值） | UseBoneWeights 开启时为 0                                                                                                                  | 检查，并在开启 UseBoneWeights 的网格上修复。                             |
+| 法线贴图 | 法线贴图格式              | DirectX 格式：红色通道沿 +U，绿色通道沿 +V（图像向下）                                                                                     | 检查。判定为绿色反转、红绿互换或红绿互换且反转的贴图，经确认后才会修复。 |
 
-| File type | Check | Result |
-| --- | --- | --- |
-| FLVER | FLVER version | A version not found in the game's own files (0x2001A and 0x20014) is reported as Need User Review. Any correction of the file requires confirmation. |
-| FLVER | Data left out | Face indices past the vertex list, and values that are not finite numbers, are excluded from the checks and counted. A mesh with excluded data is not corrected. |
-| Normal map | Texture format | A DDS stored in an sRGB format is reported as Fail. The correction changes the format to its UNORM counterpart and changes no pixel. |
-| Normal map | Looks like a normal map | A map whose red and green channels change together, as in a colour or mask texture, is reported as Need User Review. Any correction of that map requires confirmation. |
+## ERCC 的其他检查
 
-## Result categories and confidence levels
+以下检查并非文件约定，ERCC 用它们找出无法可靠检查或修复的文件。
 
-Each check gives one of five results:
-- **Pass:** the file follows the convention.
-- **Need User Review:** the file deviates in a way that is also found in the game's own files.
-- **Fail:** the file deviates from the convention.
-- **Inconclusive:** nothing could be counted.
-- **Info:** a value reported for information, with no correct or incorrect value.
+| 文件类型 | 检查项         | 结果                                                                                           |
+| -------- | -------------- | ---------------------------------------------------------------------------------------------- |
+| FLVER    | FLVER 版本     | 版本不是游戏自带文件所用的版本（0x2001A 和 0x20014）时，报告为“需用户复核”。修复前须经确认。 |
+| FLVER    | 未计入的数据   | 超出顶点列表的面索引和非有限的数值不参与检查，但会计数。含有这类数据的网格不予修复。           |
+| 法线贴图 | 纹理格式       | 以 sRGB 格式存储的 DDS 报告为“未通过”。修复会将格式改为对应的 UNORM 格式，不改动任何像素。   |
+| 法线贴图 | 是否像法线贴图 | 红色和绿色通道同向变化的贴图（如颜色或遮罩纹理）报告为“需用户复核”。修复前须经确认。         |
 
-A Pass, Need User Review or Fail result also has a confidence level: High, Medium or Low.
-[`docs/CHECKS.md`](docs/CHECKS.md) states each check's limits and how the confidence level is set.
+## 结果类别与可信度
 
-## Further documentation
-- [`docs/DETAILS.md`](docs/DETAILS.md): every option of each command, the window application in full, Settings,
-  crash logs, disk space and the tests.
-- [`docs/CHECKS.md`](docs/CHECKS.md): how each check counts, its limits, how the confidence level is set, and what
-  each correction changes.
-- [`CHANGELOG.md`](CHANGELOG.md): the changes in each version.
+每项检查给出以下五种结果之一：
 
-## Licence
-ER Convention Checker is licensed under the GNU General Public License, version 3 (see [`LICENSE`](LICENSE)).
-SoulsFormatsNEXT is also licensed under the GNU General Public License, version 3.
+- **通过**：文件符合约定。
+- **需用户复核**：文件偏离约定，但游戏自带文件中也有同样的偏离。
+- **未通过**：文件偏离约定。
+- **无法判定**：没有可计数的内容。
+- **信息**：仅供参考的数值，没有对错之分。
 
-## Build
-Building requires the .NET 9 SDK and git.
+“通过”“需用户复核”和“未通过”的结果还带有可信度：高、中或低。英文文档 [`docs/CHECKS.md`](docs/CHECKS.md) 说明了每项检查的限值，以及可信度的判定方式。
+
+## 更多文档
+
+- [`docs/DETAILS.md`](docs/DETAILS.md)（英文）：每个命令的全部选项、窗口程序的完整说明、设置、崩溃日志、磁盘空间和测试。
+- [`docs/CHECKS.md`](docs/CHECKS.md)（英文）：每项检查的计数方法和限值、可信度的判定方式，以及每项修复会改动什么。
+- [`CHANGELOG.md`](CHANGELOG.md)（英文）：各版本的改动。
+
+## 许可证
+
+法环约定检查器采用 GNU 通用公共许可证第 3 版（见 [`LICENSE`](LICENSE)）。SoulsFormatsNEXT 同样采用 GNU 通用公共许可证第 3 版。
+
+## 构建
+
+构建需要 .NET 9 SDK 和 git。
 
 ```
-git clone --recurse-submodules <repository URL>
+git clone --recurse-submodules <仓库地址>
 dotnet build -c Release
 ```
 
-Built releases will be published later. Notes on the submodule and the application icon are in
-[`docs/DETAILS.md`](docs/DETAILS.md#build).
+预构建版本将在以后发布。关于子模块和应用图标的说明，见英文文档 [`docs/DETAILS.md`](docs/DETAILS.md#build)。
 
-## Credits
-ERCC uses [SoulsFormatsNEXT](https://github.com/soulsmods/SoulsFormatsNEXT) to read and write FLVER files. It is
-included as a git submodule, pinned to a commit of a fork.
+## 致谢
+
+ERCC 使用 [SoulsFormatsNEXT](https://github.com/soulsmods/SoulsFormatsNEXT) 读写 FLVER 文件。它以 git 子模块形式引入本仓库，固定在 SoulsFormatsNEXT 某个复刻（fork）的一次提交上。
