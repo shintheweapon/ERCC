@@ -7,9 +7,11 @@ documented in the [ER-Conventions](https://github.com/shintheweapon/ER-Conventio
 convention and how it was established.
 
 ERCC reports a confidence level with each result (High, Medium or Low; details in
-[`docs/CHECKS.md`](docs/CHECKS.md#confidence)). The user selects which results to correct, and ERCC backs up every
-file before changing it. ERCC consists of a window application and a command-line program. Checking normal
-maps requires Microsoft's texconv, which is not included. texconv is available from the
+[`docs/CHECKS.md`](docs/CHECKS.md#confidence)). The user selects which results to correct, and ERCC backs up every file
+before changing it. ERCC consists of a window application and a command-line program. Running ERCC requires the .NET 9
+Desktop Runtime (x64), which includes the .NET Runtime that the command-line program needs. It is available from
+Microsoft's [.NET 9 download page](https://dotnet.microsoft.com/download/dotnet/9.0). Checking normal maps requires
+Microsoft's texconv, which is not included. texconv is available from the
 [DirectXTex releases](https://github.com/microsoft/DirectXTex/releases) on GitHub.
 
 ## Features
