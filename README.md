@@ -117,7 +117,7 @@ ercc to-dds <源图像或文件夹> --dry-run
 构建需要 .NET 9 SDK 和 git。
 
 ```
-git clone --recurse-submodules <仓库地址>
+git clone --recurse-submodules https://github.com/shintheweapon/ERCC.git
 dotnet build -c Release
 ```
 
