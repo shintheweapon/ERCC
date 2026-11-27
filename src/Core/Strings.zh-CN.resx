@@ -104,7 +104,7 @@
 
 {reason}</value></data>
   <data name="gui.list.more" xml:space="preserve"><value>……另有 {count} 个</value></data>
-  <data name="gui.map_confidence_help" xml:space="preserve"><value>法线贴图布局：取三项中最低的一项：检验的块数（少于 2 为低，2 到 7 为中）、两种配对之差（低于 0.05 为低，低于 0.10 为中）、与整张贴图一致的块所占比例（低于 75% 为低，低于 90% 为中）；未通过最高为中。是否像法线贴图：需用户复核为低。纹理格式：以 sRGB 存储的 DDS 为未通过，中。</value></data>
+  <data name="gui.map_confidence_help" xml:space="preserve"><value>法线贴图格式：取三项中最低的一项：检验的块数（少于 2 为低，2 到 7 为中）、两种配对之差（低于 0.05 为低，低于 0.10 为中）、与整张贴图一致的块所占比例（低于 75% 为低，低于 90% 为中）；未通过最高为中。是否像法线贴图：需用户复核为低。纹理格式：以 sRGB 存储的 DDS 为未通过，中。</value></data>
   <data name="gui.settings_not_saved" xml:space="preserve"><value>无法保存设置：{message}</value></data>
   <data name="gui.settings.language" xml:space="preserve"><value>语言</value></data>
   <data name="gui.settings.language.system" xml:space="preserve"><value>跟随系统</value></data>
@@ -290,14 +290,14 @@
   <data name="read.not_2d" xml:space="preserve"><value>无法读取：是立方体贴图、体积纹理或纹理数组，而不是单张 2D 纹理</value></data>
   <data name="read.texconv_failed" xml:space="preserve"><value>无法读取：texconv 运行失败</value></data>
   <data name="read.texconv_timed_out" xml:space="preserve"><value>无法读取：texconv 运行超过 5 分钟，已被停止</value></data>
-  <data name="check.layout" xml:space="preserve"><value>法线贴图布局</value></data>
+  <data name="check.layout" xml:space="preserve"><value>法线贴图格式</value></data>
   <data name="check.dds_format" xml:space="preserve"><value>纹理格式</value></data>
   <data name="check.normal_like" xml:space="preserve"><value>是否像法线贴图</value></data>
   <data name="layout.directx" xml:space="preserve"><value>判定为 DirectX 格式（游戏所用，绿色沿 +V）：DirectX 配对 {directx}，红绿互换配对 {swapped}（相关系数，-1 至 1；绝对值较大的一个决定格式，若它为负则表示绿色翻转）；{tiles} 个分块中 {agree%} 一致</value></data>
   <data name="layout.green_inverted" xml:space="preserve"><value>判定为绿色反转（OpenGL 贴图即如此）：DirectX 配对 {directx}，红绿互换配对 {swapped}（相关系数，-1 至 1；绝对值较大的一个决定格式，若它为负则表示绿色翻转）；{tiles} 个分块中 {agree%} 一致；游戏自带的部分贴图也会这样判定</value></data>
   <data name="layout.swapped" xml:space="preserve"><value>判定为红绿互换：DirectX 配对 {directx}，红绿互换配对 {swapped}（相关系数，-1 至 1；绝对值较大的一个决定格式，若它为负则表示绿色翻转）；{tiles} 个分块中 {agree%} 一致；游戏自带的部分贴图也会这样判定</value></data>
   <data name="layout.swapped_inverted" xml:space="preserve"><value>判定为红绿互换且反转：DirectX 配对 {directx}，红绿互换配对 {swapped}（相关系数，-1 至 1；绝对值较大的一个决定格式，若它为负则表示绿色翻转）；{tiles} 个分块中 {agree%} 一致；游戏自带的部分贴图也会这样判定</value></data>
-  <data name="layout.tie" xml:space="preserve"><value>红色与绿色同向变化，无法区分布局（两种配对都得到 {directx}）；未检测</value></data>
+  <data name="layout.tie" xml:space="preserve"><value>红色与绿色同向变化，无法区分格式（两种配对都得到 {directx}）；未检测</value></data>
   <data name="layout.untestable" xml:space="preserve"><value>过于平坦，无法检测（有细节的分块：{tiles} 个）</value></data>
   <data name="dds_format.dds" xml:space="preserve"><value>{format}</value></data>
   <data name="dds_format.srgb" xml:space="preserve"><value>{format}：以 sRGB 存储，游戏很可能会对其做伽马解码（未在游戏中验证）；各项检查按存储值读取</value></data>
@@ -332,14 +332,14 @@
   <data name="gui.mapfix.settings" xml:space="preserve"><value>修复后的贴图按设置写为 {format}。原文件会复制到各文件旁的 _backup\&lt;日期时间&gt;\ 中。</value></data>
   <data name="gui.mapfix.format_rgba32" xml:space="preserve"><value>32 位 R8G8B8A8_UNORM</value></data>
   <data name="gui.mapfix.format_bc7" xml:space="preserve"><value>BC7_UNORM（{encoder} 编码器）</value></data>
-  <data name="gui.mapfix.layout" xml:space="preserve"><value>法线贴图布局：勾选后才会修正（{items} 项）</value></data>
+  <data name="gui.mapfix.layout" xml:space="preserve"><value>法线贴图格式：勾选后才会修正（{items} 项）</value></data>
   <data name="gui.mapfix.tick_all" xml:space="preserve"><value>全部勾选</value></data>
   <data name="gui.mapfix.dds_alone" xml:space="preserve"><value>只修正 DDS：未选择源图像</value></data>
   <data name="gui.mapfix.rebuilt" xml:space="preserve"><value>随后由它重新生成 {dds}</value></data>
   <data name="gui.mapfix.not_normal" xml:space="preserve"><value>可能不是法线贴图：勾选后才会修正（{items} 项）</value></data>
   <data name="gui.mapfix.pairs" xml:space="preserve"><value>DDS 与其源图像不一致：请选择使用哪一个（{pairs} 对）</value></data>
   <data name="gui.mapfix.pair" xml:space="preserve"><value>{dds} 与 {image}</value></data>
-  <data name="gui.mapfix.differ_layout" xml:space="preserve"><value>布局：图像判定为{image}，DDS 判定为{dds}</value></data>
+  <data name="gui.mapfix.differ_layout" xml:space="preserve"><value>法线贴图格式：图像判定为{image}，DDS 判定为{dds}</value></data>
   <data name="gui.mapfix.differ_size" xml:space="preserve"><value>尺寸：图像为 {iw} x {ih}，DDS 为 {dw} x {dh}</value></data>
   <data name="gui.mapfix.differ_size_unknown" xml:space="preserve"><value>尺寸：图像的文件头未给出尺寸，可能与 DDS 的 {dw} x {dh} 不同</value></data>
   <data name="gui.mapfix.reading.directx" xml:space="preserve"><value>DirectX 格式</value></data>
@@ -367,7 +367,7 @@
   <data name="gui.savedds.settings" xml:space="preserve"><value>每张图像会另存到其旁边，名为 &lt;图像名&gt;.dds，格式按设置为 {format}。已有同名文件会先复制到 _backup\&lt;日期时间&gt;\ 中。</value></data>
   <data name="gui.savedds.will" xml:space="preserve"><value>将保存（{files} 张图像）</value></data>
   <data name="gui.savedds.as" xml:space="preserve"><value>{image}  另存为 {dds}</value></data>
-  <data name="gui.savedds.layout" xml:space="preserve"><value>法线贴图布局：勾选后才会在新 DDS 中修正；图像本身不改动（{items} 项）</value></data>
+  <data name="gui.savedds.layout" xml:space="preserve"><value>法线贴图格式：勾选后才会在新 DDS 中修正；图像本身不改动（{items} 项）</value></data>
   <data name="gui.savedds.not_normal" xml:space="preserve"><value>可能不是法线贴图：勾选后才会保存（{items} 项）</value></data>
   <data name="gui.savedds.wont" xml:space="preserve"><value>不会保存</value></data>
   <data name="gui.savedds.reason.dds" xml:space="preserve"><value>已是 DDS</value></data>
@@ -385,8 +385,8 @@
   <data name="gui.preview.note_light" xml:space="preserve"><value>光线来自左上方（见聚光灯）。</value></data>
   <data name="gui.preview.note_bump" xml:space="preserve"><value>参照为凸起：左上方亮，右下方暗。</value></data>
   <data name="gui.preview.note_use" xml:space="preserve"><value>贴图中凸起的细节应与参照一致。若细节明暗相反（右下方亮），在游戏中会显得凹陷。</value></data>
-  <data name="gui.preview.correct" xml:space="preserve"><value>布局正确：布局检查已通过，无需修正。凸起的细节仍应与参照一致。</value></data>
-  <data name="gui.preview.unsure" xml:space="preserve"><value>布局检查无法判定：请将贴图与参照对比。</value></data>
+  <data name="gui.preview.correct" xml:space="preserve"><value>格式正确：法线贴图格式检查已通过，无需修正。凸起的细节仍应与参照一致。</value></data>
+  <data name="gui.preview.unsure" xml:space="preserve"><value>法线贴图格式检查无法判定：请将贴图与参照对比。</value></data>
   <data name="gui.preview.none" xml:space="preserve"><value>选择一张贴图即可查看光照效果。</value></data>
   <data name="gui.preview.reading" xml:space="preserve"><value>正在读取 {file}……</value></data>
   <data name="gui.preview.failed" xml:space="preserve"><value>无法显示 {file}：{reason}</value></data>

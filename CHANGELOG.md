@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The README is in Simplified Chinese (`README.md`), with the English in `README.en.md`; each links to the other.
+- README: a short page for users (what ERCC checks and corrects, the table of conventions, how to use it), linking
+  to ER-Conventions; the rest moved word for word to `docs/DETAILS.md`. README, DETAILS and CHECKS use the
+  conventions' terms, with − and ×.
 - A failed write no longer deletes a file another program made under the same temporary name in the instant before
   the write (the settings save, a new DDS, and the swap every fix uses). A half-written temporary file is still
   removed.
@@ -74,6 +78,7 @@
   W, NormalW, layout and tilt figures in plainer words; the JSON keeps its numbers, and its detail text takes the new
   English wording.
 - In Chinese, the window's title shows the app's Chinese name, 法环约定检查器（ERCC）.
+- In Chinese, the normal-map layout is called 法线贴图格式 (was 法线贴图布局), as in the conventions' Chinese table.
 - The lit preview's zoom note is under the pictures, centred, where the zooming happens; it was the last note at the
   bottom.
 - The lit preview's light mark is a spotlight at the top left with its rays towards the bottom right, in
@@ -173,10 +178,10 @@
 
 - `ercc check` checks normal maps: `*_n.dds` files in the folders given, and `.dds`, `.png`, `.tga`, `.tif` or
   `.tiff` files named directly, through texconv (not included; `--texconv <path>` or the saved path). Each map gets
-  three rows: Normal-map layout (a port of er_conventions' layout test; another layout read strongly is Fail, at
+  three rows: Normal-map layout (a port of ER-Conventions' layout test; another layout read strongly is Fail, at
   most Medium, weakly Need User Review), Texture format (an sRGB-typed DDS is Fail, at most Medium; a signed one is
   Inconclusive) and Looks like a normal map (Need User Review when red and green move together, as in a colour map
-  or a mask). On the game's own maps the layout test gives er_conventions' outcomes and tile counts, except one map
+  or a mask). On the game's own maps the layout test gives ER-Conventions' outcomes and tile counts, except one map
   whose red equals its green, which is Inconclusive here. A map's header is checked before texconv runs (a cubemap,
   volume or array, a side over 16,384 pixels, more mip levels than a full chain, or data shorter than announced is
   refused); texconv runs under the memory limit and is stopped after the decode time limit (5 minutes by default). The window's Normal maps tab shows
@@ -284,7 +289,7 @@
   again and takes files that no longer exist off the list.
 - The window's Mesh index column (was Mesh) shows the mesh's index and its material name, for example
   "2 · BD_M_1730_body"; `ercc`'s text and JSON are unchanged.
-- Results are listed mesh by mesh, and for each mesh in the order of er_conventions' table of conventions: tangent
+- Results are listed mesh by mesh, and for each mesh in the order of ER-Conventions' table of conventions: tangent
   direction, W rule, W on _cloth meshes, winding order (front face), backface culling, UseBoneWeights, NormalW
   (`CheckRegistry.Order`), in the window, in `ercc`'s text and in its JSON; the docs list the checks in that order.
 - The window (`ERConventionChecker.exe`, `src/Gui`), in WPF with the Fluent theme: light or dark as Windows is set, or
@@ -302,7 +307,7 @@
 - The repo: a solution with `Core` (checks), `Cli` (`ercc`) and `Core.Tests`, built against SoulsFormatsNEXT as a
   submodule (`extern/SoulsFormatsNEXT`). Builds are deterministic, with the repo path mapped to `/_/`.
 - Reading: `FlverSource` turns a FLVER2 into `MeshView`s (material, material file name, positions, normals,
-  NormalW, first tangent and UV set, face sets with their kind and culling). `Geometry` ports er_conventions'
+  NormalW, first tangent and UV set, face sets with their kind and culling). `Geometry` ports ER-Conventions'
   UV-derivative maths in double precision. A file that can't be read gives a `FlverReadException`.
 - Checks (`CheckRegistry`): winding order (front face), tangent direction, W rule, W on _cloth meshes (material file
   name contains "_cloth"), NormalW, and UseBoneWeights and backface culling as Info. Each Pass or Fail gets a
@@ -313,7 +318,7 @@
 - `ercc check <files or folders>... [--json] [--lang en|zh-CN]`: folders are searched recursively for `.flver`, one
   per file name; exit code 0 when everything passes, 1 on a Fail or Inconclusive, 2 on a read error or bad argument.
 - A regression test (`tests/Core.Tests/Regression`, skipped unless `ERCC_PARTS` and `ERCC_CONVENTIONS` are set) checks
-  the Core numbers on every vanilla part against er_conventions' CSVs, mesh for mesh, and reports the verdicts.
+  the Core numbers on every vanilla part against ER-Conventions' CSVs, mesh for mesh, and reports the verdicts.
 - Docs: `README.md` (what it checks, build, use, tests) and `docs/CHECKS.md` (each check, its threshold, the confidence
-  rules and the er_conventions sources).
+  rules and the ER-Conventions sources).
 - A test checks that the JSON output's numbers read back bit for bit.
