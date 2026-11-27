@@ -4,7 +4,7 @@
 
 法环约定检查器（ERCC）依据 [ER-Conventions](https://github.com/shintheweapon/ER-Conventions) 仓库记录的文件约定，检查艾尔登法环的 FLVER 模型文件及其法线贴图。该仓库逐条说明了每项约定及其由来。
 
-ERCC 为每个结果给出可信度（高、中或低），详见英文文档 [`docs/CHECKS.md`](docs/CHECKS.md#confidence)。修复哪些结果由用户决定，ERCC 修改任何文件前都会先备份。ERCC 分为窗口程序和命令行程序两部分。检查法线贴图需要微软的 texconv，ERCC 不附带，可从 GitHub 上的 [DirectXTex 发布页](https://github.com/microsoft/DirectXTex/releases) 下载。
+ERCC 为每个结果给出可信度（高、中或低），详见英文文档 [`docs/CHECKS.md`](docs/CHECKS.md#confidence)。修复哪些结果由用户决定，ERCC 修改任何文件前都会先备份。ERCC 分为窗口程序和命令行程序两部分。运行 ERCC 需要 .NET 9 桌面运行时（x64），其中已包含命令行程序所需的 .NET 运行时，可从微软的 [.NET 9 下载页](https://dotnet.microsoft.com/download/dotnet/9.0) 下载。检查法线贴图需要微软的 texconv，ERCC 不附带，可从 GitHub 上的 [DirectXTex 发布页](https://github.com/microsoft/DirectXTex/releases) 下载。
 
 ## 功能
 
