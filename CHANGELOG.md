@@ -77,6 +77,7 @@
   W, NormalW, layout and tilt figures in plainer words; the JSON keeps its numbers, and its detail text takes the new
   English wording.
 - In Chinese, the window's title shows the app's Chinese name, 法环约定检查器（ERCC）.
+- In Chinese, the normal-map layout is called 法线贴图格式 (was 法线贴图布局), as in the conventions' Chinese table.
 - The lit preview's zoom note is under the pictures, centred, where the zooming happens; it was the last note at the
   bottom.
 - The lit preview's light mark is a spotlight at the top left with its rays towards the bottom right, in
