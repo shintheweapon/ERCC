@@ -4,16 +4,17 @@ The details behind the [README](../README.md): what each check covers, the build
 
 ## What it checks
 Per mesh, for every `.flver` given:
-- **tangent direction:** T runs along +V;
-- **W rule:** W is +1 or -1 and follows the W rule, on meshes without "_cloth" in the material file name;
-- **W on _cloth meshes:** W = -1 on every corner;
-- **winding order (front face):** the LOD0 triangles are wound the game's way;
+- **tangent direction:** T points along +V;
+- **W rule:** W is +1 or −1 and follows the W rule, on meshes without "_cloth" in the material file name;
+- **W on _cloth meshes:** W = −1 on every corner;
+- **winding order (front face):** the LOD0 triangles are wound as on the game's own meshes;
 - backface culling and UseBoneWeights, listed for information;
 - **NormalW:** 0 when UseBoneWeights is on.
 
-Data the game's own files never have (a face index past the vertex list, a value that isn't a finite number) is left
-out of the checks and counted in a Data left out row, and the fixes skip that mesh. A file whose FLVER version is not
-one of the game's own (0x2001A and 0x20014) gets a Need User Review row for the whole file, and its fixes ask first.
+Data the game's own files never have (a face index past the vertex list, a value that isn't a finite number: NaN or
+infinity) is left out of the checks and counted in a Data left out row, and the fixes skip that mesh. A file whose
+FLVER version is not one of the game's own (0x2001A and 0x20014) gets a Need User Review row for the whole file, and
+its fixes ask first.
 
 Each mesh and check gets Pass, Need User Review (unusual, but seen in the game's own files) or Fail (a real
 deviation), with a confidence of High, Medium or Low. [`docs/CHECKS.md`](CHECKS.md) gives each check's limits,

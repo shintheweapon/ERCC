@@ -1,8 +1,8 @@
 # ER Convention Checker
 
 ER Convention Checker (ERCC) checks Elden Ring FLVER model files and their normal maps against the file conventions
-documented in the [er_conventions](<er_conventions repository URL>) repository, which details each convention and
-how it was established.
+documented in the [er_conventions](https://github.com/shintheweapon/ER-Conventions) repository, which details each
+convention and how it was established.
 
 ERCC reports a confidence level with each result (High, Medium or Low; details in
 [`docs/CHECKS.md`](docs/CHECKS.md#confidence)). The user selects which results to correct, and ERCC backs up every
@@ -83,11 +83,11 @@ The details of each value are in er_conventions.
 | File type | Convention | Value | What ERCC does |
 | --- | --- | --- | --- |
 | FLVER | Tangent direction | T points along +V | Checks it and corrects it. |
-| FLVER | Bitangent | B = W(N x T) (inferred from the stored N, T and W and from in-game tests, not from decompiled shaders) | Does not check it: the bitangent is not stored and follows from N, T and W. |
-| FLVER | W (the bitangent sign) | exactly +1 or -1 | Checks it as part of the W rule check, and corrects it with the W rule correction. |
-| FLVER | W rule | W = -1 on unmirrored islands, +1 on mirrored ones (W(N x T) points along +U) | Checks it and corrects it. |
-| FLVER | W on _cloth meshes | W = -1 everywhere, mirrored or not | Checks it and corrects it. |
-| FLVER | Handedness | left-handed: up +Y, the character faces -Z, its left side is at +X | Does not check it. |
+| FLVER | Bitangent | B = W(N × T) (inferred from the stored N, T and W and from in-game tests, not from decompiled shaders) | Does not check it: the bitangent is not stored and follows from N, T and W. |
+| FLVER | W (the bitangent sign) | exactly +1 or −1 | Checks it as part of the W rule check, and corrects it with the W rule correction. |
+| FLVER | W rule | W = −1 on unmirrored islands, +1 on mirrored ones (W(N × T) points along +U) | Checks it and corrects it. |
+| FLVER | W on _cloth meshes | W = −1 everywhere, mirrored or not | Checks it and corrects it. |
+| FLVER | Handedness | left-handed: up +Y, the character faces −Z, its left side is at +X | Does not check it. |
 | FLVER | Winding order (front face) | viewed with the triangle's stored normals pointing toward you, the winding order (front face) is anticlockwise in the game's left-handed space; Blender's winding order (front face) is also anticlockwise, but in a right-handed space | Checks it and corrects it. |
 | FLVER | Backface culling | on for some meshes and off for others (the CullBackfaces flag); meshes of both kinds use the same winding order (front face) | Reports it for information. Does not correct it. |
 | FLVER | UseBoneWeights | on for skinned meshes | Reports it for information. Does not correct it. |

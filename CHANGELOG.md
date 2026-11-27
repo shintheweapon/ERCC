@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- README: a short page for users (what ERCC checks and corrects, the table of conventions, how to use it), linking
+  to er_conventions; the rest moved word for word to `docs/DETAILS.md`. README, DETAILS and CHECKS use the
+  conventions' terms, with − and ×.
 - A failed write no longer deletes a file another program made under the same temporary name in the instant before
   the write (the settings save, a new DDS, and the swap every fix uses). A half-written temporary file is still
   removed.

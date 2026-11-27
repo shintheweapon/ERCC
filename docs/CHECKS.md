@@ -7,15 +7,17 @@ wrong). The conventions, and how widely they hold on the game's own files, are i
 er_conventions' table of conventions. The code is in `src/Core/Checks`.
 
 ## Which triangles are counted
-- **Tangent direction, the W rule and _cloth W** use the corners of the first face set of the most detailed level of
-  detail (LOD0) without motion blur, as er_conventions' dumper does.
-- **Winding** counts every such face set.
-- **Skipped:** a triangle with a repeated corner or no UV area. A corner whose tangent or normal has no length is
-  skipped too.
+- **Tangent direction, the W rule and W on _cloth meshes** use the corners of the first face set of the most
+  detailed level of detail (LOD0), without the motion-blur copies, as er_conventions' dumper does.
+- **Winding order (front face)** counts every such face set.
+- **Skipped by the tangent direction, W rule and W on _cloth meshes checks:** a triangle with a repeated corner or
+  no UV area, and a corner whose tangent or normal has no length.
+- **Skipped by the winding order (front face) check:** a triangle with a repeated corner, no area, or normals that
+  cancel out.
 - **Left out** before any check (`MeshGuard` in `src/Core/Flver`), as data the game's own files never have:
   - a face set with an index below 0 or at or past the vertex count: none of its triangles is counted, and when it is
     the face set the frame checks use, they have nothing to count;
-  - a triangle on a vertex with a value that isn't a finite number (NaN or infinite) in its first position, normal,
+  - a triangle on a vertex with a value that isn't a finite number (NaN or infinity) in its first position, normal,
     tangent or UV.
 
   A mesh with anything left out gets a Data left out row (Info) with the counts, and the fixes skip it. Shares and
@@ -28,10 +30,10 @@ is Need User Review.
 
 | Check | Passes when | Fails when | Source in er_conventions |
 | --- | --- | --- | --- |
-| Tangent direction | the median cosine between T and +V (in the surface plane) is at least 0.9 (an angle of at most 25.8°) | the median cosine is under 0.5 (over 60°) | `checks/frame_checks.py` (`v_cos`); every vanilla part's median is at least 0.92 |
-| W rule | every W is exactly +1 or -1, and W = -sign(N · (dp/du x dp/dv)) on at least 95% of corners | a W is not +1 or -1, or W follows the rule on under 50% of corners | `checks/frame_checks.py` (`w_rule`) |
-| W on _cloth meshes | W = -1 on at least 95% of corners | W = -1 on under 50% of corners | the table's "W on _cloth meshes" row |
-| Winding order (front face) | at least 95% of the counted triangles have (p1 - p0) x (p2 - p0) against the sum of their corner normals | under 50% of them do | `checks/winding.py` (`triangle_winding`); the share is `CLOTH_RULE_SHARE` in `checks/frame_survey.py` |
+| Tangent direction | the median cosine between T and +V (in the surface plane) is at least 0.9 (an angle of at most 25.8°) | the median cosine is under 0.5 (over 60°) | `checks/frame_checks.py` (`v_cos`); the median on each of the game's own parts is at least 0.92 |
+| W rule | every W is exactly +1 or −1, and W = −sign(N · (dp/du × dp/dv)) on at least 95% of corners | a W is not +1 or −1, or W follows the rule on under 50% of corners | `checks/frame_checks.py` (`w_rule`) |
+| W on _cloth meshes | W = −1 on at least 95% of corners | W = −1 on under 50% of corners | the table's "W on _cloth meshes" row |
+| Winding order (front face) | at least 95% of the counted triangles have (p1 − p0) × (p2 − p0) against the sum of their corner normals | under 50% of them do | `checks/winding.py` (`triangle_winding`); the share is `CLOTH_RULE_SHARE` in `checks/frame_survey.py` |
 | Backface culling, UseBoneWeights | Info only | | |
 | NormalW | NormalW is 0 on at least 95% of the vertices of a mesh with UseBoneWeights on; a mesh that doesn't store NormalW (its normal stored as three values, or not at all) gets an Info row | NormalW is 0 on under 50% of them | `checks/winding.py` (`vertex_fields`) |
 
@@ -51,8 +53,8 @@ meshes.
 
 ## Confidence
 Each Pass, Need User Review or Fail gets the lowest of three levels:
-- **How reliable the check is:** High for tangent direction, W rule, winding and NormalW. Medium for _cloth W, because
-  some vanilla _cloth meshes follow the W rule instead.
+- **How reliable the check is:** High for tangent direction, W rule, winding order (front face) and NormalW. Medium
+  for W on _cloth meshes, because some of the game's own _cloth meshes follow the W rule instead.
 - **How many items were counted:** under 30 gives Low, 30 to 299 gives Medium, and 300 or more puts no cap. These are
   `SMALL_MESH` and `LARGE_MESH` in er_conventions' `checks/frame_survey.py`.
 - **How far the result is from its limit:** the Pass limit (95%, or a cosine of 0.9) for Pass and Need User Review,
@@ -72,9 +74,9 @@ with no mesh index:
 
 | Check | Result |
 | --- | --- |
-| Normal-map layout | Pass when the map reads as DirectX (red along +U, green along +V). Another layout read strongly is Fail, at most Medium; read weakly, Need User Review, Low. Inconclusive when the map is too flat to test, or when red and green move alike so the two pairings can't be told apart. |
+| Normal-map layout | Pass when the map reads as DirectX (red along +U, green along +V). Another layout read strongly is Fail, at most Medium; read weakly, Need User Review, Low. Inconclusive when the map is too flat to test, or when red and green change together so the two pairings can't be told apart. |
 | Texture format | Info naming a DDS's format, or an image's file type and bits per channel. Fail, at most Medium, for a DDS stored as sRGB: the game likely reads it through a gamma curve, which bends the normals (not verified in game). Inconclusive for a signed format, which isn't supported; the other two rows aren't given. |
-| Looks like a normal map | Need User Review, Low, when the map is tilted enough to tell (a mean tilt of 0.05 or more, about 2.9°) and red and green move together (a correlation of 0.6 or more, or one of them doesn't vary), as in a colour map or a mask. Pass otherwise. |
+| Looks like a normal map | Need User Review, Low, when the map is tilted enough to tell (a mean tilt of 0.05 or more, about 2.9°) and red and green change together (a correlation of 0.6 or more, or one of them doesn't vary), as in a colour map or a mask. Pass otherwise. |
 
 **The layout test** is a port of er_conventions' `checks/layout.py`. For a height field, the partial derivative of
 red along V equals that of green along U in the DirectX layout. The test compares two pairings over the pixels with
@@ -123,9 +125,9 @@ fix (`src/Core/Fixes`), and on each mesh they run in this order:
 | Fix | What it changes |
 | --- | --- |
 | Winding order (front face) | when the triangles the check counts mostly point with the normals, it swaps every triangle's second and third index in every face set of the mesh; when as many point each way, or none is counted, it changes nothing; a triangle strip in a mesh that needs this makes the mesh not fixable |
-| Tangent direction | each vertex's tangent becomes +V: the angle-weighted sum of the in-plane +V of the vertex's corners, made orthogonal to the normal and of unit length; W comes from the W rule, or is -1 on a _cloth mesh. A vertex in no counted triangle keeps its tangent |
+| Tangent direction | each vertex's tangent becomes +V: the angle-weighted sum of the in-plane +V of the vertex's corners, made orthogonal to the normal and of unit length; W comes from the W rule, or is −1 on a _cloth mesh. A vertex in no counted triangle keeps its tangent |
 | W rule | each vertex's W becomes the W rule's majority over its corners, counted one each as the check counts them, so the check's share can't fall |
-| W on _cloth meshes | W becomes -1 on every vertex |
+| W on _cloth meshes | W becomes −1 on every vertex |
 | NormalW | NormalW becomes 0 on every vertex of a mesh with UseBoneWeights on |
 
 The tangent and W fixes count the same corners as their checks
@@ -186,7 +188,7 @@ asks first (`--confirm-not-normal`).
 | --- | --- |
 | Normal-map layout, green inverted | green becomes 65,535 minus green, at 16 bits per channel |
 | Normal-map layout, red and green swapped | red and green are exchanged |
-| Normal-map layout, swapped and inverted | green is inverted, then red and green are exchanged: this undoes a quarter turn of the normals |
+| Normal-map layout, red and green swapped and inverted | green is inverted, then red and green are exchanged: this undoes a quarter turn of the normals |
 | Texture format, sRGB | the DDS's format number is changed to its UNORM counterpart; no pixel changes |
 
 A Pass, Inconclusive or Info row has no fix. A map turned by half a turn (both channels inverted) reads as DirectX before
