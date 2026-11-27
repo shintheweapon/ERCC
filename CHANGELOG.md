@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
 
 - The README says running ERCC needs the .NET 9 Desktop Runtime (x64), with a link to Microsoft's download page.
 - The README is in Simplified Chinese (`README.md`), with the English in `README.en.md`; each links to the other.
