@@ -136,7 +136,7 @@ SoulsFormatsNEXT is also licensed under the GNU General Public License, version 
 Building requires the .NET 9 SDK and git.
 
 ```
-git clone --recurse-submodules <repository URL>
+git clone --recurse-submodules https://github.com/shintheweapon/ERCC.git
 dotnet build -c Release
 ```
 
